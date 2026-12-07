@@ -477,8 +477,18 @@ function AdminHomework() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium">
-          {loading ? "Загружаем работы…" : `Найдено: ${items.length}`}
+        <span
+          className="inline-flex w-40 shrink-0 items-center gap-1.5 font-medium"
+          aria-live="polite"
+        >
+          {loading ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+              <span>Загружаем работы…</span>
+            </>
+          ) : (
+            `Найдено: ${items.length}`
+          )}
         </span>
         <span>по фильтрам:</span>
         <div className="flex gap-2 flex-wrap">
