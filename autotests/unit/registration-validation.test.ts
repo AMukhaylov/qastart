@@ -47,10 +47,3 @@ test("requires a contact and privacy consent", () => {
   assert.ok(errors.contact);
   assert.ok(errors.consent);
 });
-
-test("validates email when it is selected as the contact method", () => {
-  assert.ok(
-    validateRegistration({ ...validRegistration, contactType: "email", contact: "invalid" })
-      .contact,
-  );
-});

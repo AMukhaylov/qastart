@@ -162,7 +162,6 @@ function RegisterPage() {
     telegram: "@username или ссылка t.me",
     vk: "Ссылка на страницу или имя пользователя",
     max: "Номер телефона или ссылка на профиль MAX",
-    email: "name@example.com",
   };
 
   return (
@@ -350,7 +349,6 @@ function RegisterPage() {
                     <option value="telegram">Telegram</option>
                     <option value="vk">ВКонтакте</option>
                     <option value="max">MAX</option>
-                    <option value="email">Электронная почта</option>
                   </select>
                 </div>
                 <div className="space-y-2">
@@ -359,8 +357,8 @@ function RegisterPage() {
                     id="contact"
                     required
                     maxLength={200}
-                    type={contactType === "email" ? "email" : "text"}
-                    autoComplete={contactType === "email" ? "email" : "off"}
+                    type="text"
+                    autoComplete="off"
                     placeholder={contactPlaceholder[contactType]}
                     aria-invalid={Boolean(errors.contact)}
                     aria-describedby={errors.contact ? "contact-error" : undefined}

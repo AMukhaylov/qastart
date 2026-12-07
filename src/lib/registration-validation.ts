@@ -1,4 +1,4 @@
-export type RegistrationContactType = "telegram" | "vk" | "max" | "email";
+export type RegistrationContactType = "telegram" | "vk" | "max";
 
 export type RegistrationValues = {
   firstName: string;
@@ -40,13 +40,6 @@ export function validateRegistration(values: RegistrationValues): RegistrationEr
 
   if (contact.length < 2) errors.contact = "Укажи контакт, по которому наставник сможет написать.";
   else if (contact.length > 200) errors.contact = "Контакт должен быть не длиннее 200 символов.";
-  else if (
-    values.contactType === "email" &&
-    (!emailPattern.test(contact) || contact.length > 254)
-  ) {
-    errors.contact = "Проверь адрес электронной почты для связи.";
-  }
-
   if (!values.consent) errors.consent = "Подтверди согласие на обработку персональных данных.";
   return errors;
 }
