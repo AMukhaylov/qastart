@@ -157,6 +157,14 @@ function AuthPage() {
               </button>
             </div>
           </div>
+          <div className="-mt-2 text-right">
+            <Link
+              to="/forgot-password"
+              className="text-sm font-medium text-primary underline underline-offset-2"
+            >
+              Забыли пароль?
+            </Link>
+          </div>
           <Button
             type="button"
             variant="hero"
@@ -169,7 +177,7 @@ function AuthPage() {
           </Button>
           <div className="border-t border-border pt-5 text-center text-sm text-muted-foreground">
             <p>
-              Доступ к обучению выдаёт наставник. Чтобы получить его,{" "}
+              Нужна помощь с доступом? Напиши наставнику в VK:{" "}
               <a
                 href="https://vk.ru/qa_school"
                 target="_blank"

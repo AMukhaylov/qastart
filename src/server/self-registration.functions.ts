@@ -7,6 +7,12 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 const input = z.object({
   firstName: z.string().trim().min(2, "Укажи имя (не короче 2 символов).").max(60),
   lastName: z.string().trim().max(60).optional().default(""),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Укажи корректный email для восстановления пароля.")
+    .max(254),
   contactType: z.enum(["telegram", "vk", "max"]),
   contact: z.string().trim().min(2).max(200),
   consent: z.literal(true),
@@ -109,9 +115,9 @@ export const registerStudent = createServerFn({ method: "POST" })
     if (!login) throw new Error("Не удалось создать уникальный логин. Попробуй ещё раз.");
 
     const password = generatePassword();
-    const technicalEmail = `${login}.${randomHex(8)}@students.startqa.local`;
+    const email = data.email.trim().toLowerCase();
     const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
-      email: technicalEmail,
+      email,
       password,
       email_confirm: true,
       user_metadata: {
@@ -126,6 +132,12 @@ export const registerStudent = createServerFn({ method: "POST" })
     });
     if (createError || !created.user) {
       console.error("Self-service student creation failed", createError);
+      if (
+        createError?.message.toLowerCase().includes("already") ||
+        createError?.code === "email_exists"
+      ) {
+        throw new Error("Этот email уже используется. Войди или восстанови пароль по почте.");
+      }
       throw new Error("Не получилось создать аккаунт. Попробуй ещё раз позже.");
     }
 
@@ -157,7 +169,7 @@ export const registerStudent = createServerFn({ method: "POST" })
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { data: signedIn, error: signInError } = await client.auth.signInWithPassword({
-      email: technicalEmail,
+      email,
       password,
     });
     if (signInError || !signedIn.session) {

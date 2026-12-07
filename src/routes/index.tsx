@@ -465,8 +465,9 @@ function LandingPage() {
               Попробуй QA Start бесплатно
             </h2>
             <p className="mx-auto mt-4 max-w-2xl text-lg leading-7 text-muted-foreground">
-              {trialLessonText}. Зарегистрируйся без электронной почты и сразу переходи к урокам.
-              Если захочешь продолжить, курс стоит {coursePrice}; продолжение подключит наставник.
+              {trialLessonText}. Укажи email для восстановления пароля — подтверждать его при
+              регистрации не нужно. Если захочешь продолжить, курс стоит {coursePrice}; продолжение
+              подключит наставник.
             </p>
             <Button asChild variant="hero" size="xl" className="mt-7">
               <Link to={user ? "/dashboard" : "/register"}>

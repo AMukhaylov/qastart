@@ -44,6 +44,7 @@ function RegisterPage() {
   const [offerLoading, setOfferLoading] = useState(true);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
   const [contactType, setContactType] = useState<RegistrationContactType>("telegram");
   const [contact, setContact] = useState("");
   const [consent, setConsent] = useState(false);
@@ -84,7 +85,14 @@ function RegisterPage() {
       return;
     }
 
-    const values: RegistrationValues = { firstName, lastName, contactType, contact, consent };
+    const values: RegistrationValues = {
+      firstName,
+      lastName,
+      email,
+      contactType,
+      contact,
+      consent,
+    };
     const validationErrors = validateRegistration(values);
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) return;
@@ -95,6 +103,7 @@ function RegisterPage() {
         data: {
           firstName: firstName.trim(),
           lastName: lastName.trim(),
+          email: email.trim().toLowerCase(),
           contactType,
           contact: contact.trim(),
           consent: true,
@@ -159,7 +168,7 @@ function RegisterPage() {
           <p className="mt-2 font-sans text-base leading-6 text-muted-foreground">
             {credentials
               ? "Аккаунт создан, ты уже вошёл. Сохрани логин и пароль — они понадобятся для следующих входов."
-              : "Создай кабинет без электронной почты и начни учиться сразу после регистрации."}
+              : "Создай кабинет и начни учиться сразу после регистрации. Подтверждать email не нужно."}
           </p>
           {offerLoading ? (
             <p className="mt-6 rounded-xl bg-muted p-4 text-sm text-muted-foreground">
@@ -171,11 +180,19 @@ function RegisterPage() {
             </p>
           ) : credentials ? (
             <div className="mt-6 space-y-4 rounded-2xl bg-primary/5 p-5">
+              <p className="text-sm leading-6 text-muted-foreground">
+                Письмо для подтверждения регистрации не отправляется. Email привязан для
+                восстановления пароля.
+              </p>
               <div>
                 <p className="text-sm text-muted-foreground">Логин</p>
                 <p className="mt-1 break-all font-mono text-lg font-semibold">
                   {credentials.login}
                 </p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Email для восстановления</p>
+                <p className="mt-1 break-all text-sm font-medium">{email}</p>
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Пароль</p>
@@ -193,7 +210,8 @@ function RegisterPage() {
               </Button>
               <p className="text-sm leading-6 text-muted-foreground">
                 {freeLessonText} Если захочешь продолжить, стоимость полного курса — {price};
-                продолжение подключит наставник. Для восстановления доступа сохрани логин и пароль.
+                продолжение подключит наставник. Для восстановления пароля используй указанный email
+                или напиши наставнику.
               </p>
               <Button
                 className="w-full"
@@ -255,6 +273,34 @@ function RegisterPage() {
                       </p>
                     )}
                   </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="email">Электронная почта</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    inputMode="email"
+                    autoCapitalize="none"
+                    maxLength={254}
+                    required
+                    aria-invalid={Boolean(errors.email)}
+                    aria-describedby={errors.email ? "email-error" : "email-help"}
+                    value={email}
+                    onChange={(event) => {
+                      setEmail(event.target.value);
+                      updateField("email");
+                    }}
+                  />
+                  <p id="email-help" className="text-xs leading-5 text-muted-foreground">
+                    Нужна для восстановления пароля. Письмо для подтверждения регистрации не
+                    отправляется.
+                  </p>
+                  {errors.email && (
+                    <p id="email-error" className="text-sm text-destructive" role="alert">
+                      {errors.email}
+                    </p>
+                  )}
                 </div>
                 <div className="grid gap-4 sm:grid-cols-[0.8fr_1.2fr]">
                   <div className="space-y-2">
