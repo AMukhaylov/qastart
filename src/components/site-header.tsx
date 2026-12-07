@@ -86,17 +86,20 @@ export function SiteHeader({ showPublicNavigation = true }: { showPublicNavigati
             >
               Наставник
             </a>
-            <Button asChild variant="hero" size="sm" className="shrink-0">
-              <Link to="/register">Попробовать бесплатно</Link>
-            </Button>
+            <Link to="/register" className="shrink-0 transition-colors hover:text-foreground">
+              Попробовать бесплатно
+            </Link>
           </nav>
         )}
 
         <div className="flex items-center gap-2">
           {!user && showPublicNavigation && (
-            <Button asChild variant="hero" size="sm" className="md:hidden">
-              <Link to="/register">Попробовать бесплатно</Link>
-            </Button>
+            <Link
+              to="/register"
+              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground md:hidden"
+            >
+              Попробовать бесплатно
+            </Link>
           )}
           {user ? (
             <>
