@@ -458,7 +458,11 @@ function LandingPage() {
       {/* FREE TRIAL CTA */}
       <section id="free-trial" className="py-20 md:py-24">
         <div className="container-page">
-          <div className="mx-auto mt-12 flex max-w-6xl flex-col items-center gap-8 md:flex-row md:items-start md:gap-10">
+          <SectionHead
+            badge="Попробовать бесплатно"
+            title="Попробуй профессию тестировщика с QA Start"
+          />
+          <div className="mx-auto mt-10 flex max-w-6xl flex-col items-center gap-8 md:flex-row md:items-start md:gap-10">
             <img
               src={archieTrialImage}
               alt="Арчи учится, проходит курс и получает диплом"
@@ -467,14 +471,13 @@ function LandingPage() {
               className="w-full max-w-sm object-contain md:max-w-none md:w-[42%]"
             />
             <div className="w-full flex-1">
-              <SectionHead
-                align="left"
-                badge="Попробовать бесплатно"
-                title="Попробуй профессию тестировщика с QA Start"
-                subtitle="Тест-драйв профессии за 14 дней, вместо долгого и дорогостоящего обучения. Познакомься с тестированием ПО на практике и пойми, твоё ли это направление, прежде чем инвестировать в полноценное профессиональное обучение."
-              />
-              <div className="mt-6">
-                <p className="font-bold text-foreground">{trialLessonText}</p>
+              <div>
+                <p className="text-lg leading-7 text-muted-foreground">
+                  Тест-драйв профессии за 14 дней, вместо долгого и дорогостоящего обучения.
+                  Познакомься с тестированием ПО на практике и пойми, твоё ли это направление,
+                  прежде чем инвестировать в полноценное профессиональное обучение.
+                </p>
+                <p className="mt-6 font-bold text-foreground">{trialLessonText}</p>
                 <p className="mt-4 text-muted-foreground">
                   Если захочешь продолжить, стоимость полного курса — всего{" "}
                   <strong className="font-bold text-foreground">{coursePrice}</strong>.
@@ -495,13 +498,15 @@ function LandingPage() {
                     </li>
                   ))}
                 </ul>
-                <Button asChild variant="hero" size="xl" className="mt-7">
-                  <Link to={user ? "/dashboard" : "/register"}>
-                    {user ? "Продолжить обучение" : "Попробовать бесплатно"}
-                  </Link>
-                </Button>
               </div>
             </div>
+          </div>
+          <div className="mt-8 flex justify-center">
+            <Button asChild variant="hero" size="xl" className="min-w-80 px-12 py-7 text-lg">
+              <Link to={user ? "/dashboard" : "/register"}>
+                {user ? "Продолжить обучение" : "Попробовать бесплатно"}
+              </Link>
+            </Button>
           </div>
         </div>
       </section>
