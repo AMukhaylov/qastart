@@ -174,10 +174,12 @@ function RegisterPage() {
         </Link>
         <section className="mt-6 rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <h1 className="font-display text-[30px] font-extrabold leading-tight tracking-tight text-foreground">
-            Регистрация в QA Start
+            {sent ? "Спасибо, что решил попробовать!" : "Регистрация в QA Start"}
           </h1>
           <p className="mt-2 font-sans text-base leading-6 text-muted-foreground">
-            Создай кабинет и начни с бесплатного первого урока.
+            {sent
+              ? "Мы создали аккаунт QA Start, чтобы ты мог начать с бесплатного первого урока. Подтверди почту по ссылке из письма."
+              : "Создай кабинет и начни с бесплатного первого урока."}
           </p>
           {offerLoading ? (
             <p className="mt-6 rounded-xl bg-muted p-4 text-sm text-muted-foreground">
@@ -189,9 +191,10 @@ function RegisterPage() {
             </p>
           ) : sent ? (
             <div className="mt-6 rounded-xl bg-primary/5 p-5">
-              <h2 className="font-display text-xl font-bold">Проверь почту</h2>
+              <h2 className="font-display text-xl font-bold">Подтверди почту</h2>
               <p className="mt-2 font-sans text-base leading-6 text-muted-foreground">
-                Отправили ссылку для подтверждения. После перехода по ней откроется твой кабинет.
+                Ссылка для подтверждения уже отправлена. Перейди по ней, чтобы активировать кабинет
+                и открыть первый бесплатный урок.
               </p>
             </div>
           ) : (
