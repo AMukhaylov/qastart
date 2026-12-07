@@ -472,8 +472,9 @@ function LandingPage() {
             />
             <div className="w-full flex-1">
               <div>
-                <p className="text-foreground font-normal">
-                  {trialLessonPrefix} <strong className="font-bold">БЕСПЛАТНО</strong>. Без оплаты и
+                <p className="font-normal text-muted-foreground">
+                  {trialLessonPrefix}{" "}
+                  <strong className="font-bold text-foreground">БЕСПЛАТНО</strong>. Без оплаты и
                   обязательств.
                 </p>
                 <p className="mt-4 text-muted-foreground">
