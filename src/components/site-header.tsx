@@ -90,6 +90,11 @@ export function SiteHeader({ showPublicNavigation = true }: { showPublicNavigati
         )}
 
         <div className="flex items-center gap-2">
+          {!user && showPublicNavigation && (
+            <Button asChild variant="hero" size="sm">
+              <Link to="/register">Попробовать бесплатно</Link>
+            </Button>
+          )}
           {user ? (
             <>
               <NotificationBell />

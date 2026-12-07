@@ -57,6 +57,11 @@ function AdminCommerce() {
   }, [load]);
   async function save(form: FormData) {
     if (!session?.access_token) return;
+    const trialDays = form.getAll("trialDays").map(Number);
+    if (trialDays.length === 0) {
+      toast.error("Выбери хотя бы один бесплатный урок");
+      return;
+    }
     setBusy(true);
     try {
       await updateCommerceSettings({
@@ -64,7 +69,7 @@ function AdminCommerce() {
           accessToken: session.access_token,
           registrationEnabled: form.get("registrationEnabled") === "on",
           trialEnabled: form.get("trialEnabled") === "on",
-          trialDays: [1],
+          trialDays,
           trialArchieDailyLimit: Number(form.get("archieLimit") ?? 5),
           title: String(form.get("title") ?? ""),
           description: String(form.get("description") ?? ""),
@@ -139,11 +144,34 @@ function AdminCommerce() {
             <textarea
               name="description"
               defaultValue={String(
-                settings?.description ?? "Первый урок бесплатно после подтверждения почты.",
+                settings?.description ?? "Первые два урока бесплатно после регистрации.",
               )}
               className="min-h-24 w-full rounded-md border border-input bg-background p-3"
             />
           </label>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Бесплатные уроки</legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {Array.from({ length: 14 }, (_, index) => index + 1).map((day) => (
+                <label key={day} className="flex items-center gap-2 rounded-lg border p-2 text-sm">
+                  <input
+                    name="trialDays"
+                    type="checkbox"
+                    value={day}
+                    defaultChecked={
+                      Array.isArray(settings?.trial_days)
+                        ? (settings.trial_days as number[]).includes(day)
+                        : day === 1 || day === 2
+                    }
+                  />
+                  Урок {day}
+                </label>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Выбранные уроки откроются бесплатно сразу после регистрации.
+            </p>
+          </fieldset>
           <label className="block space-y-2">
             <Label>Что входит (по одной строке)</Label>
             <textarea
@@ -189,7 +217,7 @@ function AdminCommerce() {
                 type="checkbox"
                 defaultChecked={settings?.trial_enabled === true}
               />
-              Бесплатный урок
+              Бесплатные уроки
             </label>
           </div>
           <Button type="submit" disabled={busy}>

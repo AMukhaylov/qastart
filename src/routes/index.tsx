@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Sparkles,
@@ -29,6 +30,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { getPublicCourseOffer } from "@/server/commerce.functions";
 import archieLaptop from "@/assets/archie-laptop.png";
 import archiePortrait from "@/assets/archie-study-transparent.png";
 import mentorPhoto from "@/assets/mentor-mukhailov.jpg";
@@ -150,7 +152,32 @@ const benefits = [
 
 function LandingPage() {
   const { user } = useAuth();
+  const [offer, setOffer] = useState<Awaited<ReturnType<typeof getPublicCourseOffer>> | null>(null);
   const name = user ? ((user.user_metadata?.full_name as string | undefined) ?? "друг") : null;
+
+  useEffect(() => {
+    let active = true;
+    void getPublicCourseOffer()
+      .then((result) => {
+        if (active) setOffer(result);
+      })
+      .catch(() => {
+        if (active) setOffer(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const trialCount = offer?.trialDays.length ?? 2;
+  const trialLessonText =
+    trialCount === 1
+      ? "Первый урок бесплатно"
+      : `Первые ${trialCount} ${trialCount <= 4 ? "урока" : "уроков"} бесплатно`;
+  const coursePrice = new Intl.NumberFormat("ru-RU", {
+    style: "currency",
+    currency: "RUB",
+    maximumFractionDigits: 0,
+  }).format((offer?.priceKopecks ?? 500000) / 100);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -423,6 +450,30 @@ function LandingPage() {
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FREE TRIAL CTA */}
+      <section className="py-16 md:py-20">
+        <div className="container-page">
+          <div className="mx-auto max-w-4xl rounded-3xl border border-primary/15 bg-primary/5 p-7 text-center shadow-[var(--shadow-card)] md:p-12">
+            <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-background px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
+              <Sparkles className="h-4 w-4" /> Начни в своём темпе
+            </div>
+            <h2 className="mt-5 font-display text-3xl font-extrabold tracking-tight md:text-4xl">
+              Попробуй QA Start бесплатно
+            </h2>
+            <p className="mx-auto mt-4 max-w-2xl text-lg leading-7 text-muted-foreground">
+              {trialLessonText}. Зарегистрируйся без электронной почты и сразу переходи к урокам.
+              Если захочешь продолжить, курс стоит {coursePrice}; продолжение подключит наставник.
+            </p>
+            <Button asChild variant="hero" size="xl" className="mt-7">
+              <Link to={user ? "/dashboard" : "/register"}>
+                <BookOpen className="h-5 w-5" />{" "}
+                {user ? "Продолжить обучение" : "Попробовать бесплатно"}
+              </Link>
+            </Button>
           </div>
         </div>
       </section>

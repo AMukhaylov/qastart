@@ -28,6 +28,12 @@ export const getPublicCourseOffer = createServerFn({ method: "GET" }).handler(as
     benefits: Array.isArray(offer?.benefits) ? (offer.benefits as string[]) : [],
     priceKopecks: Number(offer?.price_kopecks ?? 500000),
     paymentEnabled: offer?.payment_enabled === true,
+    trialDays: Array.isArray(offer?.trial_days)
+      ? (offer.trial_days as unknown[])
+          .map(Number)
+          .filter((day) => Number.isInteger(day) && day >= 1 && day <= 14)
+          .sort((left, right) => left - right)
+      : [],
     lessons: lessons ?? [],
   };
 });
