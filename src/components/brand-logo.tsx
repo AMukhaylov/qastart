@@ -14,7 +14,7 @@ export function BrandLogo({
   return (
     <Link to="/" className={cn("group flex items-center gap-2.5", className)}>
       <img
-        src="/favicon.png?v=8"
+        src="/favicon.png?v=9"
         alt="Логотип QA START"
         width={40}
         height={40}
