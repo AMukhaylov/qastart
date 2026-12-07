@@ -1,35 +1,86 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { courseDay, lessonOpensAt } from "@/lib/course-schedule";
 
 export async function getCourseScheduleForUser(userId: string, now = new Date()) {
-  const [{ data: profile, error: profileError }, { data: adminRole, error: roleError }] =
-    await Promise.all([
-      supabaseAdmin.from("profiles").select("course_start_at").eq("id", userId).maybeSingle(),
-      supabaseAdmin
-        .from("user_roles")
-        .select("user_id")
-        .eq("user_id", userId)
-        .eq("role", "admin")
-        .maybeSingle(),
-    ]);
+  const [
+    { data: profile, error: profileError },
+    { data: adminRole, error: roleError },
+    { data: enrollment, error: enrollmentError },
+    { data: commerceSettings, error: settingsError },
+    { data: authUser, error: authError },
+  ] = await Promise.all([
+    supabaseAdmin.from("profiles").select("course_start_at").eq("id", userId).maybeSingle(),
+    supabaseAdmin
+      .from("user_roles")
+      .select("user_id")
+      .eq("user_id", userId)
+      .eq("role", "admin")
+      .maybeSingle(),
+    (supabaseAdmin as never as { from: (name: string) => any })
+      .from("course_enrollments")
+      .select("kind,status,starts_at,access_until")
+      .eq("user_id", userId)
+      .maybeSingle(),
+    (supabaseAdmin as never as { from: (name: string) => any })
+      .from("commerce_settings")
+      .select("registration_enabled,trial_enabled,trial_days")
+      .eq("id", true)
+      .maybeSingle(),
+    supabaseAdmin.auth.admin.getUserById(userId),
+  ]);
   if (profileError) throw profileError;
   if (roleError) throw roleError;
+  if (enrollmentError) throw enrollmentError;
+  if (settingsError) throw settingsError;
+  if (authError) throw authError;
   if (!profile) throw new Error("Профиль ученика не найден");
+  const courseStartAt =
+    enrollment?.kind === "legacy" ? profile.course_start_at : (enrollment?.starts_at ?? null);
+  const isTrial = enrollment?.kind === "trial" && enrollment.status === "trial";
+  const emailConfirmed = Boolean(authUser.user?.email_confirmed_at);
   return {
-    courseStartAt: profile.course_start_at,
-    currentDay: courseDay(profile.course_start_at, now),
+    courseStartAt,
+    currentDay:
+      isTrial &&
+      emailConfirmed &&
+      commerceSettings?.registration_enabled &&
+      commerceSettings?.trial_enabled
+        ? 1
+        : courseDay(courseStartAt, now),
     isAdmin: Boolean(adminRole),
+    enrollmentKind: enrollment?.kind ?? null,
+    enrollmentStatus: enrollment?.status ?? null,
+    accessUntil: enrollment?.access_until ?? null,
+    emailConfirmed,
+    trialEnabled: commerceSettings?.trial_enabled === true,
+    registrationEnabled: commerceSettings?.registration_enabled === true,
+    trialDays: commerceSettings?.trial_days ?? [],
   };
 }
 
-export async function getLessonScheduleAccess(userId: string, dayNumber: number) {
-  const schedule = await getCourseScheduleForUser(userId);
+export async function getLessonScheduleAccess(userId: string, dayNumber: number, now = new Date()) {
+  const schedule = await getCourseScheduleForUser(userId, now);
   const opensAt = schedule.courseStartAt ? lessonOpensAt(schedule.courseStartAt, dayNumber) : null;
   return {
     ...schedule,
     opensAt,
-    allowed: schedule.isAdmin || (schedule.currentDay >= dayNumber && dayNumber >= 1),
+    allowed:
+      schedule.isAdmin ||
+      (schedule.enrollmentKind === "trial"
+        ? schedule.enrollmentStatus === "trial" &&
+          schedule.emailConfirmed &&
+          schedule.registrationEnabled &&
+          schedule.trialEnabled &&
+          schedule.trialDays.includes(dayNumber)
+        : schedule.currentDay >= dayNumber &&
+          dayNumber >= 1 &&
+          (!schedule.accessUntil || nowBefore(schedule.accessUntil, now))),
   };
+}
+
+function nowBefore(value: string, now: Date) {
+  return Date.parse(value) > now.getTime();
 }
 
 export async function assertLessonScheduleAccess(userId: string, dayNumber: number) {

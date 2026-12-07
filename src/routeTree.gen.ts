@@ -18,11 +18,13 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as OfferRouteImport } from './routes/offer'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
 import { Route as AdminApplicationsRouteImport } from './routes/admin.applications'
 import { Route as AdminArchieRouteImport } from './routes/admin.archie'
+import { Route as AdminCommerceRouteImport } from './routes/admin.commerce'
 import { Route as AdminFeedbackRouteImport } from './routes/admin.feedback'
 import { Route as AdminHomeworkRouteImport } from './routes/admin.homework'
 import { Route as AdminLessonsRouteImport } from './routes/admin.lessons'
@@ -78,6 +80,11 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -101,6 +108,11 @@ const AdminApplicationsRoute = AdminApplicationsRouteImport.update({
 const AdminArchieRoute = AdminArchieRouteImport.update({
   id: '/archie',
   path: '/archie',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCommerceRoute = AdminCommerceRouteImport.update({
+  id: '/commerce',
+  path: '/commerce',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminFeedbackRoute = AdminFeedbackRouteImport.update({
@@ -159,10 +171,12 @@ export interface FileRoutesByFullPath {
   '/offer': typeof OfferRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/applications': typeof AdminApplicationsRoute
   '/admin/archie': typeof AdminArchieRoute
+  '/admin/commerce': typeof AdminCommerceRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/homework': typeof AdminHomeworkRoute
   '/admin/lessons': typeof AdminLessonsRoute
@@ -183,10 +197,12 @@ export interface FileRoutesByTo {
   '/offer': typeof OfferRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/applications': typeof AdminApplicationsRoute
   '/admin/archie': typeof AdminArchieRoute
+  '/admin/commerce': typeof AdminCommerceRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/homework': typeof AdminHomeworkRoute
   '/admin/lessons': typeof AdminLessonsRoute
@@ -209,10 +225,12 @@ export interface FileRoutesById {
   '/offer': typeof OfferRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/applications': typeof AdminApplicationsRoute
   '/admin/archie': typeof AdminArchieRoute
+  '/admin/commerce': typeof AdminCommerceRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/homework': typeof AdminHomeworkRoute
   '/admin/lessons': typeof AdminLessonsRoute
@@ -236,10 +254,12 @@ export interface FileRouteTypes {
     | '/offer'
     | '/privacy'
     | '/profile'
+    | '/register'
     | '/reset-password'
     | '/admin/analytics'
     | '/admin/applications'
     | '/admin/archie'
+    | '/admin/commerce'
     | '/admin/feedback'
     | '/admin/homework'
     | '/admin/lessons'
@@ -260,10 +280,12 @@ export interface FileRouteTypes {
     | '/offer'
     | '/privacy'
     | '/profile'
+    | '/register'
     | '/reset-password'
     | '/admin/analytics'
     | '/admin/applications'
     | '/admin/archie'
+    | '/admin/commerce'
     | '/admin/feedback'
     | '/admin/homework'
     | '/admin/lessons'
@@ -285,10 +307,12 @@ export interface FileRouteTypes {
     | '/offer'
     | '/privacy'
     | '/profile'
+    | '/register'
     | '/reset-password'
     | '/admin/analytics'
     | '/admin/applications'
     | '/admin/archie'
+    | '/admin/commerce'
     | '/admin/feedback'
     | '/admin/homework'
     | '/admin/lessons'
@@ -311,6 +335,7 @@ export interface RootRouteChildren {
   OfferRoute: typeof OfferRoute
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
+  RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiAvatarRoute: typeof ApiAvatarRoute
   CertificatesCodeRoute: typeof CertificatesCodeRoute
@@ -382,6 +407,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -415,6 +447,13 @@ declare module '@tanstack/react-router' {
       path: '/archie'
       fullPath: '/admin/archie'
       preLoaderRoute: typeof AdminArchieRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/commerce': {
+      id: '/admin/commerce'
+      path: '/commerce'
+      fullPath: '/admin/commerce'
+      preLoaderRoute: typeof AdminCommerceRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/feedback': {
@@ -487,6 +526,7 @@ interface AdminRouteChildren {
   AdminAnalyticsRoute: typeof AdminAnalyticsRoute
   AdminApplicationsRoute: typeof AdminApplicationsRoute
   AdminArchieRoute: typeof AdminArchieRoute
+  AdminCommerceRoute: typeof AdminCommerceRoute
   AdminFeedbackRoute: typeof AdminFeedbackRoute
   AdminHomeworkRoute: typeof AdminHomeworkRoute
   AdminLessonsRoute: typeof AdminLessonsRoute
@@ -500,6 +540,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminAnalyticsRoute: AdminAnalyticsRoute,
   AdminApplicationsRoute: AdminApplicationsRoute,
   AdminArchieRoute: AdminArchieRoute,
+  AdminCommerceRoute: AdminCommerceRoute,
   AdminFeedbackRoute: AdminFeedbackRoute,
   AdminHomeworkRoute: AdminHomeworkRoute,
   AdminLessonsRoute: AdminLessonsRoute,
@@ -521,6 +562,7 @@ const rootRouteChildren: RootRouteChildren = {
   OfferRoute: OfferRoute,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
+  RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiAvatarRoute: ApiAvatarRoute,
   CertificatesCodeRoute: CertificatesCodeRoute,

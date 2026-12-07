@@ -197,8 +197,8 @@ function LandingPage() {
                 </Button>
               ) : (
                 <Button asChild variant="hero" size="xl">
-                  <Link to="/auth">
-                    <LogIn className="h-5 w-5" /> Войти в кабинет
+                  <Link to="/register">
+                    <LogIn className="h-5 w-5" /> Попробовать бесплатно
                   </Link>
                 </Button>
               )}

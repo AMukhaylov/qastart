@@ -180,6 +180,15 @@ function AuthPage() {
               </a>
               .
             </p>
+            <p className="mt-4">
+              Впервые здесь?{" "}
+              <Link
+                to="/register"
+                className="font-semibold text-primary underline underline-offset-2"
+              >
+                Создать аккаунт
+              </Link>
+            </p>
           </div>
         </div>
       </main>
