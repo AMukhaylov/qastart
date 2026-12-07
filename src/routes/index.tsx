@@ -472,13 +472,13 @@ function LandingPage() {
             />
             <div className="w-full flex-1">
               <div>
-                <p className="text-foreground">
-                  {trialLessonPrefix} <strong className="font-bold">БЕСПЛАТНО.</strong> Без оплаты и
+                <p className="text-foreground font-normal">
+                  {trialLessonPrefix} <strong className="font-bold">БЕСПЛАТНО</strong>. Без оплаты и
                   обязательств.
                 </p>
                 <p className="mt-4 text-muted-foreground">
                   Если захочешь продолжить, стоимость полного курса —{" "}
-                  <strong className="font-bold text-foreground">{coursePrice}</strong>.
+                  <span className="font-normal text-foreground">{coursePrice}</span>.
                 </p>
                 <h3 className="mt-6 font-display text-lg font-bold">Что входит в стоимость:</h3>
                 <ul className="mx-auto mt-3 max-w-2xl space-y-2 text-left text-muted-foreground">
