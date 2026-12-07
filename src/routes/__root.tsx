@@ -31,17 +31,17 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "QA Start — курс QA с нуля" },
+      { title: "QA Start — тест-драйв профессии за 14 дней вместо долгого и дорогого обучения." },
       {
         name: "description",
         content:
           "Интерактивный курс по тестированию для начинающих: 14 уроков, практика, домашние задания, поддержка наставника и итоговый сертификат.",
       },
       { name: "author", content: "QA школа" },
-      { name: "app-version", content: "v0.5.70" },
+      { name: "app-version", content: "v0.5.71" },
       {
         property: "og:title",
-        content: "QA Start — курс QA с нуля",
+        content: "QA Start — тест-драйв профессии за 14 дней вместо долгого и дорогого обучения.",
       },
       {
         property: "og:description",
@@ -60,7 +60,7 @@ export const Route = createRootRoute({
       { name: "twitter:card", content: "summary_large_image" },
       {
         name: "twitter:title",
-        content: "QA Start — курс QA с нуля",
+        content: "QA Start — тест-драйв профессии за 14 дней вместо долгого и дорогого обучения.",
       },
       {
         name: "twitter:description",
