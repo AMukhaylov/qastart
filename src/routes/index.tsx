@@ -458,46 +458,49 @@ function LandingPage() {
       {/* FREE TRIAL CTA */}
       <section id="free-trial" className="py-20 md:py-24">
         <div className="container-page">
-          <SectionHead
-            badge="Бесплатный старт"
-            title="Попробуй профессию тестировщика с QA Start"
-            subtitle="Тест-драйв профессии за 14 дней, вместо долгого и дорогостоящего обучения. Познакомься с тестированием ПО на практике и пойми, твоё ли это направление, прежде чем инвестировать в полноценное профессиональное обучение."
-          />
-          <div className="mt-12 mx-auto flex max-w-4xl flex-col items-center">
+          <div className="mx-auto mt-12 flex max-w-6xl flex-col items-center gap-8 md:flex-row md:items-start md:gap-10">
             <img
               src={archieTrialImage}
               alt="Арчи учится, проходит курс и получает диплом"
-              width={500}
-              height={352}
-              className="w-full max-w-md object-contain"
+              width={560}
+              height={394}
+              className="w-full max-w-sm object-contain md:max-w-none md:w-[42%]"
             />
-            <div className="mt-8 w-full max-w-3xl text-center">
-              <p className="font-bold text-foreground">{trialLessonText}</p>
-              <p className="mt-4 text-muted-foreground">
-                Если захочешь продолжить, стоимость полного курса — всего{" "}
-                <strong className="font-bold text-foreground">{coursePrice}</strong>.
-              </p>
-              <h3 className="mt-6 font-display text-lg font-bold">Что входит в стоимость:</h3>
-              <ul className="mx-auto mt-3 max-w-2xl space-y-2 text-left text-muted-foreground">
-                {[
-                  "14 интерактивных уроков с практическими заданиями.",
-                  "Личная поддержка наставника, практикующего QA-инженера.",
-                  "Индивидуальная проверка домашних заданий.",
-                  "Две личные онлайн-консультации по 60 минут.",
-                  "Дорожная карта дальнейшего развития в профессии.",
-                  "Сертификат об успешном прохождении курса.",
-                ].map((benefit) => (
-                  <li key={benefit} className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" />
-                    <span>{benefit}</span>
-                  </li>
-                ))}
-              </ul>
-              <Button asChild variant="hero" size="xl" className="mt-7">
-                <Link to={user ? "/dashboard" : "/register"}>
-                  {user ? "Продолжить обучение" : "Попробовать бесплатно"}
-                </Link>
-              </Button>
+            <div className="w-full flex-1">
+              <SectionHead
+                align="left"
+                badge="Попробовать бесплатно"
+                title="Попробуй профессию тестировщика с QA Start"
+                subtitle="Тест-драйв профессии за 14 дней, вместо долгого и дорогостоящего обучения. Познакомься с тестированием ПО на практике и пойми, твоё ли это направление, прежде чем инвестировать в полноценное профессиональное обучение."
+              />
+              <div className="mt-6">
+                <p className="font-bold text-foreground">{trialLessonText}</p>
+                <p className="mt-4 text-muted-foreground">
+                  Если захочешь продолжить, стоимость полного курса — всего{" "}
+                  <strong className="font-bold text-foreground">{coursePrice}</strong>.
+                </p>
+                <h3 className="mt-6 font-display text-lg font-bold">Что входит в стоимость:</h3>
+                <ul className="mx-auto mt-3 max-w-2xl space-y-2 text-left text-muted-foreground">
+                  {[
+                    "14 интерактивных уроков с практическими заданиями.",
+                    "Личная поддержка наставника, практикующего QA-инженера.",
+                    "Индивидуальная проверка домашних заданий.",
+                    "Две личные онлайн-консультации по 60 минут.",
+                    "Дорожная карта дальнейшего развития в профессии.",
+                    "Сертификат об успешном прохождении курса.",
+                  ].map((benefit) => (
+                    <li key={benefit} className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" />
+                      <span>{benefit}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Button asChild variant="hero" size="xl" className="mt-7">
+                  <Link to={user ? "/dashboard" : "/register"}>
+                    {user ? "Продолжить обучение" : "Попробовать бесплатно"}
+                  </Link>
+                </Button>
+              </div>
             </div>
           </div>
         </div>
