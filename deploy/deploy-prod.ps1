@@ -19,6 +19,7 @@ $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $localDeployDir = Join-Path $repoRoot ".deploy"
 $archive = Join-Path $localDeployDir "qastart-src.tgz"
 $remoteDeployScript = Join-Path $PSScriptRoot "remote-deploy.sh"
+$normalizedDeployScript = Join-Path $localDeployDir "remote-deploy.sh"
 
 Write-Host "Checking SSH ${HostName}:${Port}..."
 ssh -i $KeyPath -p $Port -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new "${User}@${HostName}" "true"
@@ -30,6 +31,8 @@ New-Item -ItemType Directory -Force -Path $localDeployDir | Out-Null
 if (Test-Path -LiteralPath $archive) {
   Remove-Item -LiteralPath $archive -Force
 }
+$remoteScriptText = [System.IO.File]::ReadAllText($remoteDeployScript).Replace("`r`n", "`n").Replace("`r", "`n")
+[System.IO.File]::WriteAllText($normalizedDeployScript, $remoteScriptText, [System.Text.UTF8Encoding]::new($false))
 
 Push-Location $repoRoot
 try {
@@ -55,7 +58,7 @@ if ($LASTEXITCODE -ne 0) {
   throw "scp of source archive failed with exit code $LASTEXITCODE"
 }
 
-scp -i $KeyPath -P $Port -o StrictHostKeyChecking=accept-new $remoteDeployScript "${User}@${HostName}:/tmp/qastart-remote-deploy.sh"
+scp -i $KeyPath -P $Port -o StrictHostKeyChecking=accept-new $normalizedDeployScript "${User}@${HostName}:/tmp/qastart-remote-deploy.sh"
 if ($LASTEXITCODE -ne 0) {
   throw "scp of rollback-safe deploy script failed with exit code $LASTEXITCODE"
 }
