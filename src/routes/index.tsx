@@ -463,43 +463,41 @@ function LandingPage() {
             title="Попробуй профессию тестировщика с QA Start"
             subtitle="Тест-драйв профессии за 14 дней, вместо долгого и дорогостоящего обучения. Познакомься с тестированием ПО на практике и пойми, твоё ли это направление, прежде чем инвестировать в полноценное профессиональное обучение."
           />
-          <div className="mt-12 max-w-5xl mx-auto">
-            <div className="flex flex-col md:flex-row items-center md:items-start gap-8 md:gap-10">
-              <img
-                src={archieTrialImage}
-                alt="Арчи учится, проходит курс и получает диплом"
-                width={360}
-                height={260}
-                className="w-full max-w-xs md:w-80 md:mt-2 shrink-0 object-contain"
-              />
-              <div className="flex-1 text-center md:text-left">
-                <p className="font-bold text-foreground">{trialLessonText}</p>
-                <p className="mt-4 text-muted-foreground">
-                  Если захочешь продолжить, стоимость полного курса — всего{" "}
-                  <strong className="font-bold text-foreground">{coursePrice}</strong>.
-                </p>
-                <h3 className="mt-6 font-display text-lg font-bold">Что входит в стоимость:</h3>
-                <ul className="mt-3 space-y-2 text-left text-muted-foreground">
-                  {[
-                    "14 интерактивных уроков с практическими заданиями.",
-                    "Личная поддержка наставника, практикующего QA-инженера.",
-                    "Индивидуальная проверка домашних заданий.",
-                    "Две личные онлайн-консультации по 60 минут.",
-                    "Дорожная карта дальнейшего развития в профессии.",
-                    "Сертификат об успешном прохождении курса.",
-                  ].map((benefit) => (
-                    <li key={benefit} className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" />
-                      <span>{benefit}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Button asChild variant="hero" size="xl" className="mt-7">
-                  <Link to={user ? "/dashboard" : "/register"}>
-                    {user ? "Продолжить обучение" : "Попробовать бесплатно"}
-                  </Link>
-                </Button>
-              </div>
+          <div className="mt-12 mx-auto flex max-w-4xl flex-col items-center">
+            <img
+              src={archieTrialImage}
+              alt="Арчи учится, проходит курс и получает диплом"
+              width={500}
+              height={352}
+              className="w-full max-w-md object-contain"
+            />
+            <div className="mt-8 w-full max-w-3xl text-center">
+              <p className="font-bold text-foreground">{trialLessonText}</p>
+              <p className="mt-4 text-muted-foreground">
+                Если захочешь продолжить, стоимость полного курса — всего{" "}
+                <strong className="font-bold text-foreground">{coursePrice}</strong>.
+              </p>
+              <h3 className="mt-6 font-display text-lg font-bold">Что входит в стоимость:</h3>
+              <ul className="mx-auto mt-3 max-w-2xl space-y-2 text-left text-muted-foreground">
+                {[
+                  "14 интерактивных уроков с практическими заданиями.",
+                  "Личная поддержка наставника, практикующего QA-инженера.",
+                  "Индивидуальная проверка домашних заданий.",
+                  "Две личные онлайн-консультации по 60 минут.",
+                  "Дорожная карта дальнейшего развития в профессии.",
+                  "Сертификат об успешном прохождении курса.",
+                ].map((benefit) => (
+                  <li key={benefit} className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" />
+                    <span>{benefit}</span>
+                  </li>
+                ))}
+              </ul>
+              <Button asChild variant="hero" size="xl" className="mt-7">
+                <Link to={user ? "/dashboard" : "/register"}>
+                  {user ? "Продолжить обучение" : "Попробовать бесплатно"}
+                </Link>
+              </Button>
             </div>
           </div>
         </div>
