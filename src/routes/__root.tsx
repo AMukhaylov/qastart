@@ -31,66 +31,61 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "QA Start — интерактивный курс по тестированию для начинающих" },
+      { title: "QA Start — курс QA с нуля" },
       {
         name: "description",
         content:
-          "QA Start — 14 интерактивных уроков по основам тестирования: практика, домашние задания, поддержка наставника и итоговый сертификат.",
+          "Интерактивный курс по тестированию для начинающих: 14 уроков, практика, домашние задания, поддержка наставника и итоговый сертификат.",
       },
       { name: "author", content: "QA школа" },
-      { name: "app-version", content: "v0.5.68" },
+      { name: "app-version", content: "v0.5.69" },
       {
         property: "og:title",
-        content: "QA Start — интерактивный курс по тестированию для начинающих",
+        content: "QA Start — курс QA с нуля",
       },
       {
         property: "og:description",
         content:
-          "14 уроков, практика, домашние задания, поддержка наставника и итоговый сертификат.",
+          "Начни путь в QA: 14 интерактивных уроков с практикой, домашними заданиями и поддержкой наставника.",
       },
-      { property: "og:image", content: "https://startqa.ru/og-image.png?v=1" },
-      { property: "og:image:secure_url", content: "https://startqa.ru/og-image.png?v=1" },
+      { property: "og:image", content: "https://startqa.ru/og-image.png?v=2" },
+      { property: "og:image:secure_url", content: "https://startqa.ru/og-image.png?v=2" },
       { property: "og:image:type", content: "image/png" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "Логотип QA Start — Тестирование • Курс" },
+      { property: "og:image:alt", content: "Логотип QA Start — курс QA с нуля" },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://startqa.ru/" },
       { property: "og:site_name", content: "QA Start" },
       { name: "twitter:card", content: "summary_large_image" },
       {
         name: "twitter:title",
-        content: "QA Start — интерактивный курс по тестированию для начинающих",
+        content: "QA Start — курс QA с нуля",
       },
       {
         name: "twitter:description",
         content:
-          "14 уроков, практика, домашние задания, поддержка наставника и итоговый сертификат.",
+          "Начни путь в QA: 14 интерактивных уроков с практикой, домашними заданиями и поддержкой наставника.",
       },
-      { name: "twitter:image", content: "https://startqa.ru/og-image.png?v=1" },
-      { name: "twitter:image:alt", content: "Логотип QA Start — Тестирование • Курс" },
+      { name: "twitter:image", content: "https://startqa.ru/og-image.png?v=2" },
+      { name: "twitter:image:alt", content: "Логотип QA Start — курс QA с нуля" },
     ],
     links: [
       {
         rel: "icon",
-        href: "/favicon.svg?v=9",
-        type: "image/svg+xml",
-      },
-      {
-        rel: "icon",
-        href: "/favicon.png?v=9",
+        href: "/favicon.png?v=10",
         type: "image/png",
         sizes: "256x256",
       },
       {
         rel: "shortcut icon",
-        href: "/favicon.ico?v=9",
+        href: "/favicon.ico?v=10",
         type: "image/x-icon",
       },
       {
         rel: "apple-touch-icon",
-        href: "/favicon.png?v=9",
-        sizes: "256x256",
+        href: "/apple-touch-icon.png?v=10",
+        sizes: "180x180",
       },
       {
         rel: "canonical",

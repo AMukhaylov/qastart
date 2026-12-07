@@ -6,7 +6,7 @@ self.addEventListener("push", (event) => {
       tag: data.tag,
       renotify: Boolean(data.tag),
       data: { link: data.link || "/dashboard" },
-      icon: "/favicon.svg",
+      icon: "/favicon.png?v=10",
     }),
   );
 });
