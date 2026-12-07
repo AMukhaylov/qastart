@@ -170,10 +170,7 @@ function LandingPage() {
     };
   }, []);
   const trialCount = offer?.trialDays.length ?? 2;
-  const trialLessonText =
-    trialCount === 1
-      ? "Первый урок — бесплатно, без оплаты и обязательств."
-      : `Первые ${trialCount} ${trialCount <= 4 ? "урока" : "уроков"} — бесплатно, без оплаты и обязательств.`;
+  const trialLessonText = `Первые ${trialCount} ${trialCount === 1 ? "урок" : trialCount <= 4 ? "урока" : "уроков"} бесплатно. Без оплаты и обязательств.`;
   const coursePrice = new Intl.NumberFormat("ru-RU", {
     style: "currency",
     currency: "RUB",
@@ -460,7 +457,7 @@ function LandingPage() {
         <div className="container-page">
           <SectionHead
             badge="Попробовать бесплатно"
-            title="Попробуй профессию тестировщика с QA Start"
+            title="«Большие перемены начинаются с маленького шага»"
           />
           <div className="mx-auto mt-10 flex max-w-6xl flex-col items-center gap-8 md:flex-row md:items-start md:gap-10">
             <img
@@ -472,14 +469,9 @@ function LandingPage() {
             />
             <div className="w-full flex-1">
               <div>
-                <p className="text-lg leading-7 text-muted-foreground">
-                  Тест-драйв профессии за 14 дней, вместо долгого и дорогостоящего обучения.
-                  Познакомься с тестированием ПО на практике и пойми, твоё ли это направление,
-                  прежде чем инвестировать в полноценное профессиональное обучение.
-                </p>
-                <p className="mt-6 font-bold text-foreground">{trialLessonText}</p>
+                <p className="font-bold text-foreground">{trialLessonText}</p>
                 <p className="mt-4 text-muted-foreground">
-                  Если захочешь продолжить, стоимость полного курса — всего{" "}
+                  Если захочешь продолжить, стоимость полного курса —{" "}
                   <strong className="font-bold text-foreground">{coursePrice}</strong>.
                 </p>
                 <h3 className="mt-6 font-display text-lg font-bold">Что входит в стоимость:</h3>
