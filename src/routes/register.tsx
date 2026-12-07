@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
-import { ArrowLeft, Copy, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,6 +39,58 @@ function freeLessonsLabel(days: number[]) {
   return `Бесплатно доступны уроки: ${sorted.join(", ")}.`;
 }
 
+const REGISTRATION_BENEFITS = [
+  {
+    title: "14 интерактивных уроков.",
+    description: "Познакомься с профессией тестировщика через теорию и практические задания.",
+    image: "/images/register-benefits/lessons.png",
+    alt: "Арчи проходит уроки курса и следит за прогрессом",
+  },
+  {
+    title: "Наставник всегда рядом.",
+    description: "Получай поддержку практикующего QA-инженера на протяжении обучения.",
+    image: "/images/register-benefits/mentor.png",
+    alt: "Арчи общается с наставником по видеосвязи",
+  },
+  {
+    title: "Персональная проверка заданий.",
+    description:
+      "Я лично проверю твои работы, объясню ошибки и помогу разобраться в сложных моментах.",
+    image: "/images/register-benefits/homework-review.png",
+    alt: "Наставник разбирает с Арчи проверенное задание",
+  },
+  {
+    title: "Две индивидуальные консультации.",
+    description: "Две личные онлайн-встречи по 60 минут, посвящённые твоим вопросам и развитию.",
+    image: "/images/register-benefits/consultations.png",
+    alt: "Арчи участвует в онлайн-консультациях и планирует время встречи",
+  },
+  {
+    title: "Твой ИИ-помощник Арчи.",
+    description: "Поможет разобраться в теории и сложных терминах во время изучения уроков.",
+    image: "/images/register-benefits/archie-assistant.png",
+    alt: "Арчи помогает ученику в диалоге во время обучения",
+  },
+  {
+    title: "Практические тренажёры.",
+    description: "Пробуй инструменты тестировщика и закрепляй знания на практике.",
+    image: "/images/register-benefits/practice-lab.png",
+    alt: "Арчи исследует интерфейс и находит ошибки в учебной лаборатории",
+  },
+  {
+    title: "Сертификат об обучении.",
+    description: "Получи сертификат после успешного прохождения курса.",
+    image: "/images/register-benefits/certificate.png",
+    alt: "Арчи отмечает успешное выполнение заданий и получение сертификата",
+  },
+  {
+    title: "Твоя дорожная карта в IT.",
+    description: "Узнай, что изучать дальше и как продолжить развитие в профессии тестировщика.",
+    image: "/images/register-benefits/roadmap.png",
+    alt: "Арчи строит карьерный маршрут к цели в QA",
+  },
+];
+
 function RegisterPage() {
   const navigate = useNavigate();
   const [offer, setOffer] = useState<Awaited<ReturnType<typeof getPublicCourseOffer>> | null>(null);
@@ -53,6 +105,22 @@ function RegisterPage() {
   const [submitError, setSubmitError] = useState("");
   const [busy, setBusy] = useState(false);
   const [credentials, setCredentials] = useState<{ login: string; password: string } | null>(null);
+  const [activeBenefit, setActiveBenefit] = useState(0);
+  const [carouselInteracted, setCarouselInteracted] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (carouselInteracted) return;
+    const timer = window.setInterval(() => {
+      setActiveBenefit((current) => (current + 1) % REGISTRATION_BENEFITS.length);
+    }, 7000);
+    return () => window.clearInterval(timer);
+  }, [carouselInteracted]);
+
+  function showBenefit(index: number) {
+    setCarouselInteracted(true);
+    setActiveBenefit((index + REGISTRATION_BENEFITS.length) % REGISTRATION_BENEFITS.length);
+  }
 
   useEffect(() => {
     let active = true;
@@ -158,19 +226,121 @@ function RegisterPage() {
   return (
     <div className="min-h-screen bg-background font-sans flex flex-col">
       <SiteHeader />
-      <main className="container-page max-w-xl flex-1 py-10">
+      <main className="container-page flex-1 py-8 md:py-10">
         <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground">
           <ArrowLeft className="h-4 w-4" /> На главную
         </Link>
-        <section className="mt-6 rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
-          <h1 className="font-display text-[30px] font-extrabold leading-tight tracking-tight text-foreground">
+        <section
+          className="mx-auto mt-5 flex h-[480px] max-w-6xl flex-col rounded-3xl bg-[#f3f1ff] px-5 pb-4 pt-6 sm:h-[390px] sm:px-8 md:px-10"
+          aria-label="Преимущества QA Start"
+          aria-roledescription="карусель"
+          onTouchStart={(event) => {
+            touchStartX.current = event.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(event) => {
+            const startX = touchStartX.current;
+            const endX = event.changedTouches[0]?.clientX;
+            touchStartX.current = null;
+            if (startX === null || endX === undefined) return;
+            const delta = endX - startX;
+            if (Math.abs(delta) < 48) return;
+            showBenefit(activeBenefit + (delta < 0 ? 1 : -1));
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft") showBenefit(activeBenefit - 1);
+            if (event.key === "ArrowRight") showBenefit(activeBenefit + 1);
+          }}
+          onFocusCapture={() => setCarouselInteracted(true)}
+          tabIndex={0}
+        >
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-between gap-3 sm:flex-row sm:gap-8">
+            <div
+              key={activeBenefit}
+              className="flex w-full flex-1 animate-in fade-in duration-500 sm:max-w-[58%]"
+              aria-live={carouselInteracted ? "polite" : "off"}
+            >
+              <div className="my-auto">
+                <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                  Преимущество курса {activeBenefit + 1} из {REGISTRATION_BENEFITS.length}
+                </p>
+                <h1 className="mt-2 font-display text-2xl font-bold leading-tight text-foreground sm:text-3xl">
+                  {REGISTRATION_BENEFITS[activeBenefit].title}
+                </h1>
+                <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+                  {REGISTRATION_BENEFITS[activeBenefit].description}
+                </p>
+                {activeBenefit === 0 && (
+                  <p className="mt-3 text-sm font-medium text-primary">
+                    Первые 2 урока — бесплатно
+                  </p>
+                )}
+              </div>
+            </div>
+            <div
+              key={`image-${activeBenefit}`}
+              className="flex h-[210px] w-full shrink-0 animate-in fade-in duration-500 items-center justify-center sm:h-full sm:w-[40%]"
+            >
+              <img
+                src={REGISTRATION_BENEFITS[activeBenefit].image}
+                alt={REGISTRATION_BENEFITS[activeBenefit].alt}
+                className="h-full w-full object-contain"
+                loading={activeBenefit === 0 ? "eager" : "lazy"}
+                draggable={false}
+              />
+            </div>
+          </div>
+          <div className="mt-2 flex items-center justify-center gap-2 text-primary">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              aria-label="Предыдущий слайд"
+              onClick={() => showBenefit(activeBenefit - 1)}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <div className="flex items-center gap-1.5" role="group" aria-label="Выбрать слайд">
+              {REGISTRATION_BENEFITS.map((benefit, index) => (
+                <button
+                  key={benefit.title}
+                  type="button"
+                  className={`h-2.5 w-2.5 rounded-full transition-colors ${
+                    activeBenefit === index ? "bg-primary" : "bg-primary/25 hover:bg-primary/50"
+                  }`}
+                  aria-label={`Слайд ${index + 1}: ${benefit.title}`}
+                  aria-current={activeBenefit === index ? "true" : undefined}
+                  onClick={() => showBenefit(index)}
+                />
+              ))}
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              aria-label="Следующий слайд"
+              onClick={() => showBenefit(activeBenefit + 1)}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </section>
+
+        <section className="mx-auto mt-6 max-w-6xl rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-7">
+          <h2 className="font-display text-2xl font-bold leading-tight tracking-tight text-foreground">
             {credentials ? "Ты в QA Start!" : "Регистрация в QA Start"}
-          </h1>
-          <p className="mt-2 font-sans text-base leading-6 text-muted-foreground">
+          </h2>
+          <p className="mt-1 font-sans text-sm leading-6 text-muted-foreground">
             {credentials
               ? "Аккаунт создан, ты уже вошёл. Сохрани логин и пароль — они понадобятся для следующих входов."
-              : "Создай кабинет и начни учиться сразу после регистрации. Подтверждать email не нужно."}
+              : "Создай аккаунт и получи доступ к первым урокам. Подтверждать email не нужно."}
           </p>
+          {!credentials && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {freeLessonText} Полный курс — {price}.
+            </p>
+          )}
           {!offerLoading && (!offer?.registrationEnabled || !offer.trialEnabled) ? (
             <p className="mt-6 rounded-xl bg-muted p-4 text-sm text-muted-foreground">
               Регистрация временно закрыта. Попробуй позже или свяжись с наставником через страницу
@@ -221,15 +391,12 @@ function RegisterPage() {
             </div>
           ) : (
             <>
-              <div className="mt-6 rounded-xl bg-primary/5 p-4 text-sm leading-6">
-                <p className="font-semibold text-foreground">{freeLessonText}</p>
-                <p className="mt-1 text-muted-foreground">
-                  Продолжить обучение можно будет с наставником; стоимость полного курса — {price}.
-                  Сейчас оплачивать ничего не нужно.
-                </p>
-              </div>
-              <form onSubmit={submit} noValidate className="mt-6 space-y-4">
-                <div className="grid gap-4 sm:grid-cols-2">
+              <form
+                onSubmit={submit}
+                noValidate
+                className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-6"
+              >
+                <div className="grid gap-4 sm:grid-cols-2 md:col-span-2 xl:col-span-4">
                   <div className="space-y-2">
                     <Label htmlFor="first">Имя</Label>
                     <Input
@@ -272,7 +439,7 @@ function RegisterPage() {
                     )}
                   </div>
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-2 md:col-span-2 xl:col-span-2">
                   <Label htmlFor="email">Электронная почта</Label>
                   <Input
                     id="email"
@@ -300,7 +467,7 @@ function RegisterPage() {
                     </p>
                   )}
                 </div>
-                <div className="grid gap-4 sm:grid-cols-[0.8fr_1.2fr]">
+                <div className="grid gap-4 sm:grid-cols-[0.8fr_1.2fr] md:col-span-2 xl:col-span-6">
                   <div className="space-y-2">
                     <Label htmlFor="contactType">Как связаться</Label>
                     <select
@@ -340,7 +507,7 @@ function RegisterPage() {
                     )}
                   </div>
                 </div>
-                <div>
+                <div className="md:col-span-2 xl:col-span-6">
                   <label className="flex items-start gap-3 rounded-xl border border-border p-4 font-sans text-base leading-6">
                     <input
                       className="mt-1"
@@ -367,9 +534,11 @@ function RegisterPage() {
                     </p>
                   )}
                 </div>
-                <RegistrationError message={submitError} />
+                <div className="md:col-span-2 xl:col-span-6">
+                  <RegistrationError message={submitError} />
+                </div>
                 <Button
-                  className="w-full font-sans text-base"
+                  className="w-full font-sans text-base md:col-span-2 xl:col-span-6"
                   size="lg"
                   disabled={busy || offerLoading}
                 >
