@@ -33,6 +33,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { getPublicCourseOffer } from "@/server/commerce.functions";
 import archieLaptop from "@/assets/archie-laptop.png";
 import archiePortrait from "@/assets/archie-study-transparent.png";
+import archieTrialImage from "@/assets/archie-trial-cta.png";
 import mentorPhoto from "@/assets/mentor-mukhailov.jpg";
 
 export const Route = createFileRoute("/")({
@@ -171,13 +172,8 @@ function LandingPage() {
   const trialCount = offer?.trialDays.length ?? 2;
   const trialLessonText =
     trialCount === 1
-      ? "Первый урок бесплатно"
-      : `Первые ${trialCount} ${trialCount <= 4 ? "урока" : "уроков"} бесплатно`;
-  const coursePrice = new Intl.NumberFormat("ru-RU", {
-    style: "currency",
-    currency: "RUB",
-    maximumFractionDigits: 0,
-  }).format((offer?.priceKopecks ?? 500000) / 100);
+      ? "Первый урок — бесплатно."
+      : `Первые ${trialCount} ${trialCount <= 4 ? "урока" : "уроков"} — бесплатно.`;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -455,26 +451,34 @@ function LandingPage() {
       </section>
 
       {/* FREE TRIAL CTA */}
-      <section className="py-16 md:py-20">
+      <section id="free-trial" className="py-20 md:py-24">
         <div className="container-page">
-          <div className="mx-auto max-w-4xl rounded-3xl border border-primary/15 bg-primary/5 p-7 text-center shadow-[var(--shadow-card)] md:p-12">
-            <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-background px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
-              <Sparkles className="h-4 w-4" /> Начни в своём темпе
+          <SectionHead
+            badge="Бесплатный старт"
+            title="Начни свой путь в IT с QA Start"
+            subtitle="Познакомься с профессией тестировщика, оцени формат обучения и пойми, подходит ли тебе это направление."
+          />
+          <div className="mt-12 max-w-4xl mx-auto">
+            <div className="rounded-3xl border border-border bg-card p-6 md:p-8 shadow-[var(--shadow-card)] flex flex-col md:flex-row items-center gap-8">
+              <img
+                src={archieTrialImage}
+                alt="Арчи приглашает начать обучение тестированию"
+                width={360}
+                height={260}
+                className="w-full max-w-xs md:w-72 shrink-0 object-contain"
+              />
+              <div className="flex-1 text-center md:text-left">
+                <div className="inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold text-primary">
+                  <Sparkles className="h-4 w-4" /> {trialLessonText}
+                </div>
+                <Button asChild variant="hero" size="xl" className="mt-6">
+                  <Link to={user ? "/dashboard" : "/register"}>
+                    {user ? "Продолжить обучение" : "Начать бесплатно"}
+                  </Link>
+                </Button>
+                <p className="mt-3 text-sm text-muted-foreground">Без оплаты и обязательств.</p>
+              </div>
             </div>
-            <h2 className="mt-5 font-display text-3xl font-extrabold tracking-tight md:text-4xl">
-              Попробуй QA Start бесплатно
-            </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-lg leading-7 text-muted-foreground">
-              {trialLessonText}. Укажи email для восстановления пароля — подтверждать его при
-              регистрации не нужно. Если захочешь продолжить, курс стоит {coursePrice}; продолжение
-              подключит наставник.
-            </p>
-            <Button asChild variant="hero" size="xl" className="mt-7">
-              <Link to={user ? "/dashboard" : "/register"}>
-                <BookOpen className="h-5 w-5" />{" "}
-                {user ? "Продолжить обучение" : "Попробовать бесплатно"}
-              </Link>
-            </Button>
           </div>
         </div>
       </section>
