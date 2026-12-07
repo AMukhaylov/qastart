@@ -171,13 +171,10 @@ function RegisterPage() {
               ? "Аккаунт создан, ты уже вошёл. Сохрани логин и пароль — они понадобятся для следующих входов."
               : "Создай кабинет и начни учиться сразу после регистрации. Подтверждать email не нужно."}
           </p>
-          {offerLoading ? (
+          {!offerLoading && (!offer?.registrationEnabled || !offer.trialEnabled) ? (
             <p className="mt-6 rounded-xl bg-muted p-4 text-sm text-muted-foreground">
-              Проверяем доступ к регистрации…
-            </p>
-          ) : !offer?.registrationEnabled || !offer.trialEnabled ? (
-            <p className="mt-6 rounded-xl bg-muted p-4 text-sm text-muted-foreground">
-              Регистрация временно закрыта. Оставь заявку, и наставник поможет начать обучение.
+              Регистрация временно закрыта. Попробуй позже или свяжись с наставником через страницу
+              контактов.
             </p>
           ) : credentials ? (
             <div className="mt-6 space-y-4 rounded-2xl bg-primary/5 p-5">
@@ -371,9 +368,17 @@ function RegisterPage() {
                   )}
                 </div>
                 <RegistrationError message={submitError} />
-                <Button className="w-full font-sans text-base" size="lg" disabled={busy}>
+                <Button
+                  className="w-full font-sans text-base"
+                  size="lg"
+                  disabled={busy || offerLoading}
+                >
                   {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {busy ? "Создаём аккаунт…" : "Создать аккаунт и начать бесплатно"}
+                  {busy
+                    ? "Создаём аккаунт…"
+                    : offerLoading
+                      ? "Проверяем доступ…"
+                      : "Создать аккаунт и начать бесплатно"}
                 </Button>
               </form>
             </>
