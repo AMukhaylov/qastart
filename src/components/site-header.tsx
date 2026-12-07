@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { ShieldCheck } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BrandLogo } from "@/components/brand-logo";
@@ -7,6 +7,14 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/notification-bell";
+
+function scrollToHomeSection(event: MouseEvent<HTMLAnchorElement>, sectionId: string) {
+  if (window.location.pathname !== "/") return;
+  const section = document.getElementById(sectionId);
+  if (!section) return;
+  event.preventDefault();
+  section.scrollIntoView({ behavior: "smooth" });
+}
 
 export function SiteHeader({ showPublicNavigation = true }: { showPublicNavigation?: boolean }) {
   const { user, signOut, isAdmin } = useAuth();
@@ -47,59 +55,52 @@ export function SiteHeader({ showPublicNavigation = true }: { showPublicNavigati
         {!user && showPublicNavigation && (
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-muted-foreground">
             <a
-              href="#how"
-              onClick={(event) => {
-                event.preventDefault();
-                document.getElementById("how")?.scrollIntoView({ behavior: "smooth" });
-              }}
+              href="/#how"
+              onClick={(event) => scrollToHomeSection(event, "how")}
               className="hover:text-foreground transition-colors"
             >
               Что внутри
             </a>
             <a
-              href="#archie"
-              onClick={(event) => {
-                event.preventDefault();
-                document.getElementById("archie")?.scrollIntoView({ behavior: "smooth" });
-              }}
+              href="/#archie"
+              onClick={(event) => scrollToHomeSection(event, "archie")}
               className="hover:text-foreground transition-colors"
             >
               Арчи
             </a>
             <a
-              href="#program"
-              onClick={(event) => {
-                event.preventDefault();
-                document.getElementById("program")?.scrollIntoView({ behavior: "smooth" });
-              }}
+              href="/#program"
+              onClick={(event) => scrollToHomeSection(event, "program")}
               className="hover:text-foreground transition-colors"
             >
               Маршрут обучения
             </a>
             <a
-              href="#mentor"
-              onClick={(event) => {
-                event.preventDefault();
-                document.getElementById("mentor")?.scrollIntoView({ behavior: "smooth" });
-              }}
+              href="/#mentor"
+              onClick={(event) => scrollToHomeSection(event, "mentor")}
               className="hover:text-foreground transition-colors"
             >
               Наставник
             </a>
-            <Link to="/register" className="shrink-0 transition-colors hover:text-foreground">
+            <a
+              href="/#free-trial"
+              onClick={(event) => scrollToHomeSection(event, "free-trial")}
+              className="shrink-0 transition-colors hover:text-foreground"
+            >
               Попробовать бесплатно
-            </Link>
+            </a>
           </nav>
         )}
 
         <div className="flex items-center gap-2">
           {!user && showPublicNavigation && (
-            <Link
-              to="/register"
+            <a
+              href="/#free-trial"
+              onClick={(event) => scrollToHomeSection(event, "free-trial")}
               className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground md:hidden"
             >
               Попробовать бесплатно
-            </Link>
+            </a>
           )}
           {user ? (
             <>

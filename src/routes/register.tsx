@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 import { supabase } from "@/integrations/supabase/client";
 import {
   validateRegistration,
@@ -80,7 +81,7 @@ function RegisterPage() {
     setSubmitError("");
     if (!offer?.registrationEnabled || !offer.trialEnabled) {
       setSubmitError(
-        "Самостоятельная регистрация временно закрыта. Попробуй позже или оставь заявку.",
+        "Самостоятельная регистрация временно закрыта. Попробуй позже или свяжись с наставником через страницу контактов.",
       );
       return;
     }
@@ -155,11 +156,11 @@ function RegisterPage() {
   }).format((offer?.priceKopecks ?? 500000) / 100);
 
   return (
-    <div className="min-h-screen bg-background font-sans">
-      <SiteHeader showPublicNavigation={false} />
-      <main className="container-page max-w-xl py-10">
-        <Link to="/auth" className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-          <ArrowLeft className="h-4 w-4" /> Ко входу
+    <div className="min-h-screen bg-background font-sans flex flex-col">
+      <SiteHeader />
+      <main className="container-page max-w-xl flex-1 py-10">
+        <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+          <ArrowLeft className="h-4 w-4" /> На главную
         </Link>
         <section className="mt-6 rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <h1 className="font-display text-[30px] font-extrabold leading-tight tracking-tight text-foreground">
@@ -379,6 +380,7 @@ function RegisterPage() {
           )}
         </section>
       </main>
+      <SiteFooter />
     </div>
   );
 }
