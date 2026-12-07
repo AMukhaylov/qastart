@@ -172,8 +172,13 @@ function LandingPage() {
   const trialCount = offer?.trialDays.length ?? 2;
   const trialLessonText =
     trialCount === 1
-      ? "Первый урок — бесплатно."
-      : `Первые ${trialCount} ${trialCount <= 4 ? "урока" : "уроков"} — бесплатно.`;
+      ? "Первый урок — бесплатно, без оплаты и обязательств."
+      : `Первые ${trialCount} ${trialCount <= 4 ? "урока" : "уроков"} — бесплатно, без оплаты и обязательств.`;
+  const coursePrice = new Intl.NumberFormat("ru-RU", {
+    style: "currency",
+    currency: "RUB",
+    maximumFractionDigits: 0,
+  }).format((offer?.priceKopecks ?? 500000) / 100);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -455,28 +460,48 @@ function LandingPage() {
         <div className="container-page">
           <SectionHead
             badge="Бесплатный старт"
-            title="Начни свой путь в IT с QA Start"
-            subtitle="Познакомься с профессией тестировщика, оцени формат обучения и пойми, подходит ли тебе это направление."
+            title="Попробуй профессию тестировщика с QA Start"
+            subtitle="Тест-драйв профессии за 14 дней, вместо долгого и дорогостоящего обучения. Познакомься с тестированием ПО на практике и пойми, твоё ли это направление, прежде чем инвестировать в полноценное профессиональное обучение."
           />
-          <div className="mt-12 max-w-4xl mx-auto">
-            <div className="rounded-3xl border border-border bg-card p-6 md:p-8 shadow-[var(--shadow-card)] flex flex-col md:flex-row items-center gap-8">
+          <div className="mt-12 max-w-5xl mx-auto">
+            <div className="rounded-3xl border border-border bg-card p-6 md:p-8 shadow-[var(--shadow-card)] flex flex-col md:flex-row items-center md:items-start gap-8">
               <img
                 src={archieTrialImage}
                 alt="Арчи приглашает начать обучение тестированию"
                 width={360}
                 height={260}
-                className="w-full max-w-xs md:w-72 shrink-0 object-contain"
+                className="w-full max-w-xs md:w-72 md:mt-2 shrink-0 object-contain"
               />
               <div className="flex-1 text-center md:text-left">
-                <div className="inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold text-primary">
-                  <Sparkles className="h-4 w-4" /> {trialLessonText}
-                </div>
-                <Button asChild variant="hero" size="xl" className="mt-6">
+                <p className="text-lg font-bold text-foreground">{trialLessonText}</p>
+                <p className="mt-4 text-muted-foreground">
+                  Если захочешь продолжить, стоимость полного курса — всего{" "}
+                  <strong className="font-bold text-foreground">{coursePrice}</strong>.
+                </p>
+                <h3 className="mt-6 font-display text-lg font-bold">Что входит в стоимость:</h3>
+                <ul className="mt-3 space-y-2 text-left text-muted-foreground">
+                  {[
+                    "14 интерактивных уроков с практическими заданиями.",
+                    "Личная поддержка наставника, практикующего QA-инженера.",
+                    "Индивидуальная проверка домашних заданий.",
+                    "Две личные онлайн-консультации по 60 минут.",
+                    "Дорожная карта дальнейшего развития в профессии.",
+                    "Сертификат об успешном прохождении курса.",
+                  ].map((benefit) => (
+                    <li key={benefit} className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" />
+                      <span>{benefit}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Button asChild variant="hero" size="xl" className="mt-7">
                   <Link to={user ? "/dashboard" : "/register"}>
-                    {user ? "Продолжить обучение" : "Начать бесплатно"}
+                    {user ? "Продолжить обучение" : "Попробовать бесплатно"}
                   </Link>
                 </Button>
-                <p className="mt-3 text-sm text-muted-foreground">Без оплаты и обязательств.</p>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Начни знакомство с профессией уже сегодня!
+                </p>
               </div>
             </div>
           </div>
