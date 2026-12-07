@@ -232,7 +232,7 @@ function LandingPage() {
               )}
               <Button asChild variant="outline" size="xl">
                 <Link to="/register">
-                  <UserCheck className="h-5 w-5 text-primary" /> Записаться бесплатно
+                  <UserCheck className="h-5 w-5 text-primary" /> Зарегистрироваться
                 </Link>
               </Button>
             </div>
