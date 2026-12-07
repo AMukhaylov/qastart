@@ -504,7 +504,7 @@ function LandingPage() {
           <div className="mt-8 flex justify-center">
             <Button asChild variant="hero" size="xl" className="min-w-80 px-12 py-7 text-lg">
               <Link to={user ? "/dashboard" : "/register"}>
-                {user ? "Продолжить обучение" : "Попробовать бесплатно"}
+                {user ? "Продолжить обучение" : "Зарегистрироваться"}
               </Link>
             </Button>
           </div>
