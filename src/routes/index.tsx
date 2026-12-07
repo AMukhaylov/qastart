@@ -464,16 +464,16 @@ function LandingPage() {
             subtitle="Тест-драйв профессии за 14 дней, вместо долгого и дорогостоящего обучения. Познакомься с тестированием ПО на практике и пойми, твоё ли это направление, прежде чем инвестировать в полноценное профессиональное обучение."
           />
           <div className="mt-12 max-w-5xl mx-auto">
-            <div className="rounded-3xl border border-border bg-card p-6 md:p-8 shadow-[var(--shadow-card)] flex flex-col md:flex-row items-center md:items-start gap-8">
+            <div className="flex flex-col md:flex-row items-center md:items-start gap-8 md:gap-10">
               <img
                 src={archieTrialImage}
-                alt="Арчи приглашает начать обучение тестированию"
+                alt="Арчи учится, проходит курс и получает диплом"
                 width={360}
                 height={260}
-                className="w-full max-w-xs md:w-72 md:mt-2 shrink-0 object-contain"
+                className="w-full max-w-xs md:w-80 md:mt-2 shrink-0 object-contain"
               />
               <div className="flex-1 text-center md:text-left">
-                <p className="text-lg font-bold text-foreground">{trialLessonText}</p>
+                <p className="font-bold text-foreground">{trialLessonText}</p>
                 <p className="mt-4 text-muted-foreground">
                   Если захочешь продолжить, стоимость полного курса — всего{" "}
                   <strong className="font-bold text-foreground">{coursePrice}</strong>.
@@ -499,9 +499,6 @@ function LandingPage() {
                     {user ? "Продолжить обучение" : "Попробовать бесплатно"}
                   </Link>
                 </Button>
-                <p className="mt-3 text-sm text-muted-foreground">
-                  Начни знакомство с профессией уже сегодня!
-                </p>
               </div>
             </div>
           </div>
