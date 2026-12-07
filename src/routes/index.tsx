@@ -170,7 +170,10 @@ function LandingPage() {
     };
   }, []);
   const trialCount = offer?.trialDays.length ?? 2;
-  const trialLessonText = `Первые ${trialCount} ${trialCount === 1 ? "урок" : trialCount <= 4 ? "урока" : "уроков"} бесплатно. Без оплаты и обязательств.`;
+  const trialLessonPrefix =
+    trialCount === 1
+      ? "Первый урок"
+      : `Первые ${trialCount} ${trialCount <= 4 ? "урока" : "уроков"}`;
   const coursePrice = new Intl.NumberFormat("ru-RU", {
     style: "currency",
     currency: "RUB",
@@ -457,7 +460,7 @@ function LandingPage() {
         <div className="container-page">
           <SectionHead
             badge="Попробовать бесплатно"
-            title="«Большие перемены начинаются с маленького шага»"
+            title="«Большие перемены начинаются с маленького шага!»"
           />
           <div className="mx-auto mt-10 flex max-w-6xl flex-col items-center gap-8 md:flex-row md:items-start md:gap-10">
             <img
@@ -469,7 +472,10 @@ function LandingPage() {
             />
             <div className="w-full flex-1">
               <div>
-                <p className="font-bold text-foreground">{trialLessonText}</p>
+                <p className="text-foreground">
+                  {trialLessonPrefix} <strong className="font-bold">БЕСПЛАТНО.</strong> Без оплаты и
+                  обязательств.
+                </p>
                 <p className="mt-4 text-muted-foreground">
                   Если захочешь продолжить, стоимость полного курса —{" "}
                   <strong className="font-bold text-foreground">{coursePrice}</strong>.
@@ -478,11 +484,13 @@ function LandingPage() {
                 <ul className="mx-auto mt-3 max-w-2xl space-y-2 text-left text-muted-foreground">
                   {[
                     "14 интерактивных уроков с практическими заданиями.",
-                    "Личная поддержка наставника, практикующего QA-инженера.",
-                    "Индивидуальная проверка домашних заданий.",
-                    "Две личные онлайн-консультации по 60 минут.",
-                    "Дорожная карта дальнейшего развития в профессии.",
+                    "Моя личная поддержка как наставника и практикующего QA-инженера.",
+                    "Я лично буду проверять твои домашние задания.",
+                    "Две индивидуальные онлайн-консультации по 60 минут.",
+                    "Поддержка ИИ-помощника Арчи на протяжении всего обучения.",
+                    "Доступ к практическим тренажёрам.",
                     "Сертификат об успешном прохождении курса.",
+                    "Дорожная карта дальнейшего развития в профессии.",
                   ].map((benefit) => (
                     <li key={benefit} className="flex items-start gap-2">
                       <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" />
