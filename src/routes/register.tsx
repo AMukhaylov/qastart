@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Loader2 } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,6 @@ import { SiteFooter } from "@/components/site-footer";
 import { supabase } from "@/integrations/supabase/client";
 import {
   validateRegistration,
-  type RegistrationContactType,
   type RegistrationErrors,
   type RegistrationValues,
 } from "@/lib/registration-validation";
@@ -98,8 +97,10 @@ function RegisterPage() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
-  const [contactType, setContactType] = useState<RegistrationContactType>("telegram");
-  const [contact, setContact] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordConfirmation, setPasswordConfirmation] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<RegistrationErrors>({});
   const [submitError, setSubmitError] = useState("");
@@ -158,8 +159,8 @@ function RegisterPage() {
       firstName,
       lastName,
       email,
-      contactType,
-      contact,
+      password,
+      passwordConfirmation,
       consent,
     };
     const validationErrors = validateRegistration(values);
@@ -173,8 +174,8 @@ function RegisterPage() {
           firstName: firstName.trim(),
           lastName: lastName.trim(),
           email: email.trim().toLowerCase(),
-          contactType,
-          contact: contact.trim(),
+          password,
+          passwordConfirmation,
           consent: true,
         },
       });
@@ -182,7 +183,7 @@ function RegisterPage() {
         access_token: result.session.access_token,
         refresh_token: result.session.refresh_token,
       });
-      setCredentials({ login: result.login, password: result.password });
+      setCredentials({ login: result.login, password });
       if (error) {
         setSubmitError(
           "Аккаунт создан, но автоматический вход не сработал. Сохрани данные и войди вручную.",
@@ -211,11 +212,6 @@ function RegisterPage() {
     }
   }
 
-  const contactPlaceholder: Record<RegistrationContactType, string> = {
-    telegram: "@username или ссылка t.me",
-    vk: "Ссылка на страницу или имя пользователя",
-    max: "Номер телефона или ссылка на профиль MAX",
-  };
   const freeLessonText = freeLessonsLabel(offer?.trialDays ?? []);
   const price = new Intl.NumberFormat("ru-RU", {
     style: "currency",
@@ -231,7 +227,7 @@ function RegisterPage() {
           <ArrowLeft className="h-4 w-4" /> На главную
         </Link>
         <section
-          className="mx-auto mt-5 flex h-[480px] max-w-6xl flex-col rounded-3xl bg-[#f3f1ff] px-5 pb-4 pt-6 sm:h-[390px] sm:px-8 md:px-10"
+          className="mx-auto mt-5 flex h-[540px] max-w-6xl flex-col rounded-3xl bg-[#f3f1ff] px-5 pb-4 pt-6 sm:h-[390px] sm:px-8 md:px-10"
           aria-label="Преимущества QA Start"
           aria-roledescription="карусель"
           onTouchStart={(event) => {
@@ -256,29 +252,29 @@ function RegisterPage() {
           <div className="flex min-h-0 flex-1 flex-col items-center justify-between gap-3 sm:flex-row sm:gap-8">
             <div
               key={activeBenefit}
-              className="flex w-full flex-1 animate-in fade-in duration-500 sm:max-w-[58%]"
+              className="flex w-full flex-1 animate-in fade-in duration-500 sm:max-w-[50%]"
               aria-live={carouselInteracted ? "polite" : "off"}
             >
               <div className="my-auto">
                 <p className="text-xs font-semibold uppercase tracking-wide text-primary">
                   Преимущество курса {activeBenefit + 1} из {REGISTRATION_BENEFITS.length}
                 </p>
-                <h1 className="mt-2 font-display text-2xl font-bold leading-tight text-foreground sm:text-3xl">
+                <h1 className="mt-2 font-display text-3xl font-bold leading-tight text-foreground sm:text-4xl">
                   {REGISTRATION_BENEFITS[activeBenefit].title}
                 </h1>
-                <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+                <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
                   {REGISTRATION_BENEFITS[activeBenefit].description}
                 </p>
                 {activeBenefit === 0 && (
-                  <p className="mt-3 text-sm font-medium text-primary">
-                    Первые 2 урока — бесплатно
+                  <p className="mt-3 text-base font-medium text-primary">
+                    Первые 2 урока — БЕСПЛАТНО
                   </p>
                 )}
               </div>
             </div>
             <div
               key={`image-${activeBenefit}`}
-              className="flex h-[210px] w-full shrink-0 animate-in fade-in duration-500 items-center justify-center sm:h-full sm:w-[40%]"
+              className="flex h-[240px] w-full shrink-0 animate-in fade-in duration-500 items-center justify-center sm:h-full sm:w-[46%]"
             >
               <img
                 src={REGISTRATION_BENEFITS[activeBenefit].image}
@@ -328,17 +324,20 @@ function RegisterPage() {
         </section>
 
         <section className="mx-auto mt-6 max-w-6xl rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-7">
-          <h2 className="font-display text-2xl font-bold leading-tight tracking-tight text-foreground">
-            {credentials ? "Ты в QA Start!" : "Регистрация в QA Start"}
+          <h2 className="text-center font-display text-2xl font-bold leading-tight tracking-tight text-foreground">
+            {credentials ? "Ты в QA Start!" : "Форма регистрации"}
           </h2>
-          <p className="mt-1 font-sans text-sm leading-6 text-muted-foreground">
+          <p className="mt-1 text-center font-sans text-sm leading-6 text-muted-foreground">
             {credentials
               ? "Аккаунт создан, ты уже вошёл. Сохрани логин и пароль — они понадобятся для следующих входов."
               : "Создай аккаунт и получи доступ к первым урокам. Подтверждать email не нужно."}
           </p>
           {!credentials && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              {freeLessonText} Полный курс — {price}.
+            <p className="mt-1 text-center text-base text-muted-foreground">
+              {freeLessonText}{" "}
+              <strong className="font-bold text-foreground">
+                Полный курс со всеми описанными преимуществами — {price}.
+              </strong>
             </p>
           )}
           {!offerLoading && (!offer?.registrationEnabled || !offer.trialEnabled) ? (
@@ -419,11 +418,12 @@ function RegisterPage() {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="last">Фамилия (необязательно)</Label>
+                    <Label htmlFor="last">Фамилия</Label>
                     <Input
                       id="last"
                       autoComplete="family-name"
                       maxLength={60}
+                      required
                       aria-invalid={Boolean(errors.lastName)}
                       aria-describedby={errors.lastName ? "last-error" : undefined}
                       value={lastName}
@@ -450,62 +450,96 @@ function RegisterPage() {
                     maxLength={254}
                     required
                     aria-invalid={Boolean(errors.email)}
-                    aria-describedby={errors.email ? "email-error" : "email-help"}
+                    aria-describedby={errors.email ? "email-error" : undefined}
+                    title="Email нужен только для восстановления пароля. Подтверждать его не нужно."
                     value={email}
                     onChange={(event) => {
                       setEmail(event.target.value);
                       updateField("email");
                     }}
                   />
-                  <p id="email-help" className="text-xs leading-5 text-muted-foreground">
-                    Нужна для восстановления пароля. Письмо для подтверждения регистрации не
-                    отправляется.
-                  </p>
                   {errors.email && (
                     <p id="email-error" className="text-sm text-destructive" role="alert">
                       {errors.email}
                     </p>
                   )}
                 </div>
-                <div className="grid gap-4 sm:grid-cols-[0.8fr_1.2fr] md:col-span-2 xl:col-span-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="contactType">Как связаться</Label>
-                    <select
-                      id="contactType"
-                      className="h-12 w-full rounded-md border border-input bg-background px-3 font-sans text-base"
-                      value={contactType}
-                      onChange={(event) => {
-                        setContactType(event.target.value as RegistrationContactType);
-                        updateField("contactType");
-                      }}
-                    >
-                      <option value="telegram">Telegram</option>
-                      <option value="vk">ВКонтакте</option>
-                      <option value="max">MAX</option>
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="contact">Контакт</Label>
+                <div className="space-y-2 md:col-span-1 xl:col-span-3">
+                  <Label htmlFor="password">Пароль</Label>
+                  <div className="relative">
                     <Input
-                      id="contact"
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      maxLength={72}
                       required
-                      maxLength={200}
-                      autoComplete="off"
-                      placeholder={contactPlaceholder[contactType]}
-                      aria-invalid={Boolean(errors.contact)}
-                      aria-describedby={errors.contact ? "contact-error" : undefined}
-                      value={contact}
+                      className="pr-12"
+                      aria-invalid={Boolean(errors.password)}
+                      aria-describedby={errors.password ? "password-error" : undefined}
+                      value={password}
                       onChange={(event) => {
-                        setContact(event.target.value);
-                        updateField("contact");
+                        setPassword(event.target.value);
+                        updateField("password");
+                        updateField("passwordConfirmation");
                       }}
                     />
-                    {errors.contact && (
-                      <p id="contact-error" className="text-sm text-destructive" role="alert">
-                        {errors.contact}
-                      </p>
-                    )}
+                    <button
+                      type="button"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                      aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                      onClick={() => setShowPassword((visible) => !visible)}
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
                   </div>
+                  {errors.password && (
+                    <p id="password-error" className="text-sm text-destructive" role="alert">
+                      {errors.password}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2 md:col-span-1 xl:col-span-3">
+                  <Label htmlFor="password-confirmation">Повтори пароль</Label>
+                  <div className="relative">
+                    <Input
+                      id="password-confirmation"
+                      type={showPasswordConfirmation ? "text" : "password"}
+                      autoComplete="new-password"
+                      maxLength={72}
+                      required
+                      className="pr-12"
+                      aria-invalid={Boolean(errors.passwordConfirmation)}
+                      aria-describedby={
+                        errors.passwordConfirmation ? "password-confirmation-error" : undefined
+                      }
+                      value={passwordConfirmation}
+                      onChange={(event) => {
+                        setPasswordConfirmation(event.target.value);
+                        updateField("passwordConfirmation");
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                      aria-label={showPasswordConfirmation ? "Скрыть пароль" : "Показать пароль"}
+                      onClick={() => setShowPasswordConfirmation((visible) => !visible)}
+                    >
+                      {showPasswordConfirmation ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                  {errors.passwordConfirmation && (
+                    <p
+                      id="password-confirmation-error"
+                      className="text-sm text-destructive"
+                      role="alert"
+                    >
+                      {errors.passwordConfirmation}
+                    </p>
+                  )}
                 </div>
                 <div className="md:col-span-2 xl:col-span-6">
                   <label className="flex items-start gap-3 rounded-xl border border-border p-4 font-sans text-base leading-6">
@@ -547,7 +581,7 @@ function RegisterPage() {
                     ? "Создаём аккаунт…"
                     : offerLoading
                       ? "Проверяем доступ…"
-                      : "Создать аккаунт и начать бесплатно"}
+                      : "Зарегистрироваться"}
                 </Button>
               </form>
             </>

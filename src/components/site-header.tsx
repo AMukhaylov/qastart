@@ -9,6 +9,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/notification-bell";
 
 function scrollToHomeSection(event: MouseEvent<HTMLAnchorElement>, sectionId: string) {
+  if (window.location.pathname === "/register") {
+    event.preventDefault();
+    return;
+  }
   if (window.location.pathname !== "/") return;
   const section = document.getElementById(sectionId);
   if (!section) return;
