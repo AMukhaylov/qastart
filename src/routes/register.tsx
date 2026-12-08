@@ -30,8 +30,8 @@ function RegistrationError({ message }: { message?: string }) {
 
 const REGISTRATION_BENEFITS = [
   {
-    title: "Попробуй себя в тестировании",
-    description: "В курсе 14 интерактивных уроков с практикой. Первые два можно пройти бесплатно",
+    title: "14 интерактивных уроков.",
+    description: "Познакомься с профессией тестировщика через теорию и практические задания.",
     image: "/images/register-benefits/lessons.png",
     alt: "Арчи проходит уроки курса и следит за прогрессом",
   },
@@ -259,6 +259,11 @@ function RegisterPage() {
                 <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
                   {REGISTRATION_BENEFITS[activeBenefit].description}
                 </p>
+                {activeBenefit === 0 && (
+                  <p className="mt-3 text-base font-medium text-primary">
+                    Первые 2 урока — БЕСПЛАТНО
+                  </p>
+                )}
               </div>
             </div>
             <div
