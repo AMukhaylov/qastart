@@ -1,15 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import {
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  Eye,
-  EyeOff,
-  Loader2,
-  Sparkles,
-} from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { ArrowLeft, Copy, Eye, EyeOff, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -116,13 +107,10 @@ function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const [credentials, setCredentials] = useState<{ login: string; password: string } | null>(null);
   const [activeBenefit, setActiveBenefit] = useState(0);
-  const [carouselInteracted, setCarouselInteracted] = useState(false);
   const [slideProgress, setSlideProgress] = useState(0);
-  const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
     setSlideProgress(0);
-    if (carouselInteracted) return;
     const frame = window.requestAnimationFrame(() => setSlideProgress(100));
     const timer = window.setTimeout(() => {
       setActiveBenefit((current) => (current + 1) % REGISTRATION_BENEFITS.length);
@@ -131,12 +119,7 @@ function RegisterPage() {
       window.cancelAnimationFrame(frame);
       window.clearTimeout(timer);
     };
-  }, [activeBenefit, carouselInteracted]);
-
-  function showBenefit(index: number) {
-    setCarouselInteracted(true);
-    setActiveBenefit((index + REGISTRATION_BENEFITS.length) % REGISTRATION_BENEFITS.length);
-  }
+  }, [activeBenefit]);
 
   useEffect(() => {
     let active = true;
@@ -245,30 +228,12 @@ function RegisterPage() {
           className="mx-auto mt-5 flex h-[580px] max-w-6xl flex-col rounded-3xl bg-[#f3f1ff] px-5 pb-4 pt-6 sm:h-[420px] sm:px-8 md:px-10"
           aria-label="Преимущества QA Start"
           aria-roledescription="карусель"
-          onTouchStart={(event) => {
-            touchStartX.current = event.touches[0]?.clientX ?? null;
-          }}
-          onTouchEnd={(event) => {
-            const startX = touchStartX.current;
-            const endX = event.changedTouches[0]?.clientX;
-            touchStartX.current = null;
-            if (startX === null || endX === undefined) return;
-            const delta = endX - startX;
-            if (Math.abs(delta) < 48) return;
-            showBenefit(activeBenefit + (delta < 0 ? 1 : -1));
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowLeft") showBenefit(activeBenefit - 1);
-            if (event.key === "ArrowRight") showBenefit(activeBenefit + 1);
-          }}
-          onFocusCapture={() => setCarouselInteracted(true)}
-          tabIndex={0}
         >
           <div className="flex min-h-0 flex-1 flex-col items-center justify-between gap-3 sm:flex-row sm:gap-8">
             <div
               key={activeBenefit}
               className="flex w-full flex-1 animate-in fade-in duration-500 sm:max-w-[46%]"
-              aria-live={carouselInteracted ? "polite" : "off"}
+              aria-live="polite"
             >
               <div className="my-auto">
                 <p className="text-xs font-semibold uppercase tracking-wide text-primary">
@@ -300,56 +265,34 @@ function RegisterPage() {
               />
             </div>
           </div>
-          <div className="mt-2 flex items-center justify-center gap-3 text-primary">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              aria-label="Предыдущий слайд"
-              onClick={() => showBenefit(activeBenefit - 1)}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
+          <div className="mt-2 flex items-center justify-center text-primary">
             <div
               key={activeBenefit}
-              className="flex w-48 items-center gap-1.5 sm:w-64"
+              className="flex items-center gap-2"
               role="group"
               aria-label={`Слайд ${activeBenefit + 1} из ${REGISTRATION_BENEFITS.length}`}
             >
-              {REGISTRATION_BENEFITS.map((benefit, index) => (
-                <button
-                  key={benefit.title}
-                  type="button"
-                  className="relative h-2 flex-1 overflow-hidden rounded-full bg-primary/20 transition-colors hover:bg-primary/30"
-                  aria-label={`Слайд ${index + 1}: ${benefit.title}`}
-                  aria-current={activeBenefit === index ? "true" : undefined}
-                  onClick={() => showBenefit(index)}
-                >
+              {REGISTRATION_BENEFITS.map((benefit, index) =>
+                index === activeBenefit ? (
                   <span
-                    className="absolute inset-y-0 left-0 rounded-full bg-primary transition-[width] duration-[7000ms] ease-linear"
-                    style={{
-                      width:
-                        index < activeBenefit
-                          ? "100%"
-                          : index === activeBenefit
-                            ? `${slideProgress}%`
-                            : "0%",
-                    }}
+                    key={benefit.title}
+                    className="relative h-2 w-8 overflow-hidden rounded-full bg-primary/20"
+                    aria-current="step"
+                  >
+                    <span
+                      className="absolute inset-y-0 left-0 rounded-full bg-primary transition-[width] duration-[7000ms] ease-linear"
+                      style={{ width: `${slideProgress}%` }}
+                    />
+                  </span>
+                ) : (
+                  <span
+                    key={benefit.title}
+                    className="h-2 w-2 rounded-full bg-primary/25"
+                    aria-hidden="true"
                   />
-                </button>
-              ))}
+                ),
+              )}
             </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              aria-label="Следующий слайд"
-              onClick={() => showBenefit(activeBenefit + 1)}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
           </div>
         </section>
 
