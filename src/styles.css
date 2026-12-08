@@ -290,6 +290,7 @@
   z-index: 1;
   width: 100%;
   aspect-ratio: 2172 / 143;
+  margin-bottom: -6.583vw;
   overflow: hidden;
   pointer-events: none;
   line-height: 0;
@@ -328,10 +329,6 @@
 }
 
 @media (max-width: 639px) {
-  .holiday-garland {
-    min-height: 22px;
-  }
-
   .holiday-garland-glow {
     width: 5px;
   }
