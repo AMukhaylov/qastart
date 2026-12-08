@@ -23,6 +23,7 @@ import { FinalQuiz } from "@/components/final-quiz";
 import { InteractiveLesson } from "@/components/interactive-lesson";
 import { LessonGuide } from "@/components/lesson-guide";
 import { NotificationBell } from "@/components/notification-bell";
+import { HolidayGarland } from "@/components/holiday-garland";
 import { LessonRichContent } from "@/components/lesson-rich-content";
 import { SqlSandboxHomework, type SavedSqlSandboxAttempt } from "@/components/sql-sandbox-homework";
 import { ArchieChat } from "@/components/archie-chat";
@@ -865,16 +866,19 @@ function LessonPage() {
 
   if (authLoading || loading) {
     return (
-      <div className="min-h-screen bg-[var(--gradient-soft)] px-6 flex items-center justify-center">
-        <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl border border-border bg-card p-8 text-center shadow-[var(--shadow-soft)]">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary">
-            <Loader2 className="h-6 w-6 animate-spin" />
-          </div>
-          <div>
-            <p className="font-semibold text-foreground">Загружаем урок</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Подготавливаем материалы и твой прогресс.
-            </p>
+      <div className="min-h-screen bg-[var(--gradient-soft)]">
+        <HolidayGarland />
+        <div className="min-h-[calc(100vh-7rem)] px-6 flex items-center justify-center">
+          <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl border border-border bg-card p-8 text-center shadow-[var(--shadow-soft)]">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary">
+              <Loader2 className="h-6 w-6 animate-spin" />
+            </div>
+            <div>
+              <p className="font-semibold text-foreground">Загружаем урок</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Подготавливаем материалы и твой прогресс.
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -883,13 +887,16 @@ function LessonPage() {
 
   if (loadError) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
-        <div className="max-w-md rounded-2xl border border-border bg-card p-8 shadow-[var(--shadow-soft)]">
-          <h1 className="text-xl font-extrabold">Не удалось загрузить урок</h1>
-          <p className="mt-2 text-muted-foreground">Проверь соединение и попробуй ещё раз.</p>
-          <Button className="mt-6" onClick={() => void load()}>
-            Повторить загрузку
-          </Button>
+      <div className="min-h-screen">
+        <HolidayGarland />
+        <div className="min-h-[calc(100vh-7rem)] flex flex-col items-center justify-center gap-4 px-6 text-center">
+          <div className="max-w-md rounded-2xl border border-border bg-card p-8 shadow-[var(--shadow-soft)]">
+            <h1 className="text-xl font-extrabold">Не удалось загрузить урок</h1>
+            <p className="mt-2 text-muted-foreground">Проверь соединение и попробуй ещё раз.</p>
+            <Button className="mt-6" onClick={() => void load()}>
+              Повторить загрузку
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -898,33 +905,39 @@ function LessonPage() {
   if (!lesson) {
     if (locked) {
       return (
-        <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
-          <div className="max-w-md rounded-2xl border border-border bg-card p-8 shadow-[var(--shadow-soft)]">
-            <h1 className="text-xl font-extrabold">Урок пока закрыт</h1>
-            <p className="mt-2 text-muted-foreground">
-              {!courseStartAt
-                ? "Дата начала обучения пока не назначена. Уточни её у администратора."
-                : sequenceLocked
-                  ? `Сначала заверши День ${previousLessonDay ?? dayNum - 1}, включая домашнее задание. Практика и итоговый тест открываются после прохождения предыдущих дней.`
-                  : lessonOpensAt && new Date(lessonOpensAt).getTime() > Date.now()
-                    ? dayNum === 1
-                      ? `Ваше обучение ещё не началось. Первый урок откроется ${formatCourseDate(lessonOpensAt)}.`
-                      : `Урок откроется ${formatCourseDate(lessonOpensAt)}.`
-                    : "Урок пока недоступен. Попробуйте обновить страницу."}
-            </p>
-            <Button asChild variant="soft" className="mt-6">
-              <Link to="/dashboard">Вернуться к урокам</Link>
-            </Button>
+        <div className="min-h-screen">
+          <HolidayGarland />
+          <div className="min-h-[calc(100vh-7rem)] flex flex-col items-center justify-center gap-4 px-6 text-center">
+            <div className="max-w-md rounded-2xl border border-border bg-card p-8 shadow-[var(--shadow-soft)]">
+              <h1 className="text-xl font-extrabold">Урок пока закрыт</h1>
+              <p className="mt-2 text-muted-foreground">
+                {!courseStartAt
+                  ? "Дата начала обучения пока не назначена. Уточни её у администратора."
+                  : sequenceLocked
+                    ? `Сначала заверши День ${previousLessonDay ?? dayNum - 1}, включая домашнее задание. Практика и итоговый тест открываются после прохождения предыдущих дней.`
+                    : lessonOpensAt && new Date(lessonOpensAt).getTime() > Date.now()
+                      ? dayNum === 1
+                        ? `Ваше обучение ещё не началось. Первый урок откроется ${formatCourseDate(lessonOpensAt)}.`
+                        : `Урок откроется ${formatCourseDate(lessonOpensAt)}.`
+                      : "Урок пока недоступен. Попробуйте обновить страницу."}
+              </p>
+              <Button asChild variant="soft" className="mt-6">
+                <Link to="/dashboard">Вернуться к урокам</Link>
+              </Button>
+            </div>
           </div>
         </div>
       );
     }
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
-        <p className="text-muted-foreground">Урок не найден</p>
-        <Button asChild variant="soft">
-          <Link to="/dashboard">В кабинет</Link>
-        </Button>
+      <div className="min-h-screen">
+        <HolidayGarland />
+        <div className="min-h-[calc(100vh-7rem)] flex flex-col items-center justify-center gap-4">
+          <p className="text-muted-foreground">Урок не найден</p>
+          <Button asChild variant="soft">
+            <Link to="/dashboard">В кабинет</Link>
+          </Button>
+        </div>
       </div>
     );
   }
@@ -1012,6 +1025,7 @@ function LessonPage() {
           </div>
         </div>
       </header>
+      <HolidayGarland />
 
       <main className="container-page py-10">
         <div className="mx-auto max-w-4xl space-y-8">

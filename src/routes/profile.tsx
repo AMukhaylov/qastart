@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BrandLogo } from "@/components/brand-logo";
+import { HolidayGarland } from "@/components/holiday-garland";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -60,9 +61,12 @@ function ProfilePage() {
   }
   if (loading || !user)
     return (
-      <div className="flex min-h-screen items-center justify-center text-muted-foreground">
-        Загрузка...
-      </div>
+      <>
+        <HolidayGarland />
+        <div className="flex min-h-[calc(100vh-7rem)] items-center justify-center text-muted-foreground">
+          Загрузка...
+        </div>
+      </>
     );
   return (
     <div className="min-h-screen bg-[var(--gradient-soft)]">
@@ -74,6 +78,7 @@ function ProfilePage() {
           </Button>
         </div>
       </header>
+      <HolidayGarland />
       <main className="container-page py-8">
         <Button asChild variant="ghost" className="mb-5 px-0">
           <Link to="/dashboard">

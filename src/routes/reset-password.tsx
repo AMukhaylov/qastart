@@ -6,6 +6,7 @@ import { Lock, Loader2, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { HolidayGarland } from "@/components/holiday-garland";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/reset-password")({
@@ -33,37 +34,40 @@ function ResetPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-[var(--gradient-soft)]">
-      <div className="w-full max-w-md rounded-3xl bg-card border border-border p-8 shadow-[var(--shadow-card)]">
-        <Link
-          to="/auth"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground mb-6 hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" /> К входу
-        </Link>
-        <h1 className="text-3xl font-extrabold tracking-tight">Новый пароль</h1>
-        <p className="mt-2 text-muted-foreground">Придумайте надёжный пароль для входа.</p>
+    <div className="min-h-screen bg-[var(--gradient-soft)]">
+      <HolidayGarland />
+      <div className="flex min-h-[calc(100vh-7rem)] items-center justify-center p-6">
+        <div className="w-full max-w-md rounded-3xl bg-card border border-border p-8 shadow-[var(--shadow-card)]">
+          <Link
+            to="/auth"
+            className="inline-flex items-center gap-2 text-sm text-muted-foreground mb-6 hover:text-foreground"
+          >
+            <ArrowLeft className="h-4 w-4" /> К входу
+          </Link>
+          <h1 className="text-3xl font-extrabold tracking-tight">Новый пароль</h1>
+          <p className="mt-2 text-muted-foreground">Придумайте надёжный пароль для входа.</p>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="new-password">Пароль</Label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                id="new-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Минимум 6 символов"
-                className="h-12 pl-10"
-                required
-              />
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="new-password">Пароль</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="new-password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Минимум 6 символов"
+                  className="h-12 pl-10"
+                  required
+                />
+              </div>
             </div>
-          </div>
-          <Button type="submit" variant="hero" size="xl" className="w-full" disabled={submitting}>
-            {submitting && <Loader2 className="h-4 w-4 animate-spin" />} Сохранить
-          </Button>
-        </form>
+            <Button type="submit" variant="hero" size="xl" className="w-full" disabled={submitting}>
+              {submitting && <Loader2 className="h-4 w-4 animate-spin" />} Сохранить
+            </Button>
+          </form>
+        </div>
       </div>
     </div>
   );

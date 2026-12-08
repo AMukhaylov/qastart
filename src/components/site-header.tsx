@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/notification-bell";
+import { HolidayGarland } from "@/components/holiday-garland";
 
 function scrollToHomeSection(event: MouseEvent<HTMLAnchorElement>, sectionId: string) {
   if (window.location.pathname === "/register") {
@@ -52,96 +53,99 @@ export function SiteHeader({ showPublicNavigation = true }: { showPublicNavigati
   const initial = displayName[0]?.toUpperCase() || "У";
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur-xl">
-      <div className="container-page flex h-16 items-center justify-between">
-        <BrandLogo />
+    <>
+      <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur-xl">
+        <div className="container-page flex h-16 items-center justify-between">
+          <BrandLogo />
 
-        {!user && showPublicNavigation && (
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-muted-foreground">
-            <a
-              href="/#how"
-              onClick={(event) => scrollToHomeSection(event, "how")}
-              className="hover:text-foreground transition-colors"
-            >
-              Что внутри
-            </a>
-            <a
-              href="/#archie"
-              onClick={(event) => scrollToHomeSection(event, "archie")}
-              className="hover:text-foreground transition-colors"
-            >
-              Арчи
-            </a>
-            <a
-              href="/#program"
-              onClick={(event) => scrollToHomeSection(event, "program")}
-              className="hover:text-foreground transition-colors"
-            >
-              Маршрут обучения
-            </a>
-            <a
-              href="/#mentor"
-              onClick={(event) => scrollToHomeSection(event, "mentor")}
-              className="hover:text-foreground transition-colors"
-            >
-              Наставник
-            </a>
-            <a
-              href="/#free-trial"
-              onClick={(event) => scrollToHomeSection(event, "free-trial")}
-              className="shrink-0 transition-colors hover:text-foreground"
-            >
-              Попробовать бесплатно
-            </a>
-          </nav>
-        )}
-
-        <div className="flex items-center gap-2">
           {!user && showPublicNavigation && (
-            <a
-              href="/#free-trial"
-              onClick={(event) => scrollToHomeSection(event, "free-trial")}
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground md:hidden"
-            >
-              Попробовать бесплатно
-            </a>
-          )}
-          {user ? (
-            <>
-              <NotificationBell />
-              {isAdmin && (
-                <Button asChild variant="ghost" size="sm">
-                  <Link to="/admin">
-                    <ShieldCheck className="h-4 w-4" /> Админка
-                  </Link>
-                </Button>
-              )}
-              <Link
-                to="/profile"
-                aria-label="Открыть личный профиль"
-                title="Открыть личный профиль"
-                className="inline-flex rounded-full transition hover:ring-4 hover:ring-primary/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20"
+            <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-muted-foreground">
+              <a
+                href="/#how"
+                onClick={(event) => scrollToHomeSection(event, "how")}
+                className="hover:text-foreground transition-colors"
               >
-                <Avatar className="h-9 w-9 cursor-pointer border border-primary/10 bg-primary-soft">
-                  {profile?.avatar_url && (
-                    <AvatarImage
-                      src={profile.avatar_url}
-                      alt={displayName}
-                      className="object-cover"
-                    />
-                  )}
-                  <AvatarFallback className="bg-primary-soft text-sm font-semibold text-primary">
-                    {initial}
-                  </AvatarFallback>
-                </Avatar>
-              </Link>
-              <Button variant="ghost" size="sm" onClick={signOut}>
-                Выйти
-              </Button>
-            </>
-          ) : null}
+                Что внутри
+              </a>
+              <a
+                href="/#archie"
+                onClick={(event) => scrollToHomeSection(event, "archie")}
+                className="hover:text-foreground transition-colors"
+              >
+                Арчи
+              </a>
+              <a
+                href="/#program"
+                onClick={(event) => scrollToHomeSection(event, "program")}
+                className="hover:text-foreground transition-colors"
+              >
+                Маршрут обучения
+              </a>
+              <a
+                href="/#mentor"
+                onClick={(event) => scrollToHomeSection(event, "mentor")}
+                className="hover:text-foreground transition-colors"
+              >
+                Наставник
+              </a>
+              <a
+                href="/#free-trial"
+                onClick={(event) => scrollToHomeSection(event, "free-trial")}
+                className="shrink-0 transition-colors hover:text-foreground"
+              >
+                Попробовать бесплатно
+              </a>
+            </nav>
+          )}
+
+          <div className="flex items-center gap-2">
+            {!user && showPublicNavigation && (
+              <a
+                href="/#free-trial"
+                onClick={(event) => scrollToHomeSection(event, "free-trial")}
+                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground md:hidden"
+              >
+                Попробовать бесплатно
+              </a>
+            )}
+            {user ? (
+              <>
+                <NotificationBell />
+                {isAdmin && (
+                  <Button asChild variant="ghost" size="sm">
+                    <Link to="/admin">
+                      <ShieldCheck className="h-4 w-4" /> Админка
+                    </Link>
+                  </Button>
+                )}
+                <Link
+                  to="/profile"
+                  aria-label="Открыть личный профиль"
+                  title="Открыть личный профиль"
+                  className="inline-flex rounded-full transition hover:ring-4 hover:ring-primary/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20"
+                >
+                  <Avatar className="h-9 w-9 cursor-pointer border border-primary/10 bg-primary-soft">
+                    {profile?.avatar_url && (
+                      <AvatarImage
+                        src={profile.avatar_url}
+                        alt={displayName}
+                        className="object-cover"
+                      />
+                    )}
+                    <AvatarFallback className="bg-primary-soft text-sm font-semibold text-primary">
+                      {initial}
+                    </AvatarFallback>
+                  </Avatar>
+                </Link>
+                <Button variant="ghost" size="sm" onClick={signOut}>
+                  Выйти
+                </Button>
+              </>
+            ) : null}
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+      <HolidayGarland />
+    </>
   );
 }

@@ -22,6 +22,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BrandLogo } from "@/components/brand-logo";
 import { CompletionConfetti } from "@/components/completion-confetti";
 import { NotificationBell } from "@/components/notification-bell";
+import { HolidayGarland } from "@/components/holiday-garland";
 import { useAuth } from "@/hooks/use-auth";
 import { ensureCurrentUserCertificate } from "@/server/certificates.functions";
 import { getStudentDashboardData } from "@/server/dashboard.functions";
@@ -198,9 +199,12 @@ function Dashboard() {
 
   if (loading || !user || dataLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-        Загрузка…
-      </div>
+      <>
+        <HolidayGarland />
+        <div className="min-h-[calc(100vh-7rem)] flex items-center justify-center text-muted-foreground">
+          Загрузка…
+        </div>
+      </>
     );
   }
 
@@ -255,6 +259,7 @@ function Dashboard() {
           </div>
         </div>
       </header>
+      <HolidayGarland />
 
       <main className="container-page py-10 space-y-8">
         {/* Greeting */}

@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { AdminDiagnosticsPanel } from "@/components/admin-diagnostics-panel";
 import { NotificationBell } from "@/components/notification-bell";
+import { HolidayGarland } from "@/components/holiday-garland";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -68,20 +69,26 @@ function AdminLayout() {
 
   if (loading || (rolesLoading && !isAdmin)) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-        Загрузка…
-      </div>
+      <>
+        <HolidayGarland />
+        <div className="min-h-[calc(100vh-7rem)] flex items-center justify-center text-muted-foreground">
+          Загрузка…
+        </div>
+      </>
     );
   }
 
   if (!user || !isAdmin) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-muted-foreground">
-        <p>Переходим ко входу…</p>
-        <a className="text-primary underline" href="/admin/login">
-          Открыть страницу входа
-        </a>
-      </div>
+      <>
+        <HolidayGarland />
+        <div className="min-h-[calc(100vh-7rem)] flex flex-col items-center justify-center gap-3 text-muted-foreground">
+          <p>Переходим ко входу…</p>
+          <a className="text-primary underline" href="/admin/login">
+            Открыть страницу входа
+          </a>
+        </div>
+      </>
     );
   }
 
@@ -203,6 +210,7 @@ function AdminLayout() {
           })}
         </nav>
       </header>
+      <HolidayGarland />
 
       <main className="container-page py-8">
         <Outlet />

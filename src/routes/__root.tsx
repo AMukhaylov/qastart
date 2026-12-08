@@ -3,23 +3,27 @@ import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/r
 import appCss from "../styles.css?url";
 import { AuthProvider } from "@/hooks/use-auth";
 import { Toaster } from "@/components/ui/sonner";
+import { HolidayGarland } from "@/components/holiday-garland";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Страница не найдена</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Такой страницы нет или она была перенесена.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            На главную
-          </Link>
+    <div className="min-h-screen bg-background">
+      <HolidayGarland />
+      <div className="flex min-h-[calc(100vh-7rem)] items-center justify-center px-4">
+        <div className="max-w-md text-center">
+          <h1 className="text-7xl font-bold text-foreground">404</h1>
+          <h2 className="mt-4 text-xl font-semibold text-foreground">Страница не найдена</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Такой страницы нет или она была перенесена.
+          </p>
+          <div className="mt-6">
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              На главную
+            </Link>
+          </div>
         </div>
       </div>
     </div>
@@ -38,7 +42,7 @@ export const Route = createRootRoute({
           "Интерактивный курс по тестированию для начинающих: 14 уроков, практика, домашние задания, поддержка наставника и итоговый сертификат.",
       },
       { name: "author", content: "QA школа" },
-      { name: "app-version", content: "v0.5.87" },
+      { name: "app-version", content: "v0.5.88" },
       {
         property: "og:title",
         content: "QA Start — тест-драйв профессии за 14 дней вместо долгого и дорогого обучения.",
