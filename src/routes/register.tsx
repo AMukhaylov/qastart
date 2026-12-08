@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { ArrowLeft, Copy, Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -108,6 +108,32 @@ function RegisterPage() {
   const [credentials, setCredentials] = useState<{ login: string; password: string } | null>(null);
   const [activeBenefit, setActiveBenefit] = useState(0);
   const [slideProgress, setSlideProgress] = useState(0);
+  const swipeStart = useRef<{ pointerId: number; x: number } | null>(null);
+
+  function handleCarouselPointerDown(event: PointerEvent<HTMLElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    swipeStart.current = { pointerId: event.pointerId, x: event.clientX };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function handleCarouselPointerUp(event: PointerEvent<HTMLElement>) {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || start.pointerId !== event.pointerId) return;
+
+    const distance = event.clientX - start.x;
+    if (Math.abs(distance) < 48) return;
+
+    setActiveBenefit(
+      (current) =>
+        (current + (distance < 0 ? 1 : REGISTRATION_BENEFITS.length - 1)) %
+        REGISTRATION_BENEFITS.length,
+    );
+  }
+
+  function handleCarouselPointerCancel(event: PointerEvent<HTMLElement>) {
+    if (swipeStart.current?.pointerId === event.pointerId) swipeStart.current = null;
+  }
 
   useEffect(() => {
     setSlideProgress(0);
@@ -225,9 +251,13 @@ function RegisterPage() {
           <ArrowLeft className="h-4 w-4" /> На главную
         </Link>
         <section
-          className="mx-auto mt-5 flex h-[580px] max-w-6xl flex-col rounded-3xl bg-[#f3f1ff] px-5 pb-4 pt-6 sm:h-[420px] sm:px-8 md:px-10"
+          className="mx-auto mt-5 flex h-[580px] max-w-6xl touch-pan-y select-none flex-col rounded-3xl bg-[#f3f1ff] px-5 pb-4 pt-6 sm:h-[420px] sm:px-8 md:px-10"
           aria-label="Преимущества QA Start"
           aria-roledescription="карусель"
+          aria-description="Перелистывайте слайды движением мыши или свайпом на телефоне."
+          onPointerDown={handleCarouselPointerDown}
+          onPointerUp={handleCarouselPointerUp}
+          onPointerCancel={handleCarouselPointerCancel}
         >
           <div className="flex min-h-0 flex-1 flex-col items-center justify-between gap-3 sm:flex-row sm:gap-8">
             <div
