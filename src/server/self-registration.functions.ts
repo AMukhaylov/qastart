@@ -39,15 +39,14 @@ export const registerStudent = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { data: settings, error: settingsError } = await supabaseAdmin
       .from("commerce_settings" as never)
-      .select("registration_enabled,trial_enabled")
+      .select("registration_enabled")
       .eq("id", true)
       .maybeSingle();
-    if (settingsError) throw new Error("Не удалось проверить доступность регистрации.");
+    if (settingsError) throw new Error("Не удалось проверить регистрацию.");
     const offer = settings as unknown as {
       registration_enabled: boolean;
-      trial_enabled: boolean;
     } | null;
-    if (!offer?.registration_enabled || !offer.trial_enabled) {
+    if (!offer?.registration_enabled) {
       throw new Error("Самостоятельная регистрация временно закрыта.");
     }
 

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import {
   validateRegistration,
@@ -25,17 +26,6 @@ function RegistrationError({ message }: { message?: string }) {
       {message}
     </p>
   );
-}
-
-function freeLessonsLabel(days: number[]) {
-  const sorted = [...new Set(days)].sort((left, right) => left - right);
-  if (sorted.length === 0) return "Бесплатные уроки пока недоступны.";
-  if (sorted.every((day, index) => day === index + 1)) {
-    if (sorted.length === 1) return "Первый урок бесплатно.";
-    const word = sorted.length >= 2 && sorted.length <= 4 ? "урока" : "уроков";
-    return `Первые ${sorted.length} ${word} бесплатно.`;
-  }
-  return `Бесплатно доступны уроки: ${sorted.join(", ")}.`;
 }
 
 const REGISTRATION_BENEFITS = [
@@ -92,8 +82,8 @@ const REGISTRATION_BENEFITS = [
 
 function RegisterPage() {
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
   const [offer, setOffer] = useState<Awaited<ReturnType<typeof getPublicCourseOffer>> | null>(null);
-  const [offerLoading, setOfferLoading] = useState(true);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -109,6 +99,10 @@ function RegisterPage() {
   const [activeBenefit, setActiveBenefit] = useState(0);
   const [slideProgress, setSlideProgress] = useState(0);
   const swipeStart = useRef<{ pointerId: number; x: number } | null>(null);
+
+  useEffect(() => {
+    if (!authLoading && user) void navigate({ to: "/dashboard", replace: true });
+  }, [authLoading, navigate, user]);
 
   function handleCarouselPointerDown(event: PointerEvent<HTMLElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -155,9 +149,6 @@ function RegisterPage() {
       })
       .catch(() => {
         if (active) setOffer(null);
-      })
-      .finally(() => {
-        if (active) setOfferLoading(false);
       });
     return () => {
       active = false;
@@ -172,12 +163,6 @@ function RegisterPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitError("");
-    if (!offer?.registrationEnabled || !offer.trialEnabled) {
-      setSubmitError(
-        "Самостоятельная регистрация временно закрыта. Попробуй позже или свяжись с наставником через страницу контактов.",
-      );
-      return;
-    }
 
     const values: RegistrationValues = {
       firstName,
@@ -236,7 +221,6 @@ function RegisterPage() {
     }
   }
 
-  const freeLessonText = freeLessonsLabel(offer?.trialDays ?? []);
   const price = new Intl.NumberFormat("ru-RU", {
     style: "currency",
     currency: "RUB",
@@ -337,18 +321,13 @@ function RegisterPage() {
           </p>
           {!credentials && (
             <p className="mt-1 text-center text-base text-muted-foreground">
-              {freeLessonText}{" "}
+              Первые два урока бесплатно.{" "}
               <strong className="font-bold text-foreground">
                 Полный курс со всеми описанными преимуществами — {price}.
               </strong>
             </p>
           )}
-          {!offerLoading && (!offer?.registrationEnabled || !offer.trialEnabled) ? (
-            <p className="mt-6 rounded-xl bg-muted p-4 text-sm text-muted-foreground">
-              Регистрация временно закрыта. Попробуй позже или свяжись с наставником через страницу
-              контактов.
-            </p>
-          ) : credentials ? (
+          {credentials ? (
             <div className="mt-6 space-y-4 rounded-2xl bg-primary/5 p-5">
               <p className="text-sm leading-6 text-muted-foreground">
                 Письмо для подтверждения регистрации не отправляется. Email привязан для
@@ -379,16 +358,16 @@ function RegisterPage() {
                 <Copy className="h-4 w-4" /> Скопировать логин и пароль
               </Button>
               <p className="text-sm leading-6 text-muted-foreground">
-                {freeLessonText} Если захочешь продолжить, стоимость полного курса — {price};
-                продолжение подключит наставник. Для восстановления пароля используй указанный email
-                или напиши наставнику.
+                Первые два урока бесплатно. Если захочешь продолжить, стоимость полного курса —{" "}
+                {price}; продолжение подключит наставник. Для восстановления пароля используй
+                указанный email или напиши наставнику.
               </p>
               <Button
                 className="w-full"
                 size="lg"
                 onClick={() => void navigate({ to: "/dashboard" })}
               >
-                Перейти в кабинет
+                Открыть бесплатные уроки
               </Button>
             </div>
           ) : (
@@ -578,14 +557,10 @@ function RegisterPage() {
                 <Button
                   className="w-full rounded-xl font-sans text-base shadow-lg shadow-primary/20 transition-transform hover:-translate-y-0.5 sm:col-span-2"
                   size="lg"
-                  disabled={busy || offerLoading}
+                  disabled={busy}
                 >
                   {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {busy
-                    ? "Создаём аккаунт…"
-                    : offerLoading
-                      ? "Проверяем доступ…"
-                      : "Зарегистрироваться"}
+                  {busy ? "Создаём аккаунт…" : "Открыть бесплатные уроки"}
                 </Button>
               </form>
             </>
