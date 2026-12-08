@@ -42,7 +42,7 @@ export const Route = createRootRoute({
           "Интерактивный курс по тестированию для начинающих: 14 уроков, практика, домашние задания, поддержка наставника и итоговый сертификат.",
       },
       { name: "author", content: "QA школа" },
-      { name: "app-version", content: "v0.5.91" },
+      { name: "app-version", content: "v0.5.92" },
       {
         property: "og:title",
         content: "QA Start — тест-драйв профессии за 14 дней вместо долгого и дорогого обучения.",
