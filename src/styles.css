@@ -290,7 +290,8 @@
   z-index: 1;
   width: 100%;
   aspect-ratio: 2172 / 143;
-  margin-bottom: 12px;
+  margin-bottom: 6px;
+  background: linear-gradient(105deg, oklch(0.98 0.02 268), oklch(0.955 0.035 274) 52%, oklch(0.98 0.02 268));
   overflow: hidden;
   pointer-events: none;
   line-height: 0;
