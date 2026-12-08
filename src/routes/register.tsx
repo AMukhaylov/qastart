@@ -1,6 +1,15 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Eye, EyeOff, Loader2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Eye,
+  EyeOff,
+  Loader2,
+  Sparkles,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -108,15 +117,21 @@ function RegisterPage() {
   const [credentials, setCredentials] = useState<{ login: string; password: string } | null>(null);
   const [activeBenefit, setActiveBenefit] = useState(0);
   const [carouselInteracted, setCarouselInteracted] = useState(false);
+  const [slideProgress, setSlideProgress] = useState(0);
   const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
+    setSlideProgress(0);
     if (carouselInteracted) return;
-    const timer = window.setInterval(() => {
+    const frame = window.requestAnimationFrame(() => setSlideProgress(100));
+    const timer = window.setTimeout(() => {
       setActiveBenefit((current) => (current + 1) % REGISTRATION_BENEFITS.length);
     }, 7000);
-    return () => window.clearInterval(timer);
-  }, [carouselInteracted]);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [activeBenefit, carouselInteracted]);
 
   function showBenefit(index: number) {
     setCarouselInteracted(true);
@@ -227,7 +242,7 @@ function RegisterPage() {
           <ArrowLeft className="h-4 w-4" /> На главную
         </Link>
         <section
-          className="mx-auto mt-5 flex h-[540px] max-w-6xl flex-col rounded-3xl bg-[#f3f1ff] px-5 pb-4 pt-6 sm:h-[390px] sm:px-8 md:px-10"
+          className="mx-auto mt-5 flex h-[580px] max-w-6xl flex-col rounded-3xl bg-[#f3f1ff] px-5 pb-4 pt-6 sm:h-[420px] sm:px-8 md:px-10"
           aria-label="Преимущества QA Start"
           aria-roledescription="карусель"
           onTouchStart={(event) => {
@@ -252,7 +267,7 @@ function RegisterPage() {
           <div className="flex min-h-0 flex-1 flex-col items-center justify-between gap-3 sm:flex-row sm:gap-8">
             <div
               key={activeBenefit}
-              className="flex w-full flex-1 animate-in fade-in duration-500 sm:max-w-[50%]"
+              className="flex w-full flex-1 animate-in fade-in duration-500 sm:max-w-[46%]"
               aria-live={carouselInteracted ? "polite" : "off"}
             >
               <div className="my-auto">
@@ -274,7 +289,7 @@ function RegisterPage() {
             </div>
             <div
               key={`image-${activeBenefit}`}
-              className="flex h-[240px] w-full shrink-0 animate-in fade-in duration-500 items-center justify-center sm:h-full sm:w-[46%]"
+              className="flex h-[270px] w-full shrink-0 animate-in fade-in duration-500 items-center justify-center sm:h-full sm:w-[52%]"
             >
               <img
                 src={REGISTRATION_BENEFITS[activeBenefit].image}
@@ -285,7 +300,7 @@ function RegisterPage() {
               />
             </div>
           </div>
-          <div className="mt-2 flex items-center justify-center gap-2 text-primary">
+          <div className="mt-2 flex items-center justify-center gap-3 text-primary">
             <Button
               type="button"
               variant="ghost"
@@ -296,18 +311,33 @@ function RegisterPage() {
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <div className="flex items-center gap-1.5" role="group" aria-label="Выбрать слайд">
+            <div
+              key={activeBenefit}
+              className="flex w-48 items-center gap-1.5 sm:w-64"
+              role="group"
+              aria-label={`Слайд ${activeBenefit + 1} из ${REGISTRATION_BENEFITS.length}`}
+            >
               {REGISTRATION_BENEFITS.map((benefit, index) => (
                 <button
                   key={benefit.title}
                   type="button"
-                  className={`h-2.5 w-2.5 rounded-full transition-colors ${
-                    activeBenefit === index ? "bg-primary" : "bg-primary/25 hover:bg-primary/50"
-                  }`}
+                  className="relative h-2 flex-1 overflow-hidden rounded-full bg-primary/20 transition-colors hover:bg-primary/30"
                   aria-label={`Слайд ${index + 1}: ${benefit.title}`}
                   aria-current={activeBenefit === index ? "true" : undefined}
                   onClick={() => showBenefit(index)}
-                />
+                >
+                  <span
+                    className="absolute inset-y-0 left-0 rounded-full bg-primary transition-[width] duration-[7000ms] ease-linear"
+                    style={{
+                      width:
+                        index < activeBenefit
+                          ? "100%"
+                          : index === activeBenefit
+                            ? `${slideProgress}%`
+                            : "0%",
+                    }}
+                  />
+                </button>
               ))}
             </div>
             <Button
@@ -323,7 +353,11 @@ function RegisterPage() {
           </div>
         </section>
 
-        <section className="mx-auto mt-6 max-w-6xl rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-7">
+        <section className="mx-auto mt-6 max-w-4xl rounded-[2rem] border border-primary/10 bg-gradient-to-br from-card via-card to-primary/[0.05] p-5 shadow-xl shadow-primary/5 sm:p-8">
+          <div className="mx-auto mb-3 flex w-fit items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold tracking-wide text-primary">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            БЕСПЛАТНЫЙ СТАРТ
+          </div>
           <h2 className="text-center font-display text-2xl font-bold leading-tight tracking-tight text-foreground">
             {credentials ? "Ты в QA Start!" : "Форма регистрации"}
           </h2>
@@ -393,53 +427,53 @@ function RegisterPage() {
               <form
                 onSubmit={submit}
                 noValidate
-                className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-6"
+                className="mt-6 grid gap-x-5 gap-y-4 sm:grid-cols-2"
               >
-                <div className="grid gap-4 sm:grid-cols-2 md:col-span-2 xl:col-span-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="first">Имя</Label>
-                    <Input
-                      id="first"
-                      autoComplete="given-name"
-                      maxLength={60}
-                      required
-                      aria-invalid={Boolean(errors.firstName)}
-                      aria-describedby={errors.firstName ? "first-error" : undefined}
-                      value={firstName}
-                      onChange={(event) => {
-                        setFirstName(event.target.value);
-                        updateField("firstName");
-                      }}
-                    />
-                    {errors.firstName && (
-                      <p id="first-error" className="text-sm text-destructive" role="alert">
-                        {errors.firstName}
-                      </p>
-                    )}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="last">Фамилия</Label>
-                    <Input
-                      id="last"
-                      autoComplete="family-name"
-                      maxLength={60}
-                      required
-                      aria-invalid={Boolean(errors.lastName)}
-                      aria-describedby={errors.lastName ? "last-error" : undefined}
-                      value={lastName}
-                      onChange={(event) => {
-                        setLastName(event.target.value);
-                        updateField("lastName");
-                      }}
-                    />
-                    {errors.lastName && (
-                      <p id="last-error" className="text-sm text-destructive" role="alert">
-                        {errors.lastName}
-                      </p>
-                    )}
-                  </div>
+                <div className="space-y-2">
+                  <Label htmlFor="first">Имя</Label>
+                  <Input
+                    id="first"
+                    autoComplete="given-name"
+                    maxLength={60}
+                    required
+                    className="h-11 rounded-xl bg-background/80 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
+                    aria-invalid={Boolean(errors.firstName)}
+                    aria-describedby={errors.firstName ? "first-error" : undefined}
+                    value={firstName}
+                    onChange={(event) => {
+                      setFirstName(event.target.value);
+                      updateField("firstName");
+                    }}
+                  />
+                  {errors.firstName && (
+                    <p id="first-error" className="text-sm text-destructive" role="alert">
+                      {errors.firstName}
+                    </p>
+                  )}
                 </div>
-                <div className="space-y-2 md:col-span-2 xl:col-span-2">
+                <div className="space-y-2">
+                  <Label htmlFor="last">Фамилия</Label>
+                  <Input
+                    id="last"
+                    autoComplete="family-name"
+                    maxLength={60}
+                    required
+                    className="h-11 rounded-xl bg-background/80 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
+                    aria-invalid={Boolean(errors.lastName)}
+                    aria-describedby={errors.lastName ? "last-error" : undefined}
+                    value={lastName}
+                    onChange={(event) => {
+                      setLastName(event.target.value);
+                      updateField("lastName");
+                    }}
+                  />
+                  {errors.lastName && (
+                    <p id="last-error" className="text-sm text-destructive" role="alert">
+                      {errors.lastName}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2 sm:col-span-2">
                   <Label htmlFor="email">Электронная почта</Label>
                   <Input
                     id="email"
@@ -449,6 +483,7 @@ function RegisterPage() {
                     autoCapitalize="none"
                     maxLength={254}
                     required
+                    className="h-11 rounded-xl bg-background/80 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
                     aria-invalid={Boolean(errors.email)}
                     aria-describedby={errors.email ? "email-error" : undefined}
                     title="Email нужен только для восстановления пароля. Подтверждать его не нужно."
@@ -464,7 +499,7 @@ function RegisterPage() {
                     </p>
                   )}
                 </div>
-                <div className="space-y-2 md:col-span-1 xl:col-span-3">
+                <div className="space-y-2">
                   <Label htmlFor="password">Пароль</Label>
                   <div className="relative">
                     <Input
@@ -473,7 +508,7 @@ function RegisterPage() {
                       autoComplete="new-password"
                       maxLength={72}
                       required
-                      className="pr-12"
+                      className="h-11 rounded-xl bg-background/80 pr-12 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
                       aria-invalid={Boolean(errors.password)}
                       aria-describedby={errors.password ? "password-error" : undefined}
                       value={password}
@@ -498,7 +533,7 @@ function RegisterPage() {
                     </p>
                   )}
                 </div>
-                <div className="space-y-2 md:col-span-1 xl:col-span-3">
+                <div className="space-y-2">
                   <Label htmlFor="password-confirmation">Повтори пароль</Label>
                   <div className="relative">
                     <Input
@@ -507,7 +542,7 @@ function RegisterPage() {
                       autoComplete="new-password"
                       maxLength={72}
                       required
-                      className="pr-12"
+                      className="h-11 rounded-xl bg-background/80 pr-12 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
                       aria-invalid={Boolean(errors.passwordConfirmation)}
                       aria-describedby={
                         errors.passwordConfirmation ? "password-confirmation-error" : undefined
@@ -541,8 +576,8 @@ function RegisterPage() {
                     </p>
                   )}
                 </div>
-                <div className="md:col-span-2 xl:col-span-6">
-                  <label className="flex items-start gap-3 rounded-xl border border-border p-4 font-sans text-base leading-6">
+                <div className="sm:col-span-2">
+                  <label className="flex items-start gap-3 rounded-2xl border border-border/70 bg-background/70 p-4 font-sans text-sm leading-6 sm:text-base">
                     <input
                       className="mt-1"
                       type="checkbox"
@@ -568,11 +603,11 @@ function RegisterPage() {
                     </p>
                   )}
                 </div>
-                <div className="md:col-span-2 xl:col-span-6">
+                <div className="sm:col-span-2">
                   <RegistrationError message={submitError} />
                 </div>
                 <Button
-                  className="w-full font-sans text-base md:col-span-2 xl:col-span-6"
+                  className="w-full rounded-xl font-sans text-base shadow-lg shadow-primary/20 transition-transform hover:-translate-y-0.5 sm:col-span-2"
                   size="lg"
                   disabled={busy || offerLoading}
                 >
