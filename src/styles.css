@@ -289,161 +289,59 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  height: 112px;
+  aspect-ratio: 1827 / 106;
   overflow: hidden;
   pointer-events: none;
   line-height: 0;
 }
 
-.holiday-garland svg {
+.holiday-garland-art {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  overflow: visible;
+  user-select: none;
 }
 
-.holiday-garland-mobile {
-  display: none !important;
-}
-
-.holiday-wire path {
-  fill: none;
-  stroke: #536176;
-  stroke-width: 1.35;
-  stroke-linecap: round;
-  opacity: 0.72;
-}
-
-.holiday-pine path:first-child {
-  fill: none;
-  stroke: url(#holiday-pine-gradient);
-  stroke-width: 4.5;
-  stroke-linecap: round;
-}
-
-.holiday-pine .holiday-pine-light {
-  fill: none;
-  stroke: #a7b69a;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  opacity: 0.82;
-}
-
-.holiday-pine .holiday-needle {
-  fill: none;
-  stroke: #506b50;
-  stroke-width: 2;
-  stroke-linecap: round;
-  opacity: 0.92;
-}
-
-.holiday-pine .holiday-tinsel {
-  fill: none;
-  stroke: #d7dbe5;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-dasharray: 1 4;
-  opacity: 0.95;
-}
-
-.holiday-sparkle {
-  fill: #f9fbff;
-  filter: drop-shadow(0 0 3px #dce8ff);
-}
-
-.holiday-lamp {
-  transform-box: fill-box;
-  transform-origin: center;
+.holiday-garland-glow {
+  position: absolute;
+  width: clamp(5px, 0.65vw, 11px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.24;
+  pointer-events: none;
   animation: holiday-garland-glow 3.8s ease-in-out infinite alternate;
-}
-
-.holiday-lamp-wire {
-  stroke: #68758a;
-  stroke-width: 1.1;
-  opacity: 0.7;
-}
-
-.holiday-lamp-body {
-  fill: currentColor;
-  filter: drop-shadow(0 0 4px currentColor);
-}
-
-.holiday-lamp-core {
-  fill: #fff;
-  opacity: 0.92;
-}
-
-.holiday-ornament-string {
-  stroke: #778092;
-  stroke-width: 1.2;
-}
-
-.holiday-ornament-cap {
-  fill: #c9cbd4;
-}
-
-.holiday-ornament {
-  fill: url(#holiday-blue-ornament);
-  filter: drop-shadow(0 2px 3px #2521a655);
-}
-
-.holiday-ornament-shine {
-  fill: #fff;
-  opacity: 0.82;
 }
 
 @keyframes holiday-garland-glow {
   0%,
   100% {
-    opacity: 0.72;
-    filter: drop-shadow(0 0 2px currentColor);
+    opacity: 0.18;
+    box-shadow: 0 0 4px 2px currentColor;
   }
   50% {
-    opacity: 1;
-    filter: drop-shadow(0 0 9px currentColor);
+    opacity: 0.5;
+    box-shadow: 0 0 10px 4px currentColor;
   }
 }
 
 @media (max-width: 639px) {
   .holiday-garland {
-    height: 68px;
+    min-height: 22px;
   }
 
-  .holiday-garland-desktop {
-    display: none !important;
-  }
-
-  .holiday-garland-mobile {
-    display: block !important;
-  }
-
-  .holiday-pine path:first-child {
-    stroke: url(#holiday-pine-gradient-mobile);
-    stroke-width: 3;
-  }
-
-  .holiday-pine .holiday-pine-light {
-    stroke-width: 1.2;
-  }
-
-  .holiday-pine .holiday-needle {
-    stroke-width: 1.35;
-  }
-
-  .holiday-pine .holiday-tinsel {
-    stroke-width: 1.6;
-  }
-
-  .holiday-wire path {
-    stroke-width: 1;
+  .holiday-garland-glow {
+    width: 5px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .holiday-lamp {
+  .holiday-garland-glow {
     animation: none;
-    opacity: 0.9;
-    filter: drop-shadow(0 0 5px currentColor);
+    opacity: 0.3;
+    box-shadow: 0 0 6px 3px currentColor;
   }
 }
 
