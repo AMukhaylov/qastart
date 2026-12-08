@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowLeft, Copy, Eye, EyeOff, Loader2, Sparkles } from "lucide-react";
+import { ArrowLeft, Copy, Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -297,11 +297,7 @@ function RegisterPage() {
         </section>
 
         <section className="mx-auto mt-6 max-w-4xl rounded-[2rem] border border-primary/10 bg-gradient-to-br from-card via-card to-primary/[0.05] p-5 shadow-xl shadow-primary/5 sm:p-8">
-          <div className="mx-auto mb-3 flex w-fit items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold tracking-wide text-primary">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            БЕСПЛАТНЫЙ СТАРТ
-          </div>
-          <h2 className="text-center font-display text-2xl font-bold leading-tight tracking-tight text-foreground">
+          <h2 className="mb-2 text-center font-display text-2xl font-bold leading-tight tracking-tight text-foreground">
             {credentials ? "Ты в QA Start!" : "Форма регистрации"}
           </h2>
           <p className="mt-1 text-center font-sans text-sm leading-6 text-muted-foreground">
