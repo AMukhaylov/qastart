@@ -1,0 +1,800 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
+import {
+  ArrowLeft,
+  Copy,
+  Eye,
+  EyeOff,
+  Loader2,
+  PlayCircle,
+  Video,
+  UserCheck,
+  ClipboardCheck,
+  Target,
+  CheckCircle2,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
+import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  validateRegistration,
+  type RegistrationErrors,
+  type RegistrationValues,
+} from "@/lib/registration-validation";
+import { getPublicCourseOffer } from "@/server/commerce.functions";
+import { registerStudent } from "@/server/self-registration.functions";
+
+export const Route = createFileRoute("/register2")({ component: Register2Page });
+
+function RegistrationError({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <p className="text-sm text-destructive" role="alert">
+      {message}
+    </p>
+  );
+}
+
+const REGISTRATION_BENEFITS = [
+  {
+    title: "14 интерактивных уроков.",
+    description: "Познакомься с профессией тестировщика через теорию и практические задания.",
+    image: "/images/register-benefits/lessons.png",
+    alt: "Арчи проходит уроки курса и следит за прогрессом",
+  },
+  {
+    title: "Наставник всегда рядом.",
+    description: "Получай поддержку практикующего QA-инженера на протяжении обучения.",
+    image: "/images/register-benefits/mentor.png",
+    alt: "Арчи общается с наставником по видеосвязи",
+  },
+  {
+    title: "Персональная проверка заданий.",
+    description:
+      "Я лично проверю твои работы, объясню ошибки и помогу разобраться в сложных моментах.",
+    image: "/images/register-benefits/homework-review.png",
+    alt: "Наставник разбирает с Арчи проверенное задание",
+  },
+  {
+    title: "Две индивидуальные консультации.",
+    description: "Две личные онлайн-встречи по 60 минут, посвящённые твоим вопросам и развитию.",
+    image: "/images/register-benefits/consultations.png",
+    alt: "Арчи участвует в онлайн-консультациях и планирует время встречи",
+  },
+  {
+    title: "Твой ИИ-помощник Арчи.",
+    description: "Поможет разобраться в теории и сложных терминах во время изучения уроков.",
+    image: "/images/register-benefits/archie-assistant.png",
+    alt: "Арчи помогает ученику в диалоге во время обучения",
+  },
+  {
+    title: "Практические тренажёры.",
+    description: "Пробуй инструменты тестировщика и закрепляй знания на практике.",
+    image: "/images/register-benefits/practice-lab.png",
+    alt: "Арчи исследует интерфейс и находит ошибки в учебной лаборатории",
+  },
+  {
+    title: "Сертификат об обучении.",
+    description: "Получи сертификат после успешного прохождения курса.",
+    image: "/images/register-benefits/certificate.png",
+    alt: "Арчи отмечает успешное выполнение заданий и получение сертификата",
+  },
+  {
+    title: "Твоя дорожная карта в IT.",
+    description: "Узнай, что изучать дальше и как продолжить развитие в профессии тестировщика.",
+    image: "/images/register-benefits/roadmap.png",
+    alt: "Арчи строит карьерный маршрут к цели в QA",
+  },
+];
+
+function Register2Page() {
+  const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
+  const [offer, setOffer] = useState<Awaited<ReturnType<typeof getPublicCourseOffer>> | null>(null);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordConfirmation, setPasswordConfirmation] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
+  const [consent, setConsent] = useState(false);
+  const [errors, setErrors] = useState<RegistrationErrors>({});
+  const [submitError, setSubmitError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [credentials, setCredentials] = useState<{ login: string; password: string } | null>(null);
+  const [activeBenefit, setActiveBenefit] = useState(0);
+  const [slideProgress, setSlideProgress] = useState(0);
+  const swipeStart = useRef<{ pointerId: number; x: number } | null>(null);
+
+  useEffect(() => {
+    if (!authLoading && user) void navigate({ to: "/dashboard", replace: true });
+  }, [authLoading, navigate, user]);
+
+  function handleCarouselPointerDown(event: PointerEvent<HTMLElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    swipeStart.current = { pointerId: event.pointerId, x: event.clientX };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function handleCarouselPointerUp(event: PointerEvent<HTMLElement>) {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || start.pointerId !== event.pointerId) return;
+
+    const distance = event.clientX - start.x;
+    if (Math.abs(distance) < 48) return;
+
+    setActiveBenefit(
+      (current) =>
+        (current + (distance < 0 ? 1 : REGISTRATION_BENEFITS.length - 1)) %
+        REGISTRATION_BENEFITS.length,
+    );
+  }
+
+  function handleCarouselPointerCancel(event: PointerEvent<HTMLElement>) {
+    if (swipeStart.current?.pointerId === event.pointerId) swipeStart.current = null;
+  }
+
+  useEffect(() => {
+    setSlideProgress(0);
+    const frame = window.requestAnimationFrame(() => setSlideProgress(100));
+    const timer = window.setTimeout(() => {
+      setActiveBenefit((current) => (current + 1) % REGISTRATION_BENEFITS.length);
+    }, 7000);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [activeBenefit]);
+
+  useEffect(() => {
+    let active = true;
+    void getPublicCourseOffer()
+      .then((result) => {
+        if (active) setOffer(result);
+      })
+      .catch(() => {
+        if (active) setOffer(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function updateField<K extends keyof RegistrationValues>(key: K) {
+    setErrors((current) => ({ ...current, [key]: undefined }));
+    setSubmitError("");
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitError("");
+
+    const values: RegistrationValues = {
+      firstName,
+      lastName,
+      email,
+      password,
+      passwordConfirmation,
+      consent,
+    };
+    const validationErrors = validateRegistration(values);
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) return;
+
+    setBusy(true);
+    try {
+      const result = await registerStudent({
+        data: {
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          email: email.trim().toLowerCase(),
+          password,
+          passwordConfirmation,
+          consent: true,
+        },
+      });
+      const { error } = await supabase.auth.setSession({
+        access_token: result.session.access_token,
+        refresh_token: result.session.refresh_token,
+      });
+      setCredentials({ login: result.login, password });
+      if (error) {
+        setSubmitError(
+          "Аккаунт создан, но автоматический вход не сработал. Сохрани данные и войди вручную.",
+        );
+        return;
+      }
+      toast.success("Аккаунт создан. Первые уроки уже ждут тебя!");
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error ? error.message : "Не удалось создать аккаунт. Попробуй ещё раз.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyCredentials() {
+    if (!credentials) return;
+    try {
+      await navigator.clipboard.writeText(
+        `Логин: ${credentials.login}\nПароль: ${credentials.password}`,
+      );
+      toast.success("Логин и пароль скопированы");
+    } catch {
+      toast.error("Не удалось скопировать. Выдели и сохрани данные вручную.");
+    }
+  }
+
+  const price = new Intl.NumberFormat("ru-RU", {
+    style: "currency",
+    currency: "RUB",
+    maximumFractionDigits: 0,
+  }).format((offer?.priceKopecks ?? 500000) / 100);
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <SiteHeader />
+      <main className="flex-1">
+        <section className="bg-gradient-to-br from-[#f3f1ff] via-[#f7f6ff] to-white py-10 md:py-14">
+          <div className="container-page grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+            <div className="py-2">
+              <p className="text-sm font-bold uppercase tracking-wide text-primary">
+                Интенсивный курс QA Start
+              </p>
+              <h1 className="mt-5 max-w-2xl font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-foreground sm:text-5xl md:text-6xl">
+                Попробуй профессию <span className="text-gradient-brand">тестировщика</span> за 14
+                дней
+              </h1>
+              <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
+                Познакомься с QA на практике, прежде чем тратить деньги на дорогое и длительное
+                обучение.
+              </p>
+              <Button asChild size="xl" variant="hero" className="mt-7">
+                <a href="#registration-form">
+                  Попробовать бесплатно <ArrowLeft className="h-5 w-5 rotate-[-90deg]" />
+                </a>
+              </Button>
+              <p className="mt-3 text-sm text-muted-foreground">
+                Первые 2 урока бесплатно · Без обязательств
+              </p>
+            </div>
+            <div className="rounded-[2rem] border border-primary/10 bg-white/90 p-4 shadow-xl shadow-primary/10 sm:p-6">
+              <div
+                className="touch-pan-y select-none"
+                aria-roledescription="карусель"
+                onPointerDown={handleCarouselPointerDown}
+                onPointerUp={handleCarouselPointerUp}
+                onPointerCancel={handleCarouselPointerCancel}
+              >
+                <img
+                  src={REGISTRATION_BENEFITS[activeBenefit].image}
+                  alt={REGISTRATION_BENEFITS[activeBenefit].alt}
+                  className="h-56 w-full object-contain sm:h-64"
+                  draggable={false}
+                />
+                <h2 className="mt-3 font-display text-xl font-bold sm:text-2xl">
+                  {REGISTRATION_BENEFITS[activeBenefit].title}
+                </h2>
+                <p className="mt-2 min-h-12 text-muted-foreground">
+                  {REGISTRATION_BENEFITS[activeBenefit].description}
+                </p>
+              </div>
+              <div className="mt-4 flex items-center justify-between">
+                <button
+                  type="button"
+                  className="rounded-lg p-2 text-primary hover:bg-primary/10"
+                  aria-label="Предыдущий слайд"
+                  onClick={() =>
+                    setActiveBenefit(
+                      (current) =>
+                        (current + REGISTRATION_BENEFITS.length - 1) % REGISTRATION_BENEFITS.length,
+                    )
+                  }
+                >
+                  ‹
+                </button>
+                <div
+                  className="flex items-center gap-2"
+                  aria-label={`Слайд ${activeBenefit + 1} из ${REGISTRATION_BENEFITS.length}`}
+                >
+                  {REGISTRATION_BENEFITS.map((benefit, index) =>
+                    index === activeBenefit ? (
+                      <span
+                        key={benefit.title}
+                        className="relative h-2.5 w-8 overflow-hidden rounded-full bg-primary/20"
+                        aria-current="step"
+                      >
+                        <span
+                          className="absolute inset-y-0 left-0 rounded-full bg-primary transition-[width] duration-[7000ms] ease-linear"
+                          style={{ width: `${slideProgress}%` }}
+                        />
+                      </span>
+                    ) : (
+                      <span
+                        key={benefit.title}
+                        className="h-2.5 w-2.5 rounded-full bg-primary/20"
+                        aria-hidden="true"
+                      />
+                    ),
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="rounded-lg p-2 text-primary hover:bg-primary/10"
+                  aria-label="Следующий слайд"
+                  onClick={() =>
+                    setActiveBenefit((current) => (current + 1) % REGISTRATION_BENEFITS.length)
+                  }
+                >
+                  ›
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section id="how" className="py-16 md:py-20">
+          <div className="container-page">
+            <SectionHeading
+              badge="Что внутри"
+              title="Всё для старта в QA"
+              subtitle="Понятный путь от первого урока до итоговой проверки знаний."
+            />
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {[
+                {
+                  icon: PlayCircle,
+                  title: "14 уроков",
+                  desc: "Теория, примеры, схемы и вопросы по ходу урока.",
+                },
+                {
+                  icon: Video,
+                  title: "2 встречи",
+                  desc: "Разберём вопросы и сложные темы вместе.",
+                },
+                {
+                  icon: UserCheck,
+                  title: "Поддержка наставника",
+                  desc: "Поможем, если что-то останется непонятным.",
+                },
+                {
+                  icon: ClipboardCheck,
+                  title: "Практическое задание",
+                  desc: "На 13-й день протестируешь задачу на учебном стенде.",
+                },
+                {
+                  icon: Target,
+                  title: "Итоговый тест",
+                  desc: "Проверишь знания и получишь сертификат.",
+                },
+              ].map((item) => (
+                <article
+                  key={item.title}
+                  className="min-h-56 rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                >
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                    <item.icon className="h-6 w-6" />
+                  </div>
+                  <h3 className="mt-4 font-display text-lg font-bold">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.desc}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+        <section id="archie" className="scroll-mt-20 bg-[var(--gradient-soft)] py-16 md:py-20">
+          <div className="container-page grid items-center gap-8 md:grid-cols-[0.8fr_1.2fr]">
+            <img
+              src={REGISTRATION_BENEFITS[4].image}
+              alt={REGISTRATION_BENEFITS[4].alt}
+              className="mx-auto max-h-72 w-full max-w-sm object-contain"
+              loading="lazy"
+            />
+            <div>
+              <SectionHeading
+                align="left"
+                badge="ИИ-помощник"
+                title="Арчи всегда рядом"
+                subtitle="Поможет разобраться в материале, объяснит сложное простыми словами и ответит на вопросы по теме урока."
+              />
+              <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+                {[
+                  "Объясняет материал простыми словами",
+                  "Отвечает на вопросы по теме урока",
+                  "Помогает, если что-то непонятно",
+                  "Доступен прямо во время обучения",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2 text-muted-foreground">
+                    <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+        <section id="program" className="py-16 md:py-20">
+          <div className="container-page">
+            <SectionHeading
+              badge="14 дней"
+              title="Твой маршрут обучения"
+              subtitle="Каждый день — новая тема, понятная теория и интерактивная практика."
+            />
+            <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                "Что такое тестирование",
+                "Как работает IT-команда",
+                "Тест-кейсы и чек-листы",
+                "Баги и баг-репорты",
+                "Виды тестирования",
+                "Техники тест-дизайна",
+                "Клиент-серверная архитектура",
+                "DevTools",
+                "API и HTTP",
+                "Postman",
+                "SQL и базы данных",
+                "Методологии разработки",
+                "Твой первый день QA",
+                "Итоговый тест",
+              ].map((item, index) => (
+                <article
+                  key={item}
+                  className="rounded-xl border border-border bg-card p-4 shadow-sm"
+                >
+                  <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                    День {index + 1}
+                  </p>
+                  <h3 className="mt-2 font-display font-bold">{item}</h3>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+        <section id="mentor" className="bg-[var(--gradient-soft)] py-16 md:py-20">
+          <div className="container-page">
+            <SectionHeading
+              badge="Наставник"
+              title="Ты не останешься один"
+              subtitle="Практикующий QA-инженер поможет пройти путь от первых понятий до реальной учебной задачи."
+            />
+            <div className="mx-auto mt-8 grid max-w-4xl items-center gap-6 rounded-3xl border border-border bg-card p-6 shadow-sm sm:grid-cols-[220px_1fr] sm:p-8">
+              <img
+                src={REGISTRATION_BENEFITS[2].image}
+                alt={REGISTRATION_BENEFITS[2].alt}
+                className="mx-auto h-52 w-full object-contain"
+                loading="lazy"
+              />
+              <div>
+                <h3 className="font-display text-2xl font-bold">Личная обратная связь</h3>
+                <p className="mt-3 leading-relaxed text-muted-foreground">
+                  Разберём твои вопросы на индивидуальных встречах, а наставник проверит
+                  практические задания и объяснит, как улучшить результат.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section className="py-16 md:py-20">
+          <div className="container-page rounded-[2rem] bg-gradient-to-br from-primary/10 via-primary/5 to-white px-6 py-10 text-center sm:px-10">
+            <p className="text-sm font-semibold uppercase tracking-wide text-primary">
+              Попробовать бесплатно
+            </p>
+            <h2 className="mx-auto mt-3 max-w-3xl font-display text-3xl font-extrabold sm:text-4xl">
+              Большие перемены начинаются с маленького шага
+            </h2>
+            <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
+              Первые два урока доступны бесплатно. Познакомься с профессией и реши, подходит ли тебе
+              QA.
+            </p>
+            <Button asChild size="lg" variant="hero" className="mt-6">
+              <a href="#registration-form">Начать бесплатно</a>
+            </Button>
+          </div>
+        </section>
+        <section id="registration-form" className="scroll-mt-24 py-12 md:py-16">
+          <div className="container-page">
+            {" "}
+            <section className="mx-auto mt-6 max-w-4xl rounded-[2rem] border border-primary/10 bg-gradient-to-br from-card via-card to-primary/[0.05] p-5 shadow-xl shadow-primary/5 sm:p-8">
+              <h2 className="mb-2 text-center font-display text-2xl font-bold leading-tight tracking-tight text-foreground">
+                {credentials ? "Ты в QA Start!" : "Форма регистрации"}
+              </h2>
+              <p className="mt-1 text-center font-sans text-sm leading-6 text-muted-foreground">
+                {credentials
+                  ? "Аккаунт создан, ты уже вошёл. Сохрани логин и пароль — они понадобятся для следующих входов."
+                  : "Создай аккаунт и получи доступ к первым урокам. Подтверждать email не нужно."}
+              </p>
+              {!credentials && (
+                <p className="mt-1 text-center text-base text-muted-foreground">
+                  Первые два урока бесплатно.{" "}
+                  <strong className="font-bold text-foreground">
+                    Полный курс со всеми описанными преимуществами — {price}.
+                  </strong>
+                </p>
+              )}
+              {credentials ? (
+                <div className="mt-6 space-y-4 rounded-2xl bg-primary/5 p-5">
+                  <p className="text-sm leading-6 text-muted-foreground">
+                    Письмо для подтверждения регистрации не отправляется. Email привязан для
+                    восстановления пароля.
+                  </p>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Логин</p>
+                    <p className="mt-1 break-all font-mono text-lg font-semibold">
+                      {credentials.login}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Email для восстановления</p>
+                    <p className="mt-1 break-all text-sm font-medium">{email}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Пароль</p>
+                    <p className="mt-1 break-all font-mono text-lg font-semibold">
+                      {credentials.password}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => void copyCredentials()}
+                  >
+                    <Copy className="h-4 w-4" /> Скопировать логин и пароль
+                  </Button>
+                  <p className="text-sm leading-6 text-muted-foreground">
+                    Первые два урока бесплатно. Если захочешь продолжить, стоимость полного курса —{" "}
+                    {price}; продолжение подключит наставник. Для восстановления пароля используй
+                    указанный email или напиши наставнику.
+                  </p>
+                  <Button
+                    className="w-full"
+                    size="lg"
+                    onClick={() => void navigate({ to: "/dashboard" })}
+                  >
+                    Открыть бесплатные уроки
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <form
+                    onSubmit={submit}
+                    noValidate
+                    className="mt-6 grid gap-x-5 gap-y-4 sm:grid-cols-2"
+                  >
+                    <div className="space-y-2">
+                      <Label htmlFor="first">Имя</Label>
+                      <Input
+                        id="first"
+                        autoComplete="given-name"
+                        maxLength={60}
+                        required
+                        className="h-11 rounded-xl bg-background/80 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
+                        aria-invalid={Boolean(errors.firstName)}
+                        aria-describedby={errors.firstName ? "first-error" : undefined}
+                        value={firstName}
+                        onChange={(event) => {
+                          setFirstName(event.target.value);
+                          updateField("firstName");
+                        }}
+                      />
+                      {errors.firstName && (
+                        <p id="first-error" className="text-sm text-destructive" role="alert">
+                          {errors.firstName}
+                        </p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="last">Фамилия</Label>
+                      <Input
+                        id="last"
+                        autoComplete="family-name"
+                        maxLength={60}
+                        required
+                        className="h-11 rounded-xl bg-background/80 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
+                        aria-invalid={Boolean(errors.lastName)}
+                        aria-describedby={errors.lastName ? "last-error" : undefined}
+                        value={lastName}
+                        onChange={(event) => {
+                          setLastName(event.target.value);
+                          updateField("lastName");
+                        }}
+                      />
+                      {errors.lastName && (
+                        <p id="last-error" className="text-sm text-destructive" role="alert">
+                          {errors.lastName}
+                        </p>
+                      )}
+                    </div>
+                    <div className="space-y-2 sm:col-span-2">
+                      <Label htmlFor="email">Электронная почта</Label>
+                      <Input
+                        id="email"
+                        type="email"
+                        autoComplete="email"
+                        inputMode="email"
+                        autoCapitalize="none"
+                        maxLength={254}
+                        required
+                        className="h-11 rounded-xl bg-background/80 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
+                        aria-invalid={Boolean(errors.email)}
+                        aria-describedby={errors.email ? "email-error" : undefined}
+                        title="Email нужен только для восстановления пароля. Подтверждать его не нужно."
+                        value={email}
+                        onChange={(event) => {
+                          setEmail(event.target.value);
+                          updateField("email");
+                        }}
+                      />
+                      {errors.email && (
+                        <p id="email-error" className="text-sm text-destructive" role="alert">
+                          {errors.email}
+                        </p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="password">Пароль</Label>
+                      <div className="relative">
+                        <Input
+                          id="password"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          maxLength={72}
+                          required
+                          className="h-11 rounded-xl bg-background/80 pr-12 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
+                          aria-invalid={Boolean(errors.password)}
+                          aria-describedby={errors.password ? "password-error" : undefined}
+                          value={password}
+                          onChange={(event) => {
+                            setPassword(event.target.value);
+                            updateField("password");
+                            updateField("passwordConfirmation");
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                          aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                          onClick={() => setShowPassword((visible) => !visible)}
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                      {errors.password && (
+                        <p id="password-error" className="text-sm text-destructive" role="alert">
+                          {errors.password}
+                        </p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="password-confirmation">Повтори пароль</Label>
+                      <div className="relative">
+                        <Input
+                          id="password-confirmation"
+                          type={showPasswordConfirmation ? "text" : "password"}
+                          autoComplete="new-password"
+                          maxLength={72}
+                          required
+                          className="h-11 rounded-xl bg-background/80 pr-12 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
+                          aria-invalid={Boolean(errors.passwordConfirmation)}
+                          aria-describedby={
+                            errors.passwordConfirmation ? "password-confirmation-error" : undefined
+                          }
+                          value={passwordConfirmation}
+                          onChange={(event) => {
+                            setPasswordConfirmation(event.target.value);
+                            updateField("passwordConfirmation");
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                          aria-label={
+                            showPasswordConfirmation ? "Скрыть пароль" : "Показать пароль"
+                          }
+                          onClick={() => setShowPasswordConfirmation((visible) => !visible)}
+                        >
+                          {showPasswordConfirmation ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                      {errors.passwordConfirmation && (
+                        <p
+                          id="password-confirmation-error"
+                          className="text-sm text-destructive"
+                          role="alert"
+                        >
+                          {errors.passwordConfirmation}
+                        </p>
+                      )}
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="flex items-start gap-3 rounded-2xl border border-border/70 bg-background/70 p-4 font-sans text-sm leading-6 sm:text-base">
+                        <input
+                          className="mt-1"
+                          type="checkbox"
+                          checked={consent}
+                          aria-invalid={Boolean(errors.consent)}
+                          aria-describedby={errors.consent ? "consent-error" : undefined}
+                          onChange={(event) => {
+                            setConsent(event.target.checked);
+                            updateField("consent");
+                          }}
+                        />
+                        <span>
+                          Соглашаюсь на обработку персональных данных по{" "}
+                          <Link className="text-primary underline" to="/privacy">
+                            политике конфиденциальности
+                          </Link>
+                          .
+                        </span>
+                      </label>
+                      {errors.consent && (
+                        <p
+                          id="consent-error"
+                          className="mt-2 text-sm text-destructive"
+                          role="alert"
+                        >
+                          {errors.consent}
+                        </p>
+                      )}
+                    </div>
+                    <div className="sm:col-span-2">
+                      <RegistrationError message={submitError} />
+                    </div>
+                    <Button
+                      className="w-full rounded-xl font-sans text-base shadow-lg shadow-primary/20 transition-transform hover:-translate-y-0.5 sm:col-span-2"
+                      size="lg"
+                      disabled={busy}
+                    >
+                      {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                      {busy ? "Создаём аккаунт…" : "Открыть бесплатные уроки"}
+                    </Button>
+                  </form>
+                </>
+              )}
+            </section>
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
+
+function SectionHeading({
+  badge,
+  title,
+  subtitle,
+  align = "center",
+}: {
+  badge: string;
+  title: string;
+  subtitle?: string;
+  align?: "center" | "left";
+}) {
+  return (
+    <header className={align === "center" ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
+      <span className="inline-flex rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
+        {badge}
+      </span>
+      <h2 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-foreground md:text-5xl">
+        {title}
+      </h2>
+      {subtitle && <p className="mt-4 text-lg text-muted-foreground">{subtitle}</p>}
+    </header>
+  );
+}
