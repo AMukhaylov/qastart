@@ -243,7 +243,7 @@ function Register2Page() {
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
       <main className="flex-1">
-        <section className="bg-gradient-to-br from-[#f3f1ff] via-[#f7f6ff] to-white py-10 md:py-14">
+        <section className="py-10 md:py-14">
           <div className="container-page grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
             <div className="py-2">
               <p className="text-sm font-bold uppercase tracking-wide text-primary">
