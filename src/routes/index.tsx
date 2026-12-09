@@ -239,7 +239,7 @@ function LandingPage() {
           <div className="relative">
             <div className="absolute inset-0 -z-10 blur-3xl bg-primary/20 rounded-full" />
             <div className="relative aspect-square max-w-[520px] mx-auto">
-              <div className="absolute inset-0 rounded-[2.5rem] bg-gradient-to-br from-primary/5 to-primary/0 border border-border" />
+              <div className="absolute inset-0 rounded-[2.5rem] bg-gradient-to-br from-primary/5 to-primary/0" />
               <img
                 src={archieLaptop}
                 alt="Арчи за ноутбуком"
