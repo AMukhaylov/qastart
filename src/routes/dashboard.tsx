@@ -226,7 +226,7 @@ function Dashboard() {
   return (
     <div className="min-h-screen bg-[var(--gradient-soft)]">
       <CompletionConfetti enabled={isCourseCompleted} storageKey={user.id} />
-      <header className="border-b border-border bg-background">
+      <header className="border-b border-border bg-background/70 backdrop-blur-md">
         <div className="container-page h-16 flex items-center justify-between">
           <BrandLogo />
           <div className="flex items-center gap-3">

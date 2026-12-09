@@ -6,7 +6,7 @@ function DefaultErrorComponent({ error, reset }: { error: unknown; reset: () => 
   const router = useRouter();
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-transparent">
       <HolidayGarland />
       <div className="flex min-h-[calc(100vh-7rem)] items-center justify-center px-4">
         <div className="max-w-md text-center">

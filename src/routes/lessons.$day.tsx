@@ -1016,7 +1016,7 @@ function LessonPage() {
 
   return (
     <div className="min-h-screen bg-[var(--gradient-soft)]">
-      <header className="border-b border-border bg-background">
+      <header className="border-b border-border bg-background/70 backdrop-blur-md">
         <div className="container-page h-16 flex items-center justify-between">
           <BackToDashboardButton onClick={returnToDashboard} />
           <div className="flex items-center gap-4">

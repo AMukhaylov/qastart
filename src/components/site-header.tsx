@@ -54,7 +54,7 @@ export function SiteHeader({ showPublicNavigation = true }: { showPublicNavigati
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/65 backdrop-blur-xl">
         <div className="container-page flex h-16 items-center justify-between">
           <BrandLogo />
 

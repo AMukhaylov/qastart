@@ -7,7 +7,7 @@ import { HolidayGarland } from "@/components/holiday-garland";
 
 function NotFoundComponent() {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-transparent">
       <HolidayGarland />
       <div className="flex min-h-[calc(100vh-7rem)] items-center justify-center px-4">
         <div className="max-w-md text-center">
@@ -42,7 +42,7 @@ export const Route = createRootRoute({
           "Интерактивный курс по тестированию для начинающих: 14 уроков, практика, домашние задания, поддержка наставника и итоговый сертификат.",
       },
       { name: "author", content: "QA школа" },
-      { name: "app-version", content: "v0.5.93" },
+      { name: "app-version", content: "v0.5.101" },
       {
         property: "og:title",
         content: "QA Start — тест-драйв профессии за 14 дней вместо долгого и дорогого обучения.",

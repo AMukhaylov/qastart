@@ -43,7 +43,7 @@ function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background font-sans">
+    <div className="min-h-screen bg-transparent font-sans">
       <SiteHeader showPublicNavigation={false} />
       <main className="container-page max-w-xl py-10">
         <Link to="/auth" className="inline-flex items-center gap-2 text-sm text-muted-foreground">

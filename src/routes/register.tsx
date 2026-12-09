@@ -228,7 +228,7 @@ function RegisterPage() {
   }).format((offer?.priceKopecks ?? 500000) / 100);
 
   return (
-    <div className="min-h-screen bg-background font-sans flex flex-col">
+    <div className="min-h-screen bg-transparent font-sans flex flex-col">
       <SiteHeader />
       <main className="container-page flex-1 py-8 md:py-10">
         <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground">

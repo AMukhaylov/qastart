@@ -30,7 +30,7 @@ export function HolidayGarland() {
     <div className="holiday-garland" aria-hidden="true">
       <img
         className="holiday-garland-art"
-        src="/images/holiday-garland-reference.png"
+        src="/images/holiday-garland-transparent.png"
         alt=""
         draggable={false}
       />
