@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, Loader2, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BrandLogo } from "@/components/brand-logo";
@@ -20,6 +20,7 @@ function ProfilePage() {
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [avatarSaving, setAvatarSaving] = useState(false);
+  const [recoveryEmailBusy, setRecoveryEmailBusy] = useState(false);
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth" });
   }, [loading, navigate, user]);
@@ -40,6 +41,11 @@ function ProfilePage() {
     [profile?.full_name],
   );
   const initial = (profile?.full_name ?? profile?.login ?? "?")[0]?.toUpperCase();
+  const accountEmail = user?.email;
+  const recoveryEmail =
+    accountEmail && !accountEmail.toLowerCase().endsWith("@students.startqa.local")
+      ? accountEmail
+      : null;
   async function selectAvatar(preset: AvatarPreset) {
     if (!user || profile?.avatar_url === preset.dataUrl) return;
     setAvatarSaving(true);
@@ -57,6 +63,21 @@ function ProfilePage() {
       toast.error(error instanceof Error ? error.message : "Не удалось обновить аватар");
     } finally {
       setAvatarSaving(false);
+    }
+  }
+  async function sendPasswordRecovery() {
+    if (!recoveryEmail) return;
+    setRecoveryEmailBusy(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(recoveryEmail, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) throw error;
+      toast.success(`Ссылка для смены пароля отправлена на ${recoveryEmail}`);
+    } catch {
+      toast.error("Не получилось отправить ссылку. Попробуй позже или напиши нам в VK.");
+    } finally {
+      setRecoveryEmailBusy(false);
     }
   }
   if (loading || !user)
@@ -137,13 +158,33 @@ function ProfilePage() {
           <section className="h-fit rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]">
             <h2 className="font-display text-xl font-extrabold tracking-tight">Данные аккаунта</h2>
             <p className="mt-2 text-muted-foreground">
-              Данные для входа выдаёт администратор. Для смены пароля обратитесь к нему.
+              {recoveryEmail
+                ? "Для смены пароля отправим ссылку на почту, указанную при регистрации."
+                : "Для этого аккаунта восстановление по почте не настроено. Напиши нам в сообщество ВКонтакте — поможем восстановить доступ."}
             </p>
             <dl className="mt-5 grid gap-4 sm:grid-cols-2">
               <DataRow label="Имя" value={firstName || "Не указано"} />
               <DataRow label="Фамилия" value={lastName || "Не указано"} />
               <DataRow label="Логин" value={profile?.login ?? "Загрузка..."} mono />
+              <DataRow label="Email для восстановления" value={recoveryEmail ?? "Не указан"} />
             </dl>
+            <div className="mt-6 flex flex-wrap gap-3">
+              {recoveryEmail && (
+                <Button onClick={() => void sendPasswordRecovery()} disabled={recoveryEmailBusy}>
+                  {recoveryEmailBusy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Mail className="h-4 w-4" />
+                  )}
+                  {recoveryEmailBusy ? "Отправляем…" : "Отправить ссылку для смены пароля"}
+                </Button>
+              )}
+              <Button asChild variant="outline">
+                <a href="https://vk.ru/qa_school" target="_blank" rel="noopener noreferrer">
+                  Написать в сообщество VK <ExternalLink className="h-4 w-4" />
+                </a>
+              </Button>
+            </div>
           </section>
         </div>
       </main>
