@@ -17,6 +17,18 @@ import {
   TriangleAlert,
   Video,
   QrCode,
+  Users,
+  ClipboardCheck,
+  Bug,
+  Layers,
+  Sparkles,
+  Globe,
+  Search,
+  Code2,
+  Database,
+  Briefcase,
+  FileText,
+  Target,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -57,6 +69,23 @@ type Certificate = {
 };
 type Profile = { full_name: string | null; avatar_url: string | null };
 type Meeting = Awaited<ReturnType<typeof listPublishedMeetings>>[number];
+
+const lessonPresentation = [
+  { icon: BookOpen, desc: "Знакомство с профессией QA и базовыми понятиями" },
+  { icon: Users, desc: "Роли в команде, взаимодействие участников и место QA" },
+  { icon: ClipboardCheck, desc: "Учимся описывать проверки понятно" },
+  { icon: Bug, desc: "Дефекты, Severity, Priority и понятный баг-репорт" },
+  { icon: Layers, desc: "Functional, Smoke, Regression, Integration и UI" },
+  { icon: Sparkles, desc: "Классы эквивалентности, граничные значения" },
+  { icon: Globe, desc: "Как устроены приложения изнутри" },
+  { icon: Search, desc: "Elements, Console, Network и разбор запросов" },
+  { icon: Code2, desc: "REST, JSON, методы запросов и HTTP status codes" },
+  { icon: PlayCircle, desc: "Params, Headers, Body, переменные и практика API" },
+  { icon: Database, desc: "SELECT, WHERE, ORDER BY, JOIN и проверка данных" },
+  { icon: Briefcase, desc: "Waterfall, Agile, Scrum, Kanban: как устроены и чем отличаются" },
+  { icon: FileText, desc: "Получаем реальную QA-задачу и тестируем на учебном стенде" },
+  { icon: Target, desc: "Финальная проверка знаний по всему курсу" },
+];
 
 function formatMeetingDate(value: string | null) {
   return formatMoscowDateTime(value, "Дата скоро появится");
@@ -539,7 +568,7 @@ function Dashboard() {
         >
           <h3 className="text-xl font-extrabold mb-6">Все уроки курса</h3>
           <TooltipProvider delayDuration={150}>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4">
               {lessons.map((l) => {
                 const isDone = completedIds.has(l.id);
                 const homeworkStatus = homeworkStatusByLessonId[l.id];
@@ -547,6 +576,7 @@ function Dashboard() {
                 const homeworkSnapshot = homeworkSnapshots.find(
                   (snapshot) => snapshot.lessonId === l.id,
                 );
+                const presentation = lessonPresentation[l.day_number - 1] ?? lessonPresentation[0];
                 const statusIcon =
                   homeworkStatus === "approved" ? (
                     <Tooltip>
@@ -629,19 +659,30 @@ function Dashboard() {
                   );
                 const cardContent = (
                   <>
-                    <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                        <presentation.icon className="h-5 w-5" />
+                      </div>
                       <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
                         День {l.day_number}
                       </span>
+                    </div>
+                    <div className="mt-4 font-display font-bold text-sm leading-snug">
+                      {l.title}
+                    </div>
+                    <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
+                      {presentation.desc}
+                    </p>
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+                      {isLocked && courseStartAt ? (
+                        <p className="text-xs text-muted-foreground">
+                          Откроется {formatCourseDate(lessonOpensAt(courseStartAt, l.day_number))}
+                        </p>
+                      ) : (
+                        <span />
+                      )}
                       {statusIcon}
                     </div>
-                    <div className="font-display font-bold text-sm leading-snug">{l.title}</div>
-                    {isLocked && courseStartAt && (
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        Урок откроется{" "}
-                        {formatCourseDate(lessonOpensAt(courseStartAt, l.day_number))}
-                      </p>
-                    )}
                     {homeworkSnapshot?.assigned && (
                       <p className="mt-2 text-xs text-muted-foreground">
                         ДЗ:{" "}
@@ -661,9 +702,12 @@ function Dashboard() {
                 return isLocked ? (
                   <div
                     key={l.id}
-                    className="rounded-xl border border-border bg-muted/50 p-4"
+                    className="group relative flex min-h-[220px] flex-col rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
                     aria-disabled="true"
                   >
+                    <span className="absolute -top-2 -left-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground shadow-[var(--shadow-glow)]">
+                      {l.day_number}
+                    </span>
                     {cardContent}
                   </div>
                 ) : (
@@ -671,8 +715,11 @@ function Dashboard() {
                     key={l.id}
                     to="/lessons/$day"
                     params={{ day: String(l.day_number) }}
-                    className={`group rounded-xl border border-border p-4 transition-all hover:shadow-[var(--shadow-card)] hover:-translate-y-0.5 ${isDone ? "bg-primary-soft/50" : "bg-background"}`}
+                    className="group relative flex min-h-[220px] flex-col rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] transition-all hover:shadow-[var(--shadow-card)] hover:-translate-y-0.5"
                   >
+                    <span className="absolute -top-2 -left-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground shadow-[var(--shadow-glow)]">
+                      {l.day_number}
+                    </span>
                     {cardContent}
                   </Link>
                 );
