@@ -53,7 +53,7 @@ export const Route = createFileRoute("/register2")({ component: Register2Page })
 function RegistrationError({ message }: { message?: string }) {
   if (!message) return null;
   return (
-    <p className="text-sm text-destructive" role="alert">
+    <p className="text-sm text-rose-100" role="alert">
       {message}
     </p>
   );
@@ -534,7 +534,7 @@ function Register2Page() {
               </span>
               <h2 className="mt-5 text-3xl font-extrabold tracking-tight md:text-5xl">«Арчи»</h2>
               <p className="mt-4 text-lg text-muted-foreground">
-                Твой ИИ-помощник всегда рядом во время обучения
+                Твой ИИ-помощник всегда рядом во время обучения.
               </p>
             </header>
             <div className="mx-auto mt-7 grid max-w-5xl items-center gap-6 md:mt-8 md:grid-cols-[280px_minmax(0,1fr)] md:gap-8">
@@ -671,45 +671,37 @@ function Register2Page() {
             </div>
           </div>
         </section>
-        <section className="py-16 md:py-20">
-          <div className="container-page rounded-[2rem] bg-gradient-to-br from-primary/10 via-primary/5 to-white px-6 py-10 text-center sm:px-10">
-            <p className="text-sm font-semibold uppercase tracking-wide text-primary">
-              Попробовать бесплатно
-            </p>
-            <h2 className="mx-auto mt-3 max-w-3xl font-display text-3xl font-extrabold sm:text-4xl">
-              Большие перемены начинаются с маленького шага
-            </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-              Первые два урока доступны бесплатно. Познакомься с профессией и реши, подходит ли тебе
-              QA.
-            </p>
-            <Button asChild size="lg" variant="hero" className="mt-6">
-              <a href="#registration-form">Начать бесплатно</a>
-            </Button>
-          </div>
-        </section>
         <section id="registration-form" className="scroll-mt-24 py-12 md:py-16">
           <div className="container-page">
-            {" "}
-            <section className="mx-auto mt-6 max-w-4xl rounded-[2rem] border border-primary/10 bg-gradient-to-br from-card via-card to-primary/[0.05] p-5 shadow-xl shadow-primary/5 sm:p-8">
-              <h2 className="mb-2 text-center font-display text-2xl font-bold leading-tight tracking-tight text-foreground">
+            <div className="mx-auto max-w-4xl rounded-[2rem] bg-gradient-to-br from-primary via-primary to-[#3925dc] p-5 text-primary-foreground shadow-xl shadow-primary/20 sm:p-8">
+              <p className="text-center text-sm font-semibold uppercase tracking-wide text-white/85">
+                Попробовать бесплатно
+              </p>
+              <h2 className="mx-auto mt-3 max-w-3xl text-center font-display text-3xl font-extrabold sm:text-4xl">
+                Большие перемены начинаются с маленького шага
+              </h2>
+              <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-white/85">
+                Первые два урока доступны бесплатно. Познакомься с профессией и реши, подходит ли
+                тебе QA.
+              </p>
+              <h2 className="mb-2 mt-8 border-t border-white/25 pt-7 text-center font-display text-2xl font-bold leading-tight tracking-tight">
                 {credentials ? "Ты в QA Start!" : "Форма регистрации"}
               </h2>
-              <p className="mt-1 text-center font-sans text-sm leading-6 text-muted-foreground">
+              <p className="mt-1 text-center font-sans text-sm leading-6 text-white/85">
                 {credentials
                   ? "Аккаунт создан, ты уже вошёл. Сохрани логин и пароль — они понадобятся для следующих входов."
                   : "Создай аккаунт и получи доступ к первым урокам. Подтверждать email не нужно."}
               </p>
               {!credentials && (
-                <p className="mt-1 text-center text-base text-muted-foreground">
+                <p className="mt-1 text-center text-base text-white/90">
                   Первые два урока бесплатно.{" "}
-                  <strong className="font-bold text-foreground">
+                  <strong className="font-bold text-white">
                     Полный курс со всеми описанными преимуществами — {price}.
                   </strong>
                 </p>
               )}
               {credentials ? (
-                <div className="mt-6 space-y-4 rounded-2xl bg-primary/5 p-5">
+                <div className="mt-6 space-y-4 rounded-2xl bg-white p-5 text-foreground">
                   <p className="text-sm leading-6 text-muted-foreground">
                     Письмо для подтверждения регистрации не отправляется. Email привязан для
                     восстановления пароля.
@@ -756,7 +748,7 @@ function Register2Page() {
                   <form
                     onSubmit={submit}
                     noValidate
-                    className="mt-6 grid gap-x-5 gap-y-4 sm:grid-cols-2"
+                    className="mt-6 grid gap-x-5 gap-y-4 text-white sm:grid-cols-2"
                   >
                     <div className="space-y-2">
                       <Label htmlFor="first">Имя</Label>
@@ -765,7 +757,7 @@ function Register2Page() {
                         autoComplete="given-name"
                         maxLength={60}
                         required
-                        className="h-11 rounded-xl bg-background/80 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
+                        className="h-11 rounded-xl border-slate-200 bg-white text-slate-950 placeholder:text-slate-400 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
                         aria-invalid={Boolean(errors.firstName)}
                         aria-describedby={errors.firstName ? "first-error" : undefined}
                         value={firstName}
@@ -787,7 +779,7 @@ function Register2Page() {
                         autoComplete="family-name"
                         maxLength={60}
                         required
-                        className="h-11 rounded-xl bg-background/80 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
+                        className="h-11 rounded-xl border-slate-200 bg-white text-slate-950 placeholder:text-slate-400 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
                         aria-invalid={Boolean(errors.lastName)}
                         aria-describedby={errors.lastName ? "last-error" : undefined}
                         value={lastName}
@@ -812,7 +804,7 @@ function Register2Page() {
                         autoCapitalize="none"
                         maxLength={254}
                         required
-                        className="h-11 rounded-xl bg-background/80 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
+                        className="h-11 rounded-xl border-slate-200 bg-white text-slate-950 placeholder:text-slate-400 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
                         aria-invalid={Boolean(errors.email)}
                         aria-describedby={errors.email ? "email-error" : undefined}
                         title="Email нужен только для восстановления пароля. Подтверждать его не нужно."
@@ -837,7 +829,7 @@ function Register2Page() {
                           autoComplete="new-password"
                           maxLength={72}
                           required
-                          className="h-11 rounded-xl bg-background/80 pr-12 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
+                          className="h-11 rounded-xl border-slate-200 bg-white pr-12 text-slate-950 placeholder:text-slate-400 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
                           aria-invalid={Boolean(errors.password)}
                           aria-describedby={errors.password ? "password-error" : undefined}
                           value={password}
@@ -849,7 +841,7 @@ function Register2Page() {
                         />
                         <button
                           type="button"
-                          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-500 hover:text-slate-900"
                           aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
                           onClick={() => setShowPassword((visible) => !visible)}
                         >
@@ -875,7 +867,7 @@ function Register2Page() {
                           autoComplete="new-password"
                           maxLength={72}
                           required
-                          className="h-11 rounded-xl bg-background/80 pr-12 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
+                          className="h-11 rounded-xl border-slate-200 bg-white pr-12 text-slate-950 placeholder:text-slate-400 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
                           aria-invalid={Boolean(errors.passwordConfirmation)}
                           aria-describedby={
                             errors.passwordConfirmation ? "password-confirmation-error" : undefined
@@ -888,7 +880,7 @@ function Register2Page() {
                         />
                         <button
                           type="button"
-                          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-500 hover:text-slate-900"
                           aria-label={
                             showPasswordConfirmation ? "Скрыть пароль" : "Показать пароль"
                           }
@@ -912,7 +904,7 @@ function Register2Page() {
                       )}
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="flex items-start gap-3 rounded-2xl border border-border/70 bg-background/70 p-4 font-sans text-sm leading-6 sm:text-base">
+                      <label className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 font-sans text-sm leading-6 text-slate-900 sm:text-base">
                         <input
                           className="mt-1"
                           type="checkbox"
@@ -956,7 +948,7 @@ function Register2Page() {
                   </form>
                 </>
               )}
-            </section>
+            </div>
           </div>
         </section>
       </main>
