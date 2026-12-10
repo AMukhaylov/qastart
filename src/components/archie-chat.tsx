@@ -621,22 +621,18 @@ export function ArchieChat({
         aria-hidden={!embedded && (!panelOpen || mode !== "chat")}
         className={
           embedded
-            ? "relative flex h-[min(320px,48vh)] min-h-[260px] w-full max-w-[700px] flex-col overflow-hidden rounded-2xl border border-white/20 bg-indigo-950/10 text-white backdrop-blur-sm sm:h-[min(330px,48vh)]"
+            ? "relative flex h-[min(440px,70vh)] min-h-[410px] w-full flex-col overflow-hidden rounded-3xl border border-primary/15 bg-card text-foreground shadow-[var(--shadow-soft)]"
             : `fixed bottom-[5.25rem] right-3 z-40 flex w-[calc(100vw-1.5rem)] max-w-[380px] flex-col overflow-hidden rounded-2xl border border-primary/15 bg-card shadow-[0_24px_70px_-22px_hsl(var(--foreground)/0.32)] transition-[opacity,transform,height] duration-300 ease-out sm:bottom-24 sm:right-6 ${messages.length || loading ? "h-[min(500px,calc(100dvh-7rem))]" : "h-[min(350px,calc(100dvh-7rem))]"} ${panelOpen && mode === "chat" ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none invisible translate-y-3 scale-[0.98] opacity-0"}`
         }
       >
-        <div
-          className={`flex shrink-0 items-center gap-3 border-b px-3.5 py-3 sm:px-4 ${embedded ? "border-white/15 bg-white/5" : "border-border bg-primary-soft/35"}`}
-        >
+        <div className="flex shrink-0 items-center gap-3 border-b border-border bg-primary-soft/35 px-3.5 py-3 sm:px-4">
           <ArchieFace
             src={ARCHIE_FACE_ASSETS[faceState]}
             className="relative h-10 w-10 shrink-0 rounded-full shadow-sm ring-2 ring-background"
           />
           <div className="min-w-0 flex-1">
             <h2 className="font-semibold leading-tight">{name}</h2>
-            <p className={`mt-0.5 text-xs ${embedded ? "text-white/70" : "text-muted-foreground"}`}>
-              {subtitle}
-            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
           </div>
           {!embedded && (
             <Button
@@ -659,21 +655,17 @@ export function ArchieChat({
         >
           <div
             data-testid="archie-chat-greeting"
-            className={`max-w-[92%] rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-sm leading-relaxed ${embedded ? "bg-white/15 text-white" : "bg-primary-soft/70"}`}
+            className="max-w-[92%] rounded-2xl rounded-tl-sm bg-primary-soft/70 px-3.5 py-2.5 text-sm leading-relaxed"
           >
             {greetingText}
           </div>
           {configLoading && !initialized && (
-            <div
-              className={`flex items-center gap-2 text-sm ${embedded ? "text-white/70" : "text-muted-foreground"}`}
-            >
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> Подключаю Арчи…
             </div>
           )}
           {initialized && mode !== "chat" && (
-            <div
-              className={`max-w-[92%] rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-sm leading-relaxed ${embedded ? "bg-white/15 text-white/85" : "bg-muted text-muted-foreground"}`}
-            >
+            <div className="max-w-[92%] rounded-2xl rounded-tl-sm bg-muted px-3.5 py-2.5 text-sm leading-relaxed text-muted-foreground">
               {mode === "course-complete"
                 ? "Курс уже завершён. Спасибо, что учился вместе со мной!"
                 : mode === "lesson-complete"
@@ -689,20 +681,14 @@ export function ArchieChat({
               <div
                 className={`max-w-[92%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                   message.role === "user"
-                    ? embedded
-                      ? "rounded-br-sm bg-white/90 text-primary"
-                      : "rounded-br-sm bg-primary text-primary-foreground"
+                    ? "rounded-br-sm bg-primary text-primary-foreground"
                     : message.error
                       ? "rounded-tl-sm border border-destructive/30 bg-destructive/5"
-                      : embedded
-                        ? "rounded-tl-sm bg-white/15 text-white"
-                        : "rounded-tl-sm bg-muted"
+                      : "rounded-tl-sm bg-muted"
                 }`}
               >
                 {message.role === "assistant" && message.type && (
-                  <p
-                    className={`mb-1 text-xs font-semibold ${embedded ? "text-white/70" : "text-primary"}`}
-                  >
+                  <p className="mb-1 text-xs font-semibold text-primary">
                     {SOURCE_LABELS[message.type]}
                   </p>
                 )}
@@ -711,27 +697,29 @@ export function ArchieChat({
             </div>
           ))}
           {loading && (
-            <div
-              className={`flex items-center gap-2 text-sm ${embedded ? "text-white/70" : "text-muted-foreground"}`}
-            >
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> Арчи думает…
             </div>
           )}
           <div ref={endRef} />
         </div>
 
-        <div
-          className={`shrink-0 border-t p-3 ${embedded ? "border-white/15 bg-white/5" : "border-border bg-background"}`}
-        >
+        <div className="shrink-0 border-t border-border bg-background p-3">
           {quickActionsEnabled && (
-            <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+            <div
+              className={`mb-3 gap-2 pb-1 ${embedded ? "grid grid-cols-2" : "flex overflow-x-auto"}`}
+            >
               {QUICK_ACTIONS.map((action) => (
                 <Button
                   key={action.label}
                   type="button"
                   variant="soft"
                   size="sm"
-                  className="shrink-0 text-xs"
+                  className={
+                    embedded
+                      ? "h-auto min-h-9 whitespace-normal px-2 py-2 text-center text-xs leading-tight"
+                      : "shrink-0 text-xs"
+                  }
                   disabled={loading || !enabled || mode !== "chat"}
                   onClick={() => void send(action.prompt)}
                 >

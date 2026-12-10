@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate, Link, useLocation } from "@tanstack/react
 import { useEffect, useRef, useState } from "react";
 import {
   PlayCircle,
-  Trophy,
   Flame,
   ArrowRight,
   RotateCcw,
@@ -29,6 +28,11 @@ import {
   Briefcase,
   FileText,
   Target,
+  ChevronDown,
+  Home,
+  ClipboardList,
+  Hourglass,
+  MessageCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -36,7 +40,24 @@ import { BrandLogo } from "@/components/brand-logo";
 import { CompletionConfetti } from "@/components/completion-confetti";
 import { NotificationBell } from "@/components/notification-bell";
 import { HolidayGarland } from "@/components/holiday-garland";
+import archieWelcome from "@/assets/archie-welcome-laptop.png";
 import { ArchieChat } from "@/components/archie-chat";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/use-auth";
 import { ensureCurrentUserCertificate } from "@/server/certificates.functions";
 import { getStudentDashboardData } from "@/server/dashboard.functions";
@@ -105,18 +126,6 @@ function Dashboard() {
   const [courseStartAt, setCourseStartAt] = useState<string | null>(null);
   const [availableDay, setAvailableDay] = useState(0);
   const [homeworkSnapshots, setHomeworkSnapshots] = useState<HomeworkSnapshot[]>([]);
-  const [homeworkCounts, setHomeworkCounts] = useState({
-    assigned: 0,
-    submitted: 0,
-    notSubmitted: 0,
-    sameCalendarDay: 0,
-    under24Hours: 0,
-    hours24To48: 0,
-    hours48To72: 0,
-    over72Hours: 0,
-    averageDelayHours: null as number | null,
-    medianDelayHours: null as number | null,
-  });
   const [certificate, setCertificate] = useState<Certificate | null>(null);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -182,7 +191,6 @@ function Dashboard() {
         setCourseStartAt(dashboardData.courseStartAt);
         setAvailableDay(isAdmin ? 14 : (dashboardData.availableDay ?? dashboardData.currentDay));
         setHomeworkSnapshots(dashboardData.homeworkSnapshots);
-        setHomeworkCounts(dashboardData.homeworkCounts);
         setCompletedIds(loadedCompleted);
         const latestHomeworkStatus: Record<string, HomeworkStatus> = {};
         for (const submission of dashboardData.homework ?? []) {
@@ -262,122 +270,280 @@ function Dashboard() {
     lessons.find((l) => l.day_number <= availableDay && !completedIds.has(l.id)) ??
     (isCourseCompleted ? lessons[0] : null);
   const archieLesson = nextLesson ?? lessons[0] ?? null;
+  const pendingHomeworkCount = Object.values(homeworkStatusByLessonId).filter(
+    (status) => status === "pending",
+  ).length;
+  const homeworkNavLesson =
+    lessons.find(
+      (lesson) =>
+        lesson.day_number <= availableDay &&
+        (homeworkStatusByLessonId[lesson.id] === "pending" ||
+          homeworkStatusByLessonId[lesson.id] === "rejected"),
+    ) ??
+    lessons.find(
+      (lesson) =>
+        lesson.day_number <= availableDay &&
+        homeworkSnapshots.some((snapshot) => snapshot.lessonId === lesson.id && snapshot.assigned),
+    ) ??
+    nextLesson ??
+    lessons[0] ??
+    null;
   const nextOpeningDay = availableDay < totalDays ? availableDay + 1 : null;
   const nextOpeningAt =
     courseStartAt && nextOpeningDay ? lessonOpensAt(courseStartAt, nextOpeningDay) : null;
 
   return (
-    <div className="min-h-screen bg-[var(--gradient-soft)]">
+    <div className="min-h-screen bg-[var(--gradient-soft)] text-foreground">
       <CompletionConfetti enabled={isCourseCompleted} storageKey={user.id} />
-      <header className="border-b border-border bg-background/70 backdrop-blur-md">
-        <div className="container-page h-16 flex items-center justify-between">
-          <BrandLogo />
-          <div className="flex items-center gap-3">
-            <NotificationBell />
+      <header className="sticky top-0 z-40 border-b border-primary/10 bg-background/85 shadow-[0_4px_18px_-14px_rgba(29,35,90,0.28)] backdrop-blur-xl">
+        <div className="container-page flex min-h-[68px] items-center justify-between gap-4 py-2">
+          <BrandLogo className="shrink-0" />
+          <nav aria-label="Навигация по кабинету" className="hidden items-center gap-1 xl:flex">
+            <a
+              href="#top"
+              aria-current="page"
+              className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2.5 text-sm font-semibold text-primary"
+            >
+              <Home className="h-4 w-4" /> Главная
+            </a>
+            <a
+              href="#all-lessons"
+              className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-muted-foreground transition hover:bg-primary/5 hover:text-primary"
+            >
+              <BookOpen className="h-4 w-4" /> Мои уроки
+            </a>
+            {homeworkNavLesson ? (
+              <Link
+                to="/lessons/$day"
+                params={{ day: String(homeworkNavLesson.day_number) }}
+                search={{ focus: "homework" }}
+                className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-muted-foreground transition hover:bg-primary/5 hover:text-primary"
+              >
+                <ClipboardList className="h-4 w-4" /> Домашние задания
+              </Link>
+            ) : (
+              <a
+                href="#homework-summary"
+                className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-muted-foreground transition hover:bg-primary/5 hover:text-primary"
+              >
+                <ClipboardList className="h-4 w-4" /> Домашние задания
+              </a>
+            )}
+            <a
+              href="#mentor-card"
+              className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-muted-foreground transition hover:bg-primary/5 hover:text-primary"
+            >
+              <Users className="h-4 w-4" /> Наставник
+            </a>
+          </nav>
+          <div className="flex shrink-0 items-center gap-2">
             {isAdmin && (
-              <Button asChild variant="soft" size="sm">
+              <Button asChild variant="soft" size="sm" className="hidden sm:inline-flex">
                 <Link to="/admin">
                   <ShieldCheck className="h-4 w-4" /> Админка
                 </Link>
               </Button>
             )}
-            <Link
-              to="/profile"
-              aria-label="Открыть личный профиль"
-              title="Открыть личный профиль"
-              className="inline-flex rounded-full transition hover:ring-4 hover:ring-primary/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20"
-            >
-              <Avatar className="h-9 w-9 cursor-pointer border border-primary/10 bg-primary-soft">
-                {profile?.avatar_url && (
-                  <AvatarImage src={profile.avatar_url} alt={name} className="object-cover" />
+            <NotificationBell />
+            <div className="mx-1 hidden h-8 w-px bg-border sm:block" />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-11 gap-2 rounded-full px-2.5 hover:bg-primary/5"
+                  aria-label="Открыть меню профиля"
+                >
+                  <Avatar className="h-9 w-9 border border-primary/10 bg-primary-soft">
+                    {profile?.avatar_url && (
+                      <AvatarImage src={profile.avatar_url} alt={name} className="object-cover" />
+                    )}
+                    <AvatarFallback className="bg-primary-soft text-sm font-semibold text-primary">
+                      {name[0]?.toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel className="truncate">{name}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => void navigate({ to: "/profile" })}>
+                  Профиль
+                </DropdownMenuItem>
+                {isAdmin && (
+                  <DropdownMenuItem onSelect={() => void navigate({ to: "/admin" })}>
+                    Админка
+                  </DropdownMenuItem>
                 )}
-                <AvatarFallback className="bg-primary-soft text-sm font-semibold text-primary">
-                  {name[0]?.toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-            </Link>
-            <Button variant="ghost" size="sm" onClick={signOut}>
-              Выйти
-            </Button>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => void signOut()}>Выйти</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
+        <nav
+          aria-label="Навигация по кабинету"
+          className="container-page flex gap-1 overflow-x-auto pb-2 xl:hidden"
+        >
+          <a
+            href="#top"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-primary/10 px-3 py-2 text-xs font-semibold text-primary"
+          >
+            <Home className="h-4 w-4" /> Главная
+          </a>
+          <a
+            href="#all-lessons"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-primary/5 hover:text-primary"
+          >
+            <BookOpen className="h-4 w-4" /> Мои уроки
+          </a>
+          {homeworkNavLesson ? (
+            <Link
+              to="/lessons/$day"
+              params={{ day: String(homeworkNavLesson.day_number) }}
+              search={{ focus: "homework" }}
+              className="inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-primary/5 hover:text-primary"
+            >
+              <ClipboardList className="h-4 w-4" /> Домашние задания
+            </Link>
+          ) : (
+            <a
+              href="#homework-summary"
+              className="inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-primary/5 hover:text-primary"
+            >
+              <ClipboardList className="h-4 w-4" /> Домашние задания
+            </a>
+          )}
+          <a
+            href="#mentor-card"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-primary/5 hover:text-primary"
+          >
+            <Users className="h-4 w-4" /> Наставник
+          </a>
+        </nav>
       </header>
       <HolidayGarland />
 
-      <main className="container-page py-10 space-y-8">
-        {/* Greeting */}
+      <main className="container-page space-y-6 py-6 md:py-8">
         <section
-          className="rounded-3xl p-8 md:p-10 text-primary-foreground shadow-[var(--shadow-glow)] relative overflow-hidden"
+          id="top"
+          className="relative isolate min-h-[260px] overflow-hidden rounded-3xl px-6 py-6 text-primary-foreground shadow-[var(--shadow-glow)] md:min-h-[235px] md:px-10 md:py-7"
           style={{ background: "var(--gradient-hero)" }}
         >
-          <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-white/10 blur-3xl" />
-          <div className="relative z-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-stretch">
-            <div className="flex min-h-[440px] flex-col justify-between">
-              <div className="inline-flex items-center gap-2 self-start rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider">
-                <Flame className="h-3.5 w-3.5" />{" "}
-                {isCourseCompleted
-                  ? "Курс завершён"
-                  : currentDay
-                    ? `День ${currentDay} из ${totalDays}`
-                    : "Ожидание начала"}
+          <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
+          <div className="relative z-10 max-w-3xl pb-24 md:w-[68%] md:pb-0">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider">
+              <Flame className="h-3.5 w-3.5" />
+              {isCourseCompleted
+                ? "Курс завершён"
+                : currentDay
+                  ? `День ${currentDay} из ${totalDays}`
+                  : "Ожидание начала"}
+            </div>
+            <h1 className="mt-3 text-3xl font-extrabold tracking-tight md:text-4xl">
+              {isCourseCompleted ? `Поздравляем, ${name}` : `Привет, ${name} 👋`}
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/90 md:text-base">
+              {isCourseCompleted
+                ? "Ты успешно завершил(а) курс. Материалы останутся в кабинете навсегда: возвращайся к урокам и повторяй темы в своём темпе."
+                : currentDay === 0
+                  ? courseStartAt
+                    ? `Первый урок откроется ${formatCourseDate(courseStartAt)}.`
+                    : "Дату начала обучения назначит администратор."
+                  : "Каждый день помогает лучше понимать QA и увереннее разбираться в материалах курса."}
+            </p>
+            <div className="mt-4 max-w-xl">
+              <div className="mb-2 flex justify-between text-sm text-white/90">
+                <span>Прогресс курса</span>
+                <span className="font-bold">{progressPct}%</span>
               </div>
-              <div className="flex min-h-[280px] flex-1 items-center justify-center py-3 lg:min-h-0">
-                {session?.access_token && archieLesson ? (
-                  <ArchieChat
-                    key={`dashboard:${user.id}:${archieLesson.id}`}
-                    accessToken={session.access_token}
-                    lessonId={archieLesson.id}
-                    studentId={user.id}
-                    lessonCompleted={completedIds.has(archieLesson.id)}
-                    progressSignature={`${completedCount}:${currentDay}:${hwApproved}`}
-                    embedded
-                  />
-                ) : (
-                  <div className="flex h-[min(330px,52vh)] min-h-[260px] w-full items-center justify-center rounded-2xl border border-white/35 bg-white/10 px-6 text-center text-sm text-white/85">
-                    Арчи появится здесь, когда откроется первый урок.
-                  </div>
-                )}
-              </div>
-              <div className="max-w-2xl">
-                <h1 className="mt-4 text-3xl md:text-4xl font-extrabold tracking-tight">
-                  {isCourseCompleted ? `Поздравляем, ${name}` : `Привет, ${name} 👋`}
-                </h1>
-                <p className="mt-2 opacity-90">
-                  {isCourseCompleted
-                    ? "Ты успешно завершил(а) курс. Материалы останутся в кабинете навсегда: можно возвращаться к урокам и повторять темы в своём темпе."
-                    : currentDay === 0
-                      ? courseStartAt
-                        ? `Ваше обучение ещё не началось. Первый урок откроется ${formatCourseDate(courseStartAt)}.`
-                        : "Ваше обучение ещё не началось. Дату начала назначит администратор."
-                      : "Каждый день помогает лучше понимать QA и увереннее разбираться в материалах курса."}
-                </p>
-
-                <div className="mt-6">
-                  <div className="flex justify-between text-sm mb-2 opacity-90">
-                    <span>Прогресс курса</span>
-                    <span>{progressPct}%</span>
-                  </div>
-                  <div className="h-2.5 rounded-full bg-white/20 overflow-hidden">
-                    <div
-                      className="h-full bg-white rounded-full transition-all"
-                      style={{ width: `${progressPct}%` }}
-                    />
-                  </div>
-                </div>
+              <div
+                className="h-2.5 overflow-hidden rounded-full bg-white/25"
+                role="progressbar"
+                aria-label="Прогресс курса"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progressPct}
+              >
+                <div
+                  className="h-full rounded-full bg-white transition-all"
+                  style={{ width: `${progressPct}%` }}
+                />
               </div>
             </div>
+          </div>
+          <img
+            src={archieWelcome}
+            alt="Арчи приветствует ученика за ноутбуком"
+            width={520}
+            height={520}
+            fetchPriority="high"
+            className="pointer-events-none absolute -bottom-2 right-0 z-0 h-40 w-40 object-contain sm:h-48 sm:w-48 md:right-5 md:h-[270px] md:w-[300px]"
+          />
+        </section>
 
-            {isTrialEnrollment && !isAdmin ? (
-              <aside className="rounded-2xl border border-white/25 bg-white/12 p-5 text-white shadow-sm backdrop-blur">
-                <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-white/85">
-                  <QrCode className="h-4 w-4" /> Полный курс
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.8fr)_minmax(300px,1fr)]">
+          <section className="flex min-h-[188px] flex-col justify-between rounded-3xl border border-primary/15 bg-card p-5 shadow-[var(--shadow-soft)] sm:p-7">
+            <div className="flex items-center justify-between gap-3">
+              <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {isCourseCompleted
+                  ? "Материалы курса"
+                  : completedCount === 0
+                    ? "Первый урок"
+                    : "Следующий урок"}
+              </div>
+              {!isCourseCompleted && nextLesson && (
+                <span className="text-sm font-bold text-primary">День {nextLesson.day_number}</span>
+              )}
+            </div>
+            <div className="mt-3">
+              <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">
+                {isCourseCompleted
+                  ? "Выбери урок для повторения"
+                  : (nextLesson?.title ?? "Новый урок скоро откроется")}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                {isCourseCompleted
+                  ? "Все темы курса доступны для повторения в своём темпе."
+                  : (nextLesson?.description ??
+                    (nextOpeningAt ? `Урок откроется ${formatCourseDate(nextOpeningAt)}.` : ""))}
+              </p>
+            </div>
+            {(isCourseCompleted || nextLesson) && (
+              <div className="mt-5">
+                {isCourseCompleted ? (
+                  <Button asChild variant="hero">
+                    <a href="#all-lessons">
+                      <BookOpen className="h-4 w-4" /> Перейти к урокам
+                    </a>
+                  </Button>
+                ) : (
+                  <Button asChild variant="hero">
+                    <Link to="/lessons/$day" params={{ day: String(nextLesson!.day_number) }}>
+                      <PlayCircle className="h-4 w-4" />{" "}
+                      {completedCount === 0 ? "Начать урок" : "Продолжить"}
+                    </Link>
+                  </Button>
+                )}
+              </div>
+            )}
+          </section>
+
+          {isTrialEnrollment && !isAdmin ? (
+            <aside className="flex min-h-[188px] flex-col justify-between rounded-3xl bg-gradient-to-br from-primary to-primary-glow p-5 text-white shadow-[var(--shadow-glow)] sm:p-6">
+              <div>
+                <div className="flex items-center gap-2 text-lg font-extrabold">
+                  <QrCode className="h-5 w-5" /> Полный курс
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-white/90">
                   Хочешь пройти весь курс? Оплати его по QR-коду.
                 </p>
-                <div className="mt-3 flex items-center justify-between gap-3">
-                  <span className="text-sm text-white/85">Стоимость курса</span>
-                  <strong className="text-xl font-extrabold">
+              </div>
+              <div>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <span className="text-sm text-white/90">Стоимость курса</span>
+                  <strong className="text-2xl font-extrabold">
                     {new Intl.NumberFormat("ru-RU", {
                       style: "currency",
                       currency: "RUB",
@@ -385,127 +551,359 @@ function Dashboard() {
                     }).format(coursePriceKopecks / 100)}
                   </strong>
                 </div>
-                <div className="mx-auto mt-4 w-fit rounded-xl bg-white p-2">
-                  <img
-                    src="/images/payment-sbp-qr.png"
-                    alt="QR-код для оплаты полного курса QA Start"
-                    className="h-40 w-40 object-contain"
-                    loading="lazy"
-                  />
-                </div>
-                <p className="mt-3 text-xs leading-relaxed text-white/90">
-                  В приложении банка введи сумму и комментарий:{" "}
-                  <span className="font-bold">Оплата за курс QA Start, {name}</span>.
-                </p>
-                <p className="mt-2 text-xs leading-relaxed text-white/90">
-                  После подтверждения оплаты чек отправим на эл. почту, указанную при регистрации, и
-                  откроем полный доступ к курсу.
-                </p>
-              </aside>
-            ) : (
-              isCourseCompleted && (
-                <div
-                  className={`rounded-2xl border p-5 backdrop-blur lg:w-[330px] ${
-                    certificateRevoked
-                      ? "border-red-200 bg-red-500/95 text-white shadow-[0_20px_45px_rgba(220,38,38,0.28)]"
-                      : "border-white/25 bg-white/12"
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <div
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
-                        certificateRevoked ? "bg-white/20 text-white" : "bg-white/20 text-white"
-                      }`}
-                    >
-                      {certificateRevoked ? (
-                        <TriangleAlert className="h-5 w-5" />
-                      ) : (
-                        <Award className="h-5 w-5" />
-                      )}
-                    </div>
-                    <div>
-                      <div className="text-sm font-semibold uppercase tracking-wide opacity-80">
-                        {certificateRevoked ? "Сертификат аннулирован" : "Цифровой сертификат"}
-                      </div>
-                      {certificate ? (
-                        <p className="mt-1 text-sm leading-relaxed opacity-90">
-                          {certificateRevoked
-                            ? `Сертификат ${certificate.certificate_number} аннулирован. Он больше не подтверждает прохождение курса.`
-                            : `Сертификат ${certificate.certificate_number} уже доступен для просмотра, скачивания и проверки подлинности.`}
-                        </p>
-                      ) : (
-                        <p className="mt-1 text-sm leading-relaxed opacity-90">
-                          Сертификат появится здесь после принятия последнего домашнего задания.
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  {certificate && (
-                    <Button
-                      asChild
-                      className={`mt-5 w-full bg-white hover:bg-white/90 ${
-                        certificateRevoked ? "text-red-600" : "text-primary"
-                      }`}
-                    >
-                      <Link
-                        to="/certificates/$code"
-                        params={{ code: certificate.verification_code }}
-                      >
-                        {certificateRevoked ? "Посмотреть статус" : "Открыть сертификат"}{" "}
-                        <ExternalLink className="h-4 w-4" />
-                      </Link>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button className="w-full bg-white text-primary hover:bg-white/90">
+                      Получить полный доступ
                     </Button>
-                  )}
-                </div>
-              )
-            )}
-          </div>
-        </section>
-
-        {meetings.length > 0 && (
-          <section className="rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-soft)]">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Онлайн-встречи
-                </div>
-                <h2 className="mt-2 text-2xl font-extrabold tracking-tight">
-                  Ссылки на встречи курса
-                </h2>
-              </div>
-            </div>
-            <div className="mt-5 grid gap-4 lg:grid-cols-2">
-              {meetings.map((meeting) => (
-                <div key={meeting.id} className="rounded-xl border border-border bg-background p-5">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-                      <CalendarDays className="h-5 w-5" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        Встреча {meeting.position}
+                  </DialogTrigger>
+                  <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+                    <DialogHeader>
+                      <DialogTitle>Оплата полного курса</DialogTitle>
+                      <DialogDescription>
+                        После подтверждения оплаты чек придёт на эл. почту, указанную при
+                        регистрации, и курс будет полностью открыт.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex flex-col items-center rounded-2xl bg-primary/5 p-4">
+                      <strong className="text-xl">
+                        {new Intl.NumberFormat("ru-RU", {
+                          style: "currency",
+                          currency: "RUB",
+                          maximumFractionDigits: 0,
+                        }).format(coursePriceKopecks / 100)}
+                      </strong>
+                      <div className="mt-3 rounded-2xl bg-white p-3 shadow-sm">
+                        <img
+                          src="/images/payment-sbp-qr.png"
+                          alt="QR-код для оплаты полного курса QA Start"
+                          className="h-56 w-56 object-contain"
+                        />
                       </div>
-                      <h3 className="mt-1 font-display text-lg font-bold leading-tight">
-                        {meeting.title}
-                      </h3>
-                      <p className="mt-1 text-sm font-medium text-primary">
-                        {formatMeetingDate(meeting.starts_at)}
+                      <p className="mt-3 text-center text-sm leading-relaxed text-muted-foreground">
+                        В приложении банка укажи комментарий:{" "}
+                        <strong className="text-foreground">Оплата за курс QA Start, {name}</strong>
+                        .
                       </p>
                     </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
+            </aside>
+          ) : isCourseCompleted ? (
+            <aside
+              className={`flex min-h-[188px] flex-col justify-between rounded-3xl border p-5 shadow-[var(--shadow-soft)] sm:p-6 ${certificateRevoked ? "border-red-200 bg-red-50" : "border-primary/15 bg-card"}`}
+            >
+              <div className="flex items-center gap-3">
+                <div
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${certificateRevoked ? "bg-red-100 text-red-600" : "bg-primary-soft text-primary"}`}
+                >
+                  {certificateRevoked ? (
+                    <TriangleAlert className="h-5 w-5" />
+                  ) : (
+                    <Award className="h-5 w-5" />
+                  )}
+                </div>
+                <div>
+                  <div className="font-extrabold">
+                    {certificateRevoked ? "Сертификат аннулирован" : "Цифровой сертификат"}
                   </div>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {certificate?.certificate_number ??
+                      "Сертификат появится после принятия последнего задания."}
+                  </p>
+                </div>
+              </div>
+              {certificate && (
+                <Button
+                  asChild
+                  variant={certificateRevoked ? "outline" : "hero"}
+                  className="mt-4 w-full"
+                >
+                  <Link to="/certificates/$code" params={{ code: certificate.verification_code }}>
+                    {certificateRevoked ? "Посмотреть статус" : "Открыть сертификат"}{" "}
+                    <ExternalLink className="h-4 w-4" />
+                  </Link>
+                </Button>
+              )}
+            </aside>
+          ) : (
+            <aside className="flex min-h-[188px] items-center gap-4 rounded-3xl border border-primary/15 bg-card p-5 shadow-[var(--shadow-soft)] sm:p-6">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+                <CheckCircle2 className="h-6 w-6" />
+              </div>
+              <div>
+                <div className="font-extrabold">Курс открыт полностью</div>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  Продолжай идти по маршруту обучения — все уроки откроются по расписанию.
+                </p>
+              </div>
+            </aside>
+          )}
+        </div>
+
+        <section
+          id="homework-summary"
+          aria-label="Сводка обучения"
+          className="grid gap-3 sm:grid-cols-3"
+        >
+          <StatCard
+            icon={BookOpen}
+            label="Уроков пройдено"
+            value={`${completedCount} / ${totalDays}`}
+          />
+          <StatCard
+            icon={CheckCircle2}
+            iconClassName="text-emerald-600"
+            label="ДЗ принято"
+            value={`${hwApproved} / ${homeworkSnapshots.length}`}
+          />
+          <StatCard icon={Hourglass} label="ДЗ на проверке" value={String(pendingHomeworkCount)} />
+        </section>
+
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.85fr)_minmax(320px,1fr)]">
+          <section
+            id="all-lessons"
+            className="rounded-3xl border border-primary/15 bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6"
+          >
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Все уроки курса</h2>
+              <span className="text-sm font-medium text-muted-foreground">{totalDays} дней</span>
+            </div>
+            <TooltipProvider delayDuration={150}>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {lessons.map((l) => {
+                  const isDone = completedIds.has(l.id);
+                  const homeworkStatus = homeworkStatusByLessonId[l.id];
+                  const isLocked = l.day_number > availableDay;
+                  const homeworkSnapshot = homeworkSnapshots.find(
+                    (snapshot) => snapshot.lessonId === l.id,
+                  );
+                  const presentation =
+                    lessonPresentation[l.day_number - 1] ?? lessonPresentation[0];
+                  const statusIcon =
+                    homeworkStatus === "approved" ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span
+                            aria-label="ДЗ принято"
+                            tabIndex={0}
+                            className="inline-flex text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                          >
+                            <CheckCircle2 className="h-4 w-4" />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent>ДЗ принято</TooltipContent>
+                      </Tooltip>
+                    ) : homeworkStatus === "pending" ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span
+                            aria-label="ДЗ на проверке"
+                            tabIndex={0}
+                            className="inline-flex text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                          >
+                            <Clock3 className="h-4 w-4" />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent>ДЗ на проверке</TooltipContent>
+                      </Tooltip>
+                    ) : homeworkStatus === "rejected" ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span
+                            aria-label="ДЗ на доработке"
+                            tabIndex={0}
+                            className="inline-flex text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                          >
+                            <RotateCcw className="h-4 w-4" />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent>ДЗ на доработке</TooltipContent>
+                      </Tooltip>
+                    ) : isDone ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span
+                            aria-label="Урок пройден"
+                            tabIndex={0}
+                            className="inline-flex text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                          >
+                            <CheckCircle2 className="h-4 w-4" />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent>Урок пройден</TooltipContent>
+                      </Tooltip>
+                    ) : isLocked ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span
+                            aria-label="Урок пока недоступен"
+                            tabIndex={0}
+                            className="inline-flex text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                          >
+                            <Lock className="h-3.5 w-3.5" />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent>Урок пока недоступен</TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span
+                            aria-label="Урок доступен"
+                            tabIndex={0}
+                            className="inline-flex text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                          >
+                            <ArrowRight className="h-4 w-4" />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent>Урок доступен</TooltipContent>
+                      </Tooltip>
+                    );
+                  const currentHomeworkStatus = homeworkStatusByLessonId[l.id];
+                  const homeworkLabel = !homeworkSnapshot?.assigned
+                    ? ""
+                    : !homeworkSnapshot.firstSubmittedAt
+                      ? "ДЗ не отправлено"
+                      : currentHomeworkStatus === "approved"
+                        ? "ДЗ принято"
+                        : currentHomeworkStatus === "rejected"
+                          ? "Нужна доработка ДЗ"
+                          : currentHomeworkStatus === "pending"
+                            ? "ДЗ на проверке"
+                            : "ДЗ отправлено";
+                  const cardContent = (
+                    <div className="flex min-h-[104px] items-start gap-3">
+                      <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+                        <presentation.icon className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            День {l.day_number}
+                          </span>
+                          {statusIcon}
+                        </div>
+                        <h3 className="mt-1 line-clamp-2 font-display text-sm font-extrabold leading-snug">
+                          {l.title}
+                        </h3>
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                          {presentation.desc}
+                        </p>
+                        {homeworkLabel && (
+                          <p className="mt-1 text-[11px] font-medium text-primary">
+                            {homeworkLabel}
+                          </p>
+                        )}
+                        {isLocked && courseStartAt && (
+                          <p className="mt-1 text-[11px] text-muted-foreground">
+                            Откроется {formatCourseDate(lessonOpensAt(courseStartAt, l.day_number))}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                  return isLocked ? (
+                    <div
+                      key={l.id}
+                      className="rounded-2xl border border-border/80 bg-muted/35 p-3.5"
+                      aria-disabled="true"
+                    >
+                      {cardContent}
+                    </div>
+                  ) : (
+                    <Link
+                      key={l.id}
+                      to="/lessons/$day"
+                      params={{ day: String(l.day_number) }}
+                      className="rounded-2xl border border-primary/10 bg-background/75 p-3.5 shadow-[var(--shadow-soft)] transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-[var(--shadow-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    >
+                      {cardContent}
+                    </Link>
+                  );
+                })}
+              </div>
+            </TooltipProvider>
+          </section>
+
+          <aside className="space-y-4">
+            {session?.access_token && archieLesson ? (
+              <ArchieChat
+                key={`dashboard:${user.id}:${archieLesson.id}`}
+                accessToken={session.access_token}
+                lessonId={archieLesson.id}
+                studentId={user.id}
+                lessonCompleted={completedIds.has(archieLesson.id)}
+                progressSignature={`${completedCount}:${currentDay}:${hwApproved}`}
+                embedded
+              />
+            ) : (
+              <div className="flex min-h-[400px] items-center justify-center rounded-3xl border border-primary/15 bg-card p-6 text-center text-sm text-muted-foreground shadow-[var(--shadow-soft)]">
+                Арчи появится здесь, когда откроется первый урок.
+              </div>
+            )}
+            <section
+              id="mentor-card"
+              className="rounded-3xl border border-primary/15 bg-card p-5 shadow-[var(--shadow-soft)] sm:p-6"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+                  <Users className="h-6 w-6" />
+                </div>
+                <h2 className="text-lg font-extrabold">Наставник</h2>
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                Опытный QA-специалист поддержит на курсе, ответит на вопросы и поможет, если что-то
+                не получается.
+              </p>
+              <Button
+                asChild
+                variant="outline"
+                className="mt-4 w-full border-primary/35 text-primary hover:bg-primary/5"
+              >
+                <a href="https://vk.ru/qa_school" target="_blank" rel="noopener noreferrer">
+                  <MessageCircle className="h-4 w-4" /> Написать наставнику
+                </a>
+              </Button>
+            </section>
+          </aside>
+        </div>
+
+        {meetings.length > 0 && (
+          <section className="rounded-3xl border border-primary/15 bg-card p-5 shadow-[var(--shadow-soft)] sm:p-6">
+            <div className="mb-4 flex items-center gap-2">
+              <CalendarDays className="h-5 w-5 text-primary" />
+              <h2 className="text-xl font-extrabold">Встречи с наставником</h2>
+            </div>
+            <div className="grid gap-3 lg:grid-cols-2">
+              {meetings.map((meeting) => (
+                <div
+                  key={meeting.id}
+                  className="rounded-2xl border border-border bg-background p-4"
+                >
+                  <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Встреча {meeting.position}
+                  </div>
+                  <h3 className="mt-1 font-display text-lg font-bold leading-tight">
+                    {meeting.title}
+                  </h3>
+                  <p className="mt-1 text-sm font-medium text-primary">
+                    {formatMeetingDate(meeting.starts_at)}
+                  </p>
                   {meeting.description && (
-                    <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                       {meeting.description}
                     </p>
                   )}
                   {meeting.recording_url ? (
-                    <Button asChild variant="hero" className="mt-5">
+                    <Button asChild variant="hero" size="sm" className="mt-4">
                       <a href={meeting.recording_url} target="_blank" rel="noreferrer">
                         <Video className="h-4 w-4" /> Посмотреть запись
                       </a>
                     </Button>
                   ) : meeting.meeting_url ? (
-                    <Button asChild variant="hero" className="mt-5">
+                    <Button asChild variant="hero" size="sm" className="mt-4">
                       <a href={meeting.meeting_url} target="_blank" rel="noreferrer">
                         <Video className="h-4 w-4" /> Перейти на встречу
                       </a>
@@ -516,241 +914,10 @@ function Dashboard() {
             </div>
           </section>
         )}
-
-        <div className="grid lg:grid-cols-3 gap-6">
-          {/* Course focus */}
-          {(isCourseCompleted || nextLesson || nextOpeningAt) && (
-            <div className="lg:col-span-2 rounded-2xl border border-border bg-card p-7 shadow-[var(--shadow-soft)]">
-              <div className="flex items-center justify-between">
-                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  {isCourseCompleted
-                    ? "Материалы курса"
-                    : !nextLesson
-                      ? "Следующий урок"
-                      : completedCount === 0
-                        ? "Первый урок"
-                        : "Следующий урок"}
-                </div>
-                {!isCourseCompleted && nextLesson && (
-                  <div className="text-xs text-primary font-semibold">
-                    День {nextLesson.day_number}
-                  </div>
-                )}
-              </div>
-              <h2 className="mt-3 text-2xl font-extrabold tracking-tight">
-                {isCourseCompleted
-                  ? "Выбери урок для повторения"
-                  : (nextLesson?.title ?? "Новый урок скоро откроется")}
-              </h2>
-              <p className="mt-2 text-muted-foreground">
-                {isCourseCompleted
-                  ? "Ниже собраны все темы курса. Открой любой урок, чтобы повторить материал в своём темпе."
-                  : (nextLesson?.description ??
-                    (nextOpeningAt ? `Урок откроется ${formatCourseDate(nextOpeningAt)}.` : ""))}
-              </p>
-              <div className="mt-6 flex items-center gap-3">
-                {(isCourseCompleted || nextLesson) && (
-                  <Button asChild variant="hero" size="lg">
-                    {isCourseCompleted ? (
-                      <a href="#all-lessons">
-                        <BookOpen className="h-5 w-5" /> Перейти к урокам
-                      </a>
-                    ) : (
-                      <Link to="/lessons/$day" params={{ day: String(nextLesson!.day_number) }}>
-                        <PlayCircle className="h-5 w-5" />{" "}
-                        {completedCount === 0 ? "Начать урок" : "Продолжить"}
-                      </Link>
-                    )}
-                  </Button>
-                )}
-              </div>
-            </div>
-          )}
-
-          <div className="space-y-4">
-            <StatCard
-              icon={BookOpen}
-              label="Уроков пройдено"
-              value={`${completedCount} / ${totalDays}`}
-            />
-            <StatCard
-              icon={CheckCircle2}
-              iconClassName="text-emerald-600"
-              label="ДЗ принято"
-              value={`${hwApproved} / ${homeworkSnapshots.length}`}
-            />
-            <p className="px-2 text-xs text-muted-foreground">
-              Отправлено: {homeworkCounts.submitted}
-            </p>
-            <StatCard icon={Trophy} label="Прогресс" value={`${progressPct}%`} />
-          </div>
-        </div>
-
-        {/* All lessons */}
-        <section
-          id="all-lessons"
-          className="rounded-2xl border border-border bg-card p-7 shadow-[var(--shadow-soft)]"
-        >
-          <h3 className="text-xl font-extrabold mb-6">Все уроки курса</h3>
-          <TooltipProvider delayDuration={150}>
-            <div className="grid sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4">
-              {lessons.map((l) => {
-                const isDone = completedIds.has(l.id);
-                const homeworkStatus = homeworkStatusByLessonId[l.id];
-                const isLocked = l.day_number > availableDay;
-                const homeworkSnapshot = homeworkSnapshots.find(
-                  (snapshot) => snapshot.lessonId === l.id,
-                );
-                const presentation = lessonPresentation[l.day_number - 1] ?? lessonPresentation[0];
-                const statusIcon =
-                  homeworkStatus === "approved" ? (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span
-                          aria-label="ДЗ принято"
-                          tabIndex={0}
-                          className="inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                        >
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                        </span>
-                      </TooltipTrigger>
-                      <TooltipContent>ДЗ принято</TooltipContent>
-                    </Tooltip>
-                  ) : homeworkStatus === "pending" ? (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span
-                          aria-label="ДЗ на проверке"
-                          tabIndex={0}
-                          className="inline-flex text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-                        >
-                          <Clock3 className="h-4 w-4" />
-                        </span>
-                      </TooltipTrigger>
-                      <TooltipContent>ДЗ на проверке</TooltipContent>
-                    </Tooltip>
-                  ) : homeworkStatus === "rejected" ? (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span
-                          aria-label="ДЗ на доработке"
-                          tabIndex={0}
-                          className="inline-flex text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-                        >
-                          <RotateCcw className="h-4 w-4" />
-                        </span>
-                      </TooltipTrigger>
-                      <TooltipContent>ДЗ на доработке</TooltipContent>
-                    </Tooltip>
-                  ) : isDone ? (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span
-                          aria-label="Урок пройден"
-                          tabIndex={0}
-                          className="inline-flex text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-                        >
-                          <CheckCircle2 className="h-4 w-4" />
-                        </span>
-                      </TooltipTrigger>
-                      <TooltipContent>Урок пройден</TooltipContent>
-                    </Tooltip>
-                  ) : isLocked ? (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span
-                          aria-label="Урок пока недоступен"
-                          tabIndex={0}
-                          className="inline-flex text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                        >
-                          <Lock className="h-3.5 w-3.5" />
-                        </span>
-                      </TooltipTrigger>
-                      <TooltipContent>Урок пока недоступен</TooltipContent>
-                    </Tooltip>
-                  ) : (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span
-                          aria-label="Урок доступен"
-                          tabIndex={0}
-                          className="inline-flex text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                        >
-                          <ArrowRight className="h-4 w-4" />
-                        </span>
-                      </TooltipTrigger>
-                      <TooltipContent>Урок доступен</TooltipContent>
-                    </Tooltip>
-                  );
-                const cardContent = (
-                  <>
-                    <div className="flex items-center justify-between">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary">
-                        <presentation.icon className="h-5 w-5" />
-                      </div>
-                      <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                        День {l.day_number}
-                      </span>
-                    </div>
-                    <div className="mt-4 font-display font-bold text-sm leading-snug">
-                      {l.title}
-                    </div>
-                    <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
-                      {presentation.desc}
-                    </p>
-                    <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-                      {isLocked && courseStartAt ? (
-                        <p className="text-xs text-muted-foreground">
-                          Откроется {formatCourseDate(lessonOpensAt(courseStartAt, l.day_number))}
-                        </p>
-                      ) : (
-                        <span />
-                      )}
-                      {statusIcon}
-                    </div>
-                    {homeworkSnapshot?.assigned && (
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        ДЗ:{" "}
-                        {!homeworkSnapshot.firstSubmittedAt
-                          ? "не отправлено"
-                          : homeworkStatusByLessonId[l.id] === "approved"
-                            ? "проверено"
-                            : homeworkStatusByLessonId[l.id] === "rejected"
-                              ? "на доработке"
-                              : homeworkStatusByLessonId[l.id] === "pending"
-                                ? "отправлено, на проверке"
-                                : "отправлено"}
-                      </p>
-                    )}
-                  </>
-                );
-                return isLocked ? (
-                  <div
-                    key={l.id}
-                    className="group flex min-h-[220px] flex-col rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
-                    aria-disabled="true"
-                  >
-                    {cardContent}
-                  </div>
-                ) : (
-                  <Link
-                    key={l.id}
-                    to="/lessons/$day"
-                    params={{ day: String(l.day_number) }}
-                    className="group flex min-h-[220px] flex-col rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] transition-all hover:shadow-[var(--shadow-card)] hover:-translate-y-0.5"
-                  >
-                    {cardContent}
-                  </Link>
-                );
-              })}
-            </div>
-          </TooltipProvider>
-        </section>
       </main>
     </div>
   );
 }
-
 function StatCard({
   icon: Icon,
   label,
@@ -763,14 +930,16 @@ function StatCard({
   iconClassName?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]">
-      <div className="flex items-center justify-between">
-        <div className="h-10 w-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center">
-          <Icon className={`h-5 w-5 ${iconClassName ?? ""}`} />
+    <div className="rounded-2xl border border-primary/15 bg-card/90 p-4 shadow-[var(--shadow-soft)] sm:p-5">
+      <div className="flex items-center gap-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+          <Icon className={`h-6 w-6 ${iconClassName ?? ""}`} />
         </div>
-        <div className="text-2xl font-extrabold font-display">{value}</div>
+        <div className="min-w-0">
+          <div className="font-display text-2xl font-extrabold leading-tight">{value}</div>
+          <div className="mt-1 text-sm leading-tight text-muted-foreground">{label}</div>
+        </div>
       </div>
-      <div className="mt-3 text-sm text-muted-foreground">{label}</div>
     </div>
   );
 }
