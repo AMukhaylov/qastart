@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Check, CircleDollarSign, RefreshCw, Save } from "lucide-react";
+import { Check, RefreshCw, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -57,26 +57,18 @@ function AdminCommerce() {
   }, [load]);
   async function save(form: FormData) {
     if (!session?.access_token) return;
-    const trialDays = form.getAll("trialDays").map(Number);
-    if (trialDays.length === 0) {
-      toast.error("Выбери хотя бы один бесплатный урок");
+    const freeLessonCount = Number(form.get("freeLessonCount"));
+    if (!Number.isInteger(freeLessonCount) || freeLessonCount < 1 || freeLessonCount > 14) {
+      toast.error("Укажи от 1 до 14 бесплатных уроков");
       return;
     }
+    const trialDays = Array.from({ length: freeLessonCount }, (_, index) => index + 1);
     setBusy(true);
     try {
       await updateCommerceSettings({
         data: {
           accessToken: session.access_token,
-          registrationEnabled: form.get("registrationEnabled") === "on",
-          trialEnabled: form.get("trialEnabled") === "on",
           trialDays,
-          trialArchieDailyLimit: Number(form.get("archieLimit") ?? 5),
-          title: String(form.get("title") ?? ""),
-          description: String(form.get("description") ?? ""),
-          benefits: String(form.get("benefits") ?? "")
-            .split("\n")
-            .map((x) => x.trim())
-            .filter(Boolean),
           priceKopecks: Math.round(Number(form.get("price") ?? 5000) * 100),
         },
       });
@@ -130,96 +122,37 @@ function AdminCommerce() {
         <div className="space-y-4">
           <h2 className="text-xl font-semibold">Индивидуальный курс</h2>
           <label className="block space-y-2">
-            <Label>Заголовок</Label>
+            <Label htmlFor="freeLessonCount">Количество бесплатных уроков</Label>
             <Input
-              name="title"
-              defaultValue={String(
-                settings?.title ??
-                  "Попробуй профессию тестировщика за 14 дней с личным наставником.",
-              )}
-            />
-          </label>
-          <label className="block space-y-2">
-            <Label>Описание</Label>
-            <textarea
-              name="description"
-              defaultValue={String(
-                settings?.description ?? "Первые два урока бесплатно после регистрации.",
-              )}
-              className="min-h-24 w-full rounded-md border border-input bg-background p-3"
-            />
-          </label>
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Бесплатные уроки</legend>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {Array.from({ length: 14 }, (_, index) => index + 1).map((day) => (
-                <label key={day} className="flex items-center gap-2 rounded-lg border p-2 text-sm">
-                  <input
-                    name="trialDays"
-                    type="checkbox"
-                    value={day}
-                    defaultChecked={
-                      Array.isArray(settings?.trial_days)
-                        ? (settings.trial_days as number[]).includes(day)
-                        : day === 1 || day === 2
-                    }
-                  />
-                  Урок {day}
-                </label>
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Выбранные уроки откроются бесплатно сразу после регистрации.
-            </p>
-          </fieldset>
-          <label className="block space-y-2">
-            <Label>Что входит (по одной строке)</Label>
-            <textarea
-              name="benefits"
+              id="freeLessonCount"
+              name="freeLessonCount"
+              type="number"
+              min="1"
+              max="14"
+              step="1"
+              required
               defaultValue={
-                Array.isArray(settings?.benefits) ? (settings?.benefits as string[]).join("\n") : ""
+                Array.isArray(settings?.trial_days) && settings.trial_days.length > 0
+                  ? settings.trial_days.length
+                  : 2
               }
-              className="min-h-40 w-full rounded-md border border-input bg-background p-3"
             />
+            <p className="text-xs text-muted-foreground">
+              Бесплатный доступ откроется к первым указанным урокам после регистрации.
+            </p>
           </label>
           <label className="block space-y-2">
-            <Label>Цена, ₽</Label>
+            <Label htmlFor="price">Цена, ₽</Label>
             <Input
+              id="price"
               name="price"
               type="number"
               min="1"
               step="1"
+              required
               defaultValue={Number(settings?.price_kopecks ?? 500000) / 100}
             />
           </label>
-          <label className="block space-y-2">
-            <Label>Лимит Арчи на бесплатный день</Label>
-            <Input
-              name="archieLimit"
-              type="number"
-              min="0"
-              max="100"
-              defaultValue={Number(settings?.trial_archie_daily_limit ?? 5)}
-            />
-          </label>
-          <div className="flex flex-wrap gap-5">
-            <label className="flex items-center gap-2">
-              <input
-                name="registrationEnabled"
-                type="checkbox"
-                defaultChecked={settings?.registration_enabled === true}
-              />
-              Самостоятельная регистрация
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                name="trialEnabled"
-                type="checkbox"
-                defaultChecked={settings?.trial_enabled === true}
-              />
-              Бесплатные уроки
-            </label>
-          </div>
           <Button type="submit" disabled={busy}>
             <Save className="h-4 w-4" />
             Сохранить
@@ -227,17 +160,16 @@ function AdminCommerce() {
         </div>
         <aside className="space-y-4">
           <h2 className="text-xl font-semibold">Оплата по СБП</h2>
-          <div className="grid aspect-square place-items-center rounded-2xl border-2 border-dashed border-border bg-muted/40 p-6 text-center">
-            <div>
-              <CircleDollarSign className="mx-auto h-16 w-16 text-muted-foreground" />
-              <div className="mt-3 font-semibold">Заглушка QR-кода</div>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Загрузите настоящий QR и реквизиты до включения приёма платежей.
-              </p>
-            </div>
+          <div className="rounded-2xl border border-border bg-white p-3">
+            <img
+              src="/images/payment-sbp-qr.png"
+              alt="QR-код для оплаты по СБП"
+              className="aspect-square w-full rounded-xl object-contain"
+            />
           </div>
           <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
-            Приём оплаты сейчас выключен. Ученики не увидят фиктивные реквизиты.
+            Приём оплаты пока выключен. Перед включением нужно указать получателя и платёжные
+            инструкции.
           </p>
           <div className="rounded-xl border p-4 text-sm">
             <div className="font-semibold">Текущая цена</div>

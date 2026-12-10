@@ -80,13 +80,7 @@ export const updateCommerceSettings = createServerFn({ method: "POST" })
   .inputValidator((data) =>
     tokenSchema
       .extend({
-        registrationEnabled: z.boolean(),
-        trialEnabled: z.boolean(),
         trialDays: z.array(z.number().int().min(1).max(14)).min(1).max(14),
-        trialArchieDailyLimit: z.number().int().min(0).max(100),
-        title: z.string().trim().min(1).max(180),
-        description: z.string().max(5000),
-        benefits: z.array(z.string().trim().min(1).max(240)).max(20),
         priceKopecks: z.number().int().min(1).max(100000000),
       })
       .parse(data),
@@ -99,13 +93,7 @@ export const updateCommerceSettings = createServerFn({ method: "POST" })
     if (!roles.includes("admin")) throw new Error("Недостаточно прав");
     const { error } = await supabaseAdmin.from("commerce_settings" as never).upsert({
       id: true,
-      registration_enabled: data.registrationEnabled,
-      trial_enabled: data.trialEnabled,
       trial_days: data.trialDays,
-      trial_archie_daily_limit: data.trialArchieDailyLimit,
-      title: data.title,
-      description: data.description,
-      benefits: data.benefits,
       price_kopecks: data.priceKopecks,
       updated_at: new Date().toISOString(),
     } as never);

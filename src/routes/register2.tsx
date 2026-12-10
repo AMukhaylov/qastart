@@ -223,8 +223,10 @@ function Register2Page() {
 
   function handleCarouselPointerDown(event: PointerEvent<HTMLElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (event.target instanceof Element && event.target.closest("[data-slide-dot]")) return;
     swipeStart.current = { pointerId: event.pointerId, x: event.clientX };
-    event.currentTarget.setPointerCapture(event.pointerId);
+    const captureTarget = event.target instanceof HTMLElement ? event.target : event.currentTarget;
+    captureTarget.setPointerCapture(event.pointerId);
   }
 
   function handleCarouselPointerUp(event: PointerEvent<HTMLElement>) {
@@ -402,12 +404,21 @@ function Register2Page() {
                 onPointerUp={handleCarouselPointerUp}
                 onPointerCancel={handleCarouselPointerCancel}
               >
-                <img
-                  src={REGISTRATION_BENEFITS[activeBenefit].image}
-                  alt={REGISTRATION_BENEFITS[activeBenefit].alt}
-                  className="h-56 w-full object-contain sm:h-64"
-                  draggable={false}
-                />
+                <button
+                  type="button"
+                  className="block w-full cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  aria-label={`Следующий слайд: ${REGISTRATION_BENEFITS[(activeBenefit + 1) % REGISTRATION_BENEFITS.length].title}`}
+                  onClick={() =>
+                    setActiveBenefit((current) => (current + 1) % REGISTRATION_BENEFITS.length)
+                  }
+                >
+                  <img
+                    src={REGISTRATION_BENEFITS[activeBenefit].image}
+                    alt={REGISTRATION_BENEFITS[activeBenefit].alt}
+                    className="h-56 w-full object-contain sm:h-64"
+                    draggable={false}
+                  />
+                </button>
                 <h2 className="mt-3 font-display text-xl font-bold sm:text-2xl">
                   {REGISTRATION_BENEFITS[activeBenefit].title}
                 </h2>
@@ -418,18 +429,18 @@ function Register2Page() {
               <div className="mt-4 flex items-center justify-center">
                 <div
                   className="flex items-center gap-2"
+                  role="group"
                   aria-label={`Слайд ${activeBenefit + 1} из ${REGISTRATION_BENEFITS.length}`}
                 >
                   {REGISTRATION_BENEFITS.map((benefit, index) => (
-                    <span
+                    <button
+                      type="button"
                       key={benefit.title}
-                      className={
-                        index === activeBenefit
-                          ? "h-3 w-3 rounded-full bg-primary"
-                          : "h-2.5 w-2.5 rounded-full bg-primary/20"
-                      }
+                      data-slide-dot
+                      className={`rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${index === activeBenefit ? "h-4 w-4 bg-primary" : "h-2.5 w-2.5 bg-primary/20 hover:bg-primary/45"}`}
+                      aria-label={`Показать слайд ${index + 1}: ${benefit.title}`}
                       aria-current={index === activeBenefit ? "step" : undefined}
-                      aria-hidden={index !== activeBenefit}
+                      onClick={() => setActiveBenefit(index)}
                     />
                   ))}
                 </div>
@@ -631,7 +642,7 @@ function Register2Page() {
             </div>
           </div>
         </section>
-        <section id="registration-form" className="scroll-mt-24 py-12 md:py-16">
+        <section className="py-12 md:py-16">
           <div className="container-page">
             <p className="mb-3 text-center">
               <span className="inline-flex rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
@@ -646,7 +657,10 @@ function Register2Page() {
                 Первые два урока доступны БЕСПЛАТНО. Познакомься с профессией и реши, подходит ли
                 тебе QA.
               </p>
-              <div className="mt-8 rounded-[1.5rem] border-2 border-primary/40 bg-white p-5 text-foreground shadow-lg shadow-slate-950/10 sm:p-8">
+              <div
+                id="registration-form"
+                className="mx-auto mt-8 max-w-4xl scroll-mt-36 rounded-[1.5rem] border-2 border-primary/40 bg-white p-5 text-foreground shadow-lg shadow-slate-950/10 sm:p-8"
+              >
                 <h2 className="mb-2 text-center font-display text-2xl font-bold leading-tight tracking-tight">
                   {credentials ? "Ты в QA Start!" : "Форма регистрации"}
                 </h2>
