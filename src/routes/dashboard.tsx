@@ -36,6 +36,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { CompletionConfetti } from "@/components/completion-confetti";
 import { NotificationBell } from "@/components/notification-bell";
 import { HolidayGarland } from "@/components/holiday-garland";
+import archieLaptop from "@/assets/archie-laptop.png";
 import { useAuth } from "@/hooks/use-auth";
 import { ensureCurrentUserCertificate } from "@/server/certificates.functions";
 import { getStudentDashboardData } from "@/server/dashboard.functions";
@@ -310,38 +311,49 @@ function Dashboard() {
         >
           <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-white/10 blur-3xl" />
           <div className="relative z-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-stretch">
-            <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider">
-                <Flame className="h-3.5 w-3.5" />{" "}
-                {isCourseCompleted
-                  ? "Курс завершён"
-                  : currentDay
-                    ? `День ${currentDay} из ${totalDays}`
-                    : "Ожидание начала"}
+            <div className="flex min-h-[440px] flex-col justify-between">
+              <div className="flex min-h-[220px] flex-1 items-center justify-center py-2 lg:min-h-0">
+                <img
+                  src={archieLaptop}
+                  alt="Арчи учится тестированию за ноутбуком"
+                  width={440}
+                  height={440}
+                  className="h-full max-h-[290px] w-full max-w-[390px] object-contain drop-shadow-[0_18px_30px_rgba(18,34,120,0.2)]"
+                />
               </div>
-              <h1 className="mt-4 text-3xl md:text-4xl font-extrabold tracking-tight">
-                {isCourseCompleted ? `Поздравляем, ${name}` : `Привет, ${name} 👋`}
-              </h1>
-              <p className="mt-2 opacity-90">
-                {isCourseCompleted
-                  ? "Ты успешно завершил(а) курс. Материалы останутся в кабинете навсегда: можно возвращаться к урокам и повторять темы в своём темпе."
-                  : currentDay === 0
-                    ? courseStartAt
-                      ? `Ваше обучение ещё не началось. Первый урок откроется ${formatCourseDate(courseStartAt)}.`
-                      : "Ваше обучение ещё не началось. Дату начала назначит администратор."
-                    : "Каждый день помогает лучше понимать QA и увереннее разбираться в материалах курса."}
-              </p>
-
-              <div className="mt-6">
-                <div className="flex justify-between text-sm mb-2 opacity-90">
-                  <span>Прогресс курса</span>
-                  <span>{progressPct}%</span>
+              <div className="max-w-2xl">
+                <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider">
+                  <Flame className="h-3.5 w-3.5" />{" "}
+                  {isCourseCompleted
+                    ? "Курс завершён"
+                    : currentDay
+                      ? `День ${currentDay} из ${totalDays}`
+                      : "Ожидание начала"}
                 </div>
-                <div className="h-2.5 rounded-full bg-white/20 overflow-hidden">
-                  <div
-                    className="h-full bg-white rounded-full transition-all"
-                    style={{ width: `${progressPct}%` }}
-                  />
+                <h1 className="mt-4 text-3xl md:text-4xl font-extrabold tracking-tight">
+                  {isCourseCompleted ? `Поздравляем, ${name}` : `Привет, ${name} 👋`}
+                </h1>
+                <p className="mt-2 opacity-90">
+                  {isCourseCompleted
+                    ? "Ты успешно завершил(а) курс. Материалы останутся в кабинете навсегда: можно возвращаться к урокам и повторять темы в своём темпе."
+                    : currentDay === 0
+                      ? courseStartAt
+                        ? `Ваше обучение ещё не началось. Первый урок откроется ${formatCourseDate(courseStartAt)}.`
+                        : "Ваше обучение ещё не началось. Дату начала назначит администратор."
+                      : "Каждый день помогает лучше понимать QA и увереннее разбираться в материалах курса."}
+                </p>
+
+                <div className="mt-6">
+                  <div className="flex justify-between text-sm mb-2 opacity-90">
+                    <span>Прогресс курса</span>
+                    <span>{progressPct}%</span>
+                  </div>
+                  <div className="h-2.5 rounded-full bg-white/20 overflow-hidden">
+                    <div
+                      className="h-full bg-white rounded-full transition-all"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
