@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type MouseEvent } from "react";
-import { ShieldCheck } from "lucide-react";
+import { LogIn, ShieldCheck } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
@@ -115,8 +115,10 @@ export function SiteHeader({
               </a>
             )}
             {!user && showLoginButton && (
-              <Button asChild variant="hero" size="sm" className="shrink-0">
-                <Link to="/auth">Войти</Link>
+              <Button asChild variant="hero" size="sm" className="min-w-[104px] shrink-0 gap-2">
+                <Link to="/auth">
+                  <LogIn className="h-4 w-4" /> Войти
+                </Link>
               </Button>
             )}
             {user ? (

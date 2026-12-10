@@ -28,8 +28,8 @@ import {
   Users,
   Award,
   GraduationCap,
-  MessageCircle,
 } from "lucide-react";
+import { FaVk } from "react-icons/fa6";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -395,7 +395,7 @@ function Register2Page() {
                   className="border-[#0077ff]/30 text-[#0077ff] hover:bg-[#0077ff]/5 hover:text-[#0066dd]"
                 >
                   <a href="https://vk.ru/qa_school" target="_blank" rel="noopener noreferrer">
-                    <MessageCircle className="h-5 w-5" /> Написать в VK
+                    <FaVk className="h-5 w-5" /> Написать в VK
                   </a>
                 </Button>
               </div>
