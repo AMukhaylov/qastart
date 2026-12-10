@@ -36,7 +36,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { CompletionConfetti } from "@/components/completion-confetti";
 import { NotificationBell } from "@/components/notification-bell";
 import { HolidayGarland } from "@/components/holiday-garland";
-import archieLaptop from "@/assets/archie-laptop.png";
+import { ArchieChat } from "@/components/archie-chat";
 import { useAuth } from "@/hooks/use-auth";
 import { ensureCurrentUserCertificate } from "@/server/certificates.functions";
 import { getStudentDashboardData } from "@/server/dashboard.functions";
@@ -261,6 +261,7 @@ function Dashboard() {
   const nextLesson =
     lessons.find((l) => l.day_number <= availableDay && !completedIds.has(l.id)) ??
     (isCourseCompleted ? lessons[0] : null);
+  const archieLesson = nextLesson ?? lessons[0] ?? null;
   const nextOpeningDay = availableDay < totalDays ? availableDay + 1 : null;
   const nextOpeningAt =
     courseStartAt && nextOpeningDay ? lessonOpensAt(courseStartAt, nextOpeningDay) : null;
@@ -320,14 +321,22 @@ function Dashboard() {
                     ? `День ${currentDay} из ${totalDays}`
                     : "Ожидание начала"}
               </div>
-              <div className="flex min-h-[220px] flex-1 items-center justify-center py-2 lg:min-h-0">
-                <img
-                  src={archieLaptop}
-                  alt="Арчи учится тестированию за ноутбуком"
-                  width={440}
-                  height={440}
-                  className="h-full max-h-[290px] w-full max-w-[390px] object-contain drop-shadow-[0_18px_30px_rgba(18,34,120,0.2)]"
-                />
+              <div className="flex min-h-[280px] flex-1 items-center justify-center py-3 lg:min-h-0">
+                {session?.access_token && archieLesson ? (
+                  <ArchieChat
+                    key={`dashboard:${user.id}:${archieLesson.id}`}
+                    accessToken={session.access_token}
+                    lessonId={archieLesson.id}
+                    studentId={user.id}
+                    lessonCompleted={completedIds.has(archieLesson.id)}
+                    progressSignature={`${completedCount}:${currentDay}:${hwApproved}`}
+                    embedded
+                  />
+                ) : (
+                  <div className="flex h-[min(330px,52vh)] min-h-[260px] w-full items-center justify-center rounded-2xl border border-white/35 bg-white/10 px-6 text-center text-sm text-white/85">
+                    Арчи появится здесь, когда откроется первый урок.
+                  </div>
+                )}
               </div>
               <div className="max-w-2xl">
                 <h1 className="mt-4 text-3xl md:text-4xl font-extrabold tracking-tight">

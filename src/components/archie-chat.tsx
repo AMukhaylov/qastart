@@ -157,14 +157,16 @@ export function ArchieChat({
   studentId,
   progressSignature,
   lessonCompleted,
+  embedded = false,
 }: {
   accessToken: string;
   lessonId: string;
   studentId: string;
   progressSignature: string;
   lessonCompleted: boolean;
+  embedded?: boolean;
 }) {
-  const [panelOpen, setPanelOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(embedded);
   // Don't render the fallback greeting while the lesson-specific greeting is loading.
   const [greetingVisible, setGreetingVisible] = useState(false);
   const [greetingText, setGreetingText] = useState("");
@@ -191,6 +193,7 @@ export function ArchieChat({
   const [errorMessage, setErrorMessage] = useState("");
   const [faceFeedbackState, setFaceFeedbackState] = useState<"responding" | "error" | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const messageListRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const initializingRef = useRef(false);
   const pendingOpenRef = useRef(false);
@@ -242,21 +245,25 @@ export function ArchieChat({
     [],
   );
   useEffect(() => {
-    if (panelOpen) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    if (!panelOpen || !messageListRef.current) return;
+    messageListRef.current.scrollTo({
+      top: messageListRef.current.scrollHeight,
+      behavior: "smooth",
+    });
   }, [messages, loading, panelOpen]);
 
   useEffect(() => {
-    if (mode !== "chat") setPanelOpen(false);
-  }, [mode]);
+    if (!embedded && mode !== "chat") setPanelOpen(false);
+  }, [embedded, mode]);
 
   useEffect(() => {
-    if (!initialized || mode !== "chat" || !greetingVisible || panelOpen) return;
+    if (embedded || !initialized || mode !== "chat" || !greetingVisible || panelOpen) return;
     const timeout = window.setTimeout(() => setGreetingVisible(false), 7500);
     return () => window.clearTimeout(timeout);
-  }, [greetingVisible, initialized, mode, panelOpen]);
+  }, [embedded, greetingVisible, initialized, mode, panelOpen]);
 
   useEffect(() => {
-    if (!currentMotivation) return;
+    if (embedded || !currentMotivation) return;
     setPanelOpen(false);
     setGreetingVisible(false);
     if (motivationTimeoutRef.current !== null) window.clearTimeout(motivationTimeoutRef.current);
@@ -275,18 +282,18 @@ export function ArchieChat({
     return () => {
       if (motivationTimeoutRef.current !== null) window.clearTimeout(motivationTimeoutRef.current);
     };
-  }, [currentMotivation]);
+  }, [currentMotivation, embedded]);
 
   useEffect(() => {
-    if (currentMotivation || greetingVisible || motivationQueue.length === 0) return;
+    if (embedded || currentMotivation || greetingVisible || motivationQueue.length === 0) return;
     const [next, ...rest] = motivationQueue;
     setMotivationQueue(rest);
     setCurrentMotivation(next);
     markEventSeen(studentId, next.key);
-  }, [currentMotivation, greetingVisible, motivationQueue, studentId]);
+  }, [currentMotivation, embedded, greetingVisible, motivationQueue, studentId]);
 
   useEffect(() => {
-    if (!panelOpen) return;
+    if (!panelOpen || embedded) return;
     const frame = window.requestAnimationFrame(() => inputRef.current?.focus());
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") setPanelOpen(false);
@@ -296,7 +303,7 @@ export function ArchieChat({
       window.cancelAnimationFrame(frame);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [panelOpen]);
+  }, [embedded, panelOpen]);
 
   const initialize = useCallback(async () => {
     if (initialized || initializingRef.current) return;
@@ -539,11 +546,13 @@ export function ArchieChat({
   // Wait for authoritative mode/event state before mounting on completed lessons.
   // This prevents the floating button flashing for a moment on old lessons while
   // still allowing a not-yet-shown one-time completion message to appear.
-  if (shouldHideWidget || (lessonCompleted && !initialized)) return null;
+  if ((!embedded && shouldHideWidget) || (!embedded && lessonCompleted && !initialized))
+    return null;
 
   return (
     <>
-      {!panelOpen &&
+      {!embedded &&
+        !panelOpen &&
         greetingReady &&
         (currentMotivation ||
           lockedNotice ||
@@ -579,36 +588,42 @@ export function ArchieChat({
           </div>
         )}
 
-      <button
-        type="button"
-        data-testid="archie-floating-button"
-        className="fixed bottom-4 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full border-2 border-background bg-primary shadow-[0_8px_28px_-8px_hsl(var(--primary)/0.75)] transition duration-200 hover:scale-105 hover:shadow-[0_12px_34px_-8px_hsl(var(--primary)/0.8)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 active:scale-95 sm:bottom-5 sm:right-6 sm:h-16 sm:w-16"
-        onClick={togglePanel}
-        aria-label={
-          mode === "chat"
-            ? panelOpen
-              ? "Закрыть чат с Арчи"
-              : "Спросить Арчи"
-            : "Получить поддержку Арчи"
-        }
-        aria-expanded={panelOpen}
-        aria-controls="archie-chat-panel"
-      >
-        <ArchieFace
-          src={ARCHIE_FACE_ASSETS[faceState]}
-          className="absolute inset-1 rounded-full ring-2 ring-white/90"
-        />
-        <span className="absolute bottom-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground sm:bottom-1 sm:right-1">
-          {panelOpen ? <X className="h-3 w-3" /> : <Bot className="h-3 w-3" />}
-        </span>
-        <span className="sr-only">Арчи, помощник курса</span>
-      </button>
+      {!embedded && (
+        <button
+          type="button"
+          data-testid="archie-floating-button"
+          className="fixed bottom-4 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full border-2 border-background bg-primary shadow-[0_8px_28px_-8px_hsl(var(--primary)/0.75)] transition duration-200 hover:scale-105 hover:shadow-[0_12px_34px_-8px_hsl(var(--primary)/0.8)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 active:scale-95 sm:bottom-5 sm:right-6 sm:h-16 sm:w-16"
+          onClick={togglePanel}
+          aria-label={
+            mode === "chat"
+              ? panelOpen
+                ? "Закрыть чат с Арчи"
+                : "Спросить Арчи"
+              : "Получить поддержку Арчи"
+          }
+          aria-expanded={panelOpen}
+          aria-controls="archie-chat-panel"
+        >
+          <ArchieFace
+            src={ARCHIE_FACE_ASSETS[faceState]}
+            className="absolute inset-1 rounded-full ring-2 ring-white/90"
+          />
+          <span className="absolute bottom-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground sm:bottom-1 sm:right-1">
+            {panelOpen ? <X className="h-3 w-3" /> : <Bot className="h-3 w-3" />}
+          </span>
+          <span className="sr-only">Арчи, помощник курса</span>
+        </button>
+      )}
 
       <section
         id="archie-chat-panel"
         aria-label={`${name}, ${subtitle}`}
-        aria-hidden={!panelOpen || mode !== "chat"}
-        className={`fixed bottom-[5.25rem] right-3 z-40 flex w-[calc(100vw-1.5rem)] max-w-[380px] flex-col overflow-hidden rounded-2xl border border-primary/15 bg-card shadow-[0_24px_70px_-22px_hsl(var(--foreground)/0.32)] transition-[opacity,transform,height] duration-300 ease-out sm:bottom-24 sm:right-6 ${messages.length || loading ? "h-[min(500px,calc(100dvh-7rem))]" : "h-[min(350px,calc(100dvh-7rem))]"} ${panelOpen && mode === "chat" ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none invisible translate-y-3 scale-[0.98] opacity-0"}`}
+        aria-hidden={!embedded && (!panelOpen || mode !== "chat")}
+        className={
+          embedded
+            ? "relative flex h-[min(330px,52vh)] min-h-[260px] w-full flex-col overflow-hidden rounded-2xl border border-white/35 bg-white/95 text-foreground shadow-[0_18px_48px_-20px_rgba(12,20,80,0.5)] sm:h-[min(350px,52vh)]"
+            : `fixed bottom-[5.25rem] right-3 z-40 flex w-[calc(100vw-1.5rem)] max-w-[380px] flex-col overflow-hidden rounded-2xl border border-primary/15 bg-card shadow-[0_24px_70px_-22px_hsl(var(--foreground)/0.32)] transition-[opacity,transform,height] duration-300 ease-out sm:bottom-24 sm:right-6 ${messages.length || loading ? "h-[min(500px,calc(100dvh-7rem))]" : "h-[min(350px,calc(100dvh-7rem))]"} ${panelOpen && mode === "chat" ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none invisible translate-y-3 scale-[0.98] opacity-0"}`
+        }
       >
         <div className="flex shrink-0 items-center gap-3 border-b border-border bg-primary-soft/35 px-3.5 py-3 sm:px-4">
           <ArchieFace
@@ -619,19 +634,25 @@ export function ArchieChat({
             <h2 className="font-semibold leading-tight">{name}</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            aria-label="Свернуть чат Арчи"
-            onClick={() => setPanelOpen(false)}
-          >
-            <X className="h-4 w-4" />
-          </Button>
+          {!embedded && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              aria-label="Свернуть чат Арчи"
+              onClick={() => setPanelOpen(false)}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          )}
         </div>
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3.5 sm:p-4" aria-live="polite">
+        <div
+          ref={messageListRef}
+          className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3.5 sm:p-4"
+          aria-live="polite"
+        >
           <div
             data-testid="archie-chat-greeting"
             className="max-w-[92%] rounded-2xl rounded-tl-sm bg-primary-soft/70 px-3.5 py-2.5 text-sm leading-relaxed"
@@ -641,6 +662,15 @@ export function ArchieChat({
           {configLoading && !initialized && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> Подключаю Арчи…
+            </div>
+          )}
+          {initialized && mode !== "chat" && (
+            <div className="max-w-[92%] rounded-2xl rounded-tl-sm bg-muted px-3.5 py-2.5 text-sm leading-relaxed text-muted-foreground">
+              {mode === "course-complete"
+                ? "Курс уже завершён. Спасибо, что учился вместе со мной!"
+                : mode === "lesson-complete"
+                  ? "Этот урок уже завершён. Открой следующий доступный урок, чтобы продолжить общение."
+                  : "Чат Арчи временно недоступен на этом этапе. Продолжай изучать материал урока."}
             </div>
           )}
           {messages.map((message) => (
