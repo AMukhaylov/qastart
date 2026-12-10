@@ -102,6 +102,9 @@ export const getStudentDashboardData = createServerFn({ method: "POST" })
       courseStartAt: schedule.courseStartAt,
       currentDay: schedule.currentDay,
       availableDay,
+      enrollmentKind: schedule.enrollmentKind,
+      enrollmentStatus: schedule.enrollmentStatus,
+      coursePriceKopecks: schedule.coursePriceKopecks,
       homeworkSnapshots,
       homeworkCounts: countHomeworkTimings(homeworkSnapshots),
       finalQuizPassed: Boolean(

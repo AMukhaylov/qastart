@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   TriangleAlert,
   Video,
+  QrCode,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -89,6 +90,11 @@ function Dashboard() {
   const [certificate, setCertificate] = useState<Certificate | null>(null);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [enrollment, setEnrollment] = useState<{ kind: string | null; status: string | null }>({
+    kind: null,
+    status: null,
+  });
+  const [coursePriceKopecks, setCoursePriceKopecks] = useState(500000);
   const [dataLoading, setDataLoading] = useState(true);
   const loadedUserIdRef = useRef<string | null>(null);
 
@@ -185,6 +191,11 @@ function Dashboard() {
         }
         setMeetings(meetingResult.meetings as Meeting[]);
         setProfile((dashboardData.profile ?? null) as Profile | null);
+        setEnrollment({
+          kind: dashboardData.enrollmentKind ?? null,
+          status: dashboardData.enrollmentStatus ?? null,
+        });
+        setCoursePriceKopecks(dashboardData.coursePriceKopecks ?? 500000);
         loadedUserIdRef.current = user.id;
       } finally {
         if (!cancelled) setDataLoading(false);
@@ -214,6 +225,7 @@ function Dashboard() {
   const completedCount = completedIds.size;
   const progressPct = totalDays ? Math.round((completedCount / totalDays) * 100) : 0;
   const isCourseCompleted = completedCount >= totalDays;
+  const isTrialEnrollment = enrollment.kind === "trial" && enrollment.status === "trial";
   const certificateRevoked = Boolean(certificate?.revoked_at);
   const currentDay = availableDay;
   const nextLesson =
@@ -268,7 +280,7 @@ function Dashboard() {
           style={{ background: "var(--gradient-hero)" }}
         >
           <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-white/10 blur-3xl" />
-          <div className="relative z-10 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div className="relative z-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-stretch">
             <div className="max-w-2xl">
               <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider">
                 <Flame className="h-3.5 w-3.5" />{" "}
@@ -305,57 +317,93 @@ function Dashboard() {
               </div>
             </div>
 
-            {isCourseCompleted && (
-              <div
-                className={`rounded-2xl border p-5 backdrop-blur lg:w-[330px] ${
-                  certificateRevoked
-                    ? "border-red-200 bg-red-500/95 text-white shadow-[0_20px_45px_rgba(220,38,38,0.28)]"
-                    : "border-white/25 bg-white/12"
-                }`}
-              >
-                <div className="flex items-start gap-3">
-                  <div
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
-                      certificateRevoked ? "bg-white/20 text-white" : "bg-white/20 text-white"
-                    }`}
-                  >
-                    {certificateRevoked ? (
-                      <TriangleAlert className="h-5 w-5" />
-                    ) : (
-                      <Award className="h-5 w-5" />
-                    )}
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold uppercase tracking-wide opacity-80">
-                      {certificateRevoked ? "Сертификат аннулирован" : "Цифровой сертификат"}
-                    </div>
-                    {certificate ? (
-                      <p className="mt-1 text-sm leading-relaxed opacity-90">
-                        {certificateRevoked
-                          ? `Сертификат ${certificate.certificate_number} аннулирован. Он больше не подтверждает прохождение курса.`
-                          : `Сертификат ${certificate.certificate_number} уже доступен для просмотра, скачивания и проверки подлинности.`}
-                      </p>
-                    ) : (
-                      <p className="mt-1 text-sm leading-relaxed opacity-90">
-                        Сертификат появится здесь после принятия последнего домашнего задания.
-                      </p>
-                    )}
-                  </div>
+            {isTrialEnrollment && !isAdmin ? (
+              <aside className="rounded-2xl border border-white/25 bg-white/12 p-5 text-white shadow-sm backdrop-blur">
+                <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-white/85">
+                  <QrCode className="h-4 w-4" /> Полный курс
                 </div>
-                {certificate && (
-                  <Button
-                    asChild
-                    className={`mt-5 w-full bg-white hover:bg-white/90 ${
-                      certificateRevoked ? "text-red-600" : "text-primary"
-                    }`}
-                  >
-                    <Link to="/certificates/$code" params={{ code: certificate.verification_code }}>
-                      {certificateRevoked ? "Посмотреть статус" : "Открыть сертификат"}{" "}
-                      <ExternalLink className="h-4 w-4" />
-                    </Link>
-                  </Button>
-                )}
-              </div>
+                <p className="mt-2 text-sm leading-relaxed text-white/90">
+                  Хочешь пройти весь курс? Оплати его по QR-коду.
+                </p>
+                <div className="mt-3 flex items-center justify-between gap-3">
+                  <span className="text-sm text-white/85">Стоимость курса</span>
+                  <strong className="text-xl font-extrabold">
+                    {new Intl.NumberFormat("ru-RU", {
+                      style: "currency",
+                      currency: "RUB",
+                      maximumFractionDigits: 0,
+                    }).format(coursePriceKopecks / 100)}
+                  </strong>
+                </div>
+                <div className="mt-4 flex justify-center rounded-xl bg-white p-2">
+                  <img
+                    src="/images/payment-sbp-qr.png"
+                    alt="QR-код для оплаты полного курса QA Start"
+                    className="h-36 w-36 object-contain"
+                    loading="lazy"
+                  />
+                </div>
+                <p className="mt-3 text-xs leading-relaxed text-white/90">
+                  В комментарии к переводу укажи:{" "}
+                  <span className="font-bold">Оплата за курс QA Start, {name}</span>.
+                </p>
+              </aside>
+            ) : (
+              isCourseCompleted && (
+                <div
+                  className={`rounded-2xl border p-5 backdrop-blur lg:w-[330px] ${
+                    certificateRevoked
+                      ? "border-red-200 bg-red-500/95 text-white shadow-[0_20px_45px_rgba(220,38,38,0.28)]"
+                      : "border-white/25 bg-white/12"
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                        certificateRevoked ? "bg-white/20 text-white" : "bg-white/20 text-white"
+                      }`}
+                    >
+                      {certificateRevoked ? (
+                        <TriangleAlert className="h-5 w-5" />
+                      ) : (
+                        <Award className="h-5 w-5" />
+                      )}
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold uppercase tracking-wide opacity-80">
+                        {certificateRevoked ? "Сертификат аннулирован" : "Цифровой сертификат"}
+                      </div>
+                      {certificate ? (
+                        <p className="mt-1 text-sm leading-relaxed opacity-90">
+                          {certificateRevoked
+                            ? `Сертификат ${certificate.certificate_number} аннулирован. Он больше не подтверждает прохождение курса.`
+                            : `Сертификат ${certificate.certificate_number} уже доступен для просмотра, скачивания и проверки подлинности.`}
+                        </p>
+                      ) : (
+                        <p className="mt-1 text-sm leading-relaxed opacity-90">
+                          Сертификат появится здесь после принятия последнего домашнего задания.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {certificate && (
+                    <Button
+                      asChild
+                      className={`mt-5 w-full bg-white hover:bg-white/90 ${
+                        certificateRevoked ? "text-red-600" : "text-primary"
+                      }`}
+                    >
+                      <Link
+                        to="/certificates/$code"
+                        params={{ code: certificate.verification_code }}
+                      >
+                        {certificateRevoked ? "Посмотреть статус" : "Открыть сертификат"}{" "}
+                        <ExternalLink className="h-4 w-4" />
+                      </Link>
+                    </Button>
+                  )}
+                </div>
+              )
             )}
           </div>
         </section>

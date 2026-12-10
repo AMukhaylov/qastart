@@ -24,7 +24,7 @@ export async function getCourseScheduleForUser(userId: string, now = new Date())
       .maybeSingle(),
     (supabaseAdmin as never as { from: (name: string) => any })
       .from("commerce_settings")
-      .select("registration_enabled,trial_enabled,trial_days")
+      .select("registration_enabled,trial_enabled,trial_days,price_kopecks")
       .eq("id", true)
       .maybeSingle(),
     supabaseAdmin.auth.admin.getUserById(userId),
@@ -56,6 +56,7 @@ export async function getCourseScheduleForUser(userId: string, now = new Date())
     trialEnabled: commerceSettings?.trial_enabled === true,
     registrationEnabled: commerceSettings?.registration_enabled === true,
     trialDays: commerceSettings?.trial_days ?? [],
+    coursePriceKopecks: commerceSettings?.price_kopecks ?? 500000,
   };
 }
 
