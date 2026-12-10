@@ -653,10 +653,6 @@ function Register2Page() {
               <h2 className="mx-auto mt-3 max-w-3xl text-center font-display text-3xl font-extrabold sm:text-4xl">
                 «Большие перемены начинаются с маленьких шагов!»
               </h2>
-              <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-white/85">
-                Первые два урока доступны БЕСПЛАТНО. Познакомься с профессией и реши, подходит ли
-                тебе QA.
-              </p>
               <div
                 id="registration-form"
                 className="mx-auto mt-8 max-w-4xl scroll-mt-36 rounded-[1.5rem] border-2 border-primary/40 bg-white p-5 text-foreground shadow-lg shadow-slate-950/10 sm:p-8"
