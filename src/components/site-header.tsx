@@ -21,7 +21,13 @@ function scrollToHomeSection(event: MouseEvent<HTMLAnchorElement>, sectionId: st
   section.scrollIntoView({ behavior: "smooth" });
 }
 
-export function SiteHeader({ showPublicNavigation = true }: { showPublicNavigation?: boolean }) {
+export function SiteHeader({
+  showPublicNavigation = true,
+  showLoginButton = false,
+}: {
+  showPublicNavigation?: boolean;
+  showLoginButton?: boolean;
+}) {
   const { user, signOut, isAdmin } = useAuth();
   const [profile, setProfile] = useState<{
     full_name: string | null;
@@ -99,7 +105,7 @@ export function SiteHeader({ showPublicNavigation = true }: { showPublicNavigati
           )}
 
           <div className="flex items-center gap-2">
-            {!user && showPublicNavigation && (
+            {!user && showPublicNavigation && !showLoginButton && (
               <a
                 href="/#free-trial"
                 onClick={(event) => scrollToHomeSection(event, "free-trial")}
@@ -107,6 +113,11 @@ export function SiteHeader({ showPublicNavigation = true }: { showPublicNavigati
               >
                 Попробовать бесплатно
               </a>
+            )}
+            {!user && showLoginButton && (
+              <Button asChild variant="hero" size="sm" className="shrink-0">
+                <Link to="/auth">Войти</Link>
+              </Button>
             )}
             {user ? (
               <>

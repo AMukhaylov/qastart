@@ -28,6 +28,7 @@ import {
   Users,
   Award,
   GraduationCap,
+  MessageCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -346,7 +347,7 @@ function Register2Page() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <SiteHeader />
+      <SiteHeader showLoginButton />
       <main className="flex-1">
         <section className="pt-6 pb-10 md:pt-8 md:pb-14">
           <div className="container-page grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
@@ -381,11 +382,23 @@ function Register2Page() {
                   <UserCheck className="h-4 w-4 text-primary" /> С поддержкой наставника
                 </span>
               </div>
-              <Button asChild size="xl" variant="hero" className="mt-7">
-                <a href="#registration-form">
-                  Попробовать бесплатно <ArrowLeft className="h-5 w-5 rotate-[-90deg]" />
-                </a>
-              </Button>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Button asChild size="xl" variant="hero">
+                  <a href="#registration-form">
+                    Попробовать бесплатно <ArrowLeft className="h-5 w-5 rotate-[-90deg]" />
+                  </a>
+                </Button>
+                <Button
+                  asChild
+                  size="xl"
+                  variant="outline"
+                  className="border-[#0077ff]/30 text-[#0077ff] hover:bg-[#0077ff]/5 hover:text-[#0066dd]"
+                >
+                  <a href="https://vk.ru/qa_school" target="_blank" rel="noopener noreferrer">
+                    <MessageCircle className="h-5 w-5" /> Написать в VK
+                  </a>
+                </Button>
+              </div>
               <p className="mt-3 text-sm text-muted-foreground">
                 Первые 2 урока бесплатно · Без обязательств
               </p>
