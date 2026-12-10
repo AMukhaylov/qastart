@@ -15,6 +15,19 @@ import {
   Heart,
   Sprout,
   ShieldCheck,
+  BookOpen,
+  Bug,
+  Layers,
+  Sparkles,
+  Globe,
+  Search,
+  Code2,
+  Database,
+  Briefcase,
+  FileText,
+  Users,
+  Award,
+  GraduationCap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -32,6 +45,7 @@ import {
 import { getPublicCourseOffer } from "@/server/commerce.functions";
 import { registerStudent } from "@/server/self-registration.functions";
 import archiePortrait from "@/assets/archie-study-transparent.png";
+import mentorPhoto from "@/assets/mentor-mukhailov.jpg";
 
 export const Route = createFileRoute("/register2")({ component: Register2Page });
 
@@ -93,6 +107,93 @@ const REGISTRATION_BENEFITS = [
     description: "Узнай, что изучать дальше и как продолжить развитие в профессии тестировщика.",
     image: "/images/register-benefits/roadmap.png",
     alt: "Арчи строит карьерный маршрут к цели в QA",
+  },
+];
+
+const COURSE_PROGRAM = [
+  {
+    day: "День 1",
+    title: "Что такое тестирование",
+    icon: BookOpen,
+    desc: "Знакомство с профессией QA и базовыми понятиями",
+  },
+  {
+    day: "День 2",
+    title: "Как работает IT-команда",
+    icon: Users,
+    desc: "Роли в команде, взаимодействие участников и место QA",
+  },
+  {
+    day: "День 3",
+    title: "Тест-кейсы и чек-листы",
+    icon: ClipboardCheck,
+    desc: "Учимся описывать проверки понятно",
+  },
+  {
+    day: "День 4",
+    title: "Баги и баг-репорты",
+    icon: Bug,
+    desc: "Дефекты, Severity, Priority и понятный баг-репорт",
+  },
+  {
+    day: "День 5",
+    title: "Виды и уровни тестирования",
+    icon: Layers,
+    desc: "Functional, Smoke, Regression, Integration и UI",
+  },
+  {
+    day: "День 6",
+    title: "Техники тест-дизайна",
+    icon: Sparkles,
+    desc: "Классы эквивалентности, граничные значения",
+  },
+  {
+    day: "День 7",
+    title: "Клиент-серверная архитектура",
+    icon: Globe,
+    desc: "Как устроены приложения изнутри",
+  },
+  {
+    day: "День 8",
+    title: "DevTools для тестировщика",
+    icon: Search,
+    desc: "Elements, Console, Network и разбор запросов",
+  },
+  {
+    day: "День 9",
+    title: "API и HTTP",
+    icon: Code2,
+    desc: "REST, JSON, методы запросов и HTTP status codes",
+  },
+  {
+    day: "День 10",
+    title: "Postman",
+    icon: PlayCircle,
+    desc: "Params, Headers, Body, переменные и практика API",
+  },
+  {
+    day: "День 11",
+    title: "SQL и базы данных",
+    icon: Database,
+    desc: "SELECT, WHERE, ORDER BY, JOIN и проверка данных",
+  },
+  {
+    day: "День 12",
+    title: "Методологии разработки",
+    icon: Briefcase,
+    desc: "Waterfall, Agile, Scrum, Kanban: как устроены и чем отличаются",
+  },
+  {
+    day: "День 13",
+    title: "Твой первый день QA",
+    icon: FileText,
+    desc: "Получаем реальную QA-задачу и тестируем на учебном стенде",
+  },
+  {
+    day: "День 14",
+    title: "Итоговый тест",
+    icon: Target,
+    desc: "Финальная проверка знаний по всему курсу",
   },
 ];
 
@@ -460,63 +561,99 @@ function Register2Page() {
             </div>
           </div>
         </section>
-        <section id="program" className="py-16 md:py-20">
+        <section id="program" className="bg-[var(--gradient-soft)] py-20 md:py-24">
           <div className="container-page">
-            <SectionHeading
-              badge="14 дней"
-              title="Твой маршрут обучения"
-              subtitle="Каждый день — новая тема, понятная теория и интерактивная практика."
-            />
-            <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                "Что такое тестирование",
-                "Как работает IT-команда",
-                "Тест-кейсы и чек-листы",
-                "Баги и баг-репорты",
-                "Виды тестирования",
-                "Техники тест-дизайна",
-                "Клиент-серверная архитектура",
-                "DevTools",
-                "API и HTTP",
-                "Postman",
-                "SQL и базы данных",
-                "Методологии разработки",
-                "Твой первый день QA",
-                "Итоговый тест",
-              ].map((item, index) => (
-                <article
-                  key={item}
-                  className="rounded-xl border border-border bg-card p-4 shadow-sm"
-                >
-                  <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-                    День {index + 1}
-                  </p>
-                  <h3 className="mt-2 font-display font-bold">{item}</h3>
-                </article>
-              ))}
+            <div className="mx-auto max-w-2xl text-center">
+              <div className="inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
+                14 дней
+              </div>
+              <h2 className="mt-4 text-3xl font-extrabold tracking-tight md:text-5xl">
+                Твой маршрут обучения
+              </h2>
+              <p className="mt-4 text-lg text-muted-foreground">
+                Каждый день посвящён новой теме: понятная теория, примеры, интерактивные задания и
+                небольшая практика. Двигайся последовательно, и через две недели соберётся полная
+                картина профессии.
+              </p>
+            </div>
+            <div className="relative mt-12">
+              <div className="absolute left-0 right-0 top-7 hidden h-px bg-border lg:block" />
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-7">
+                {COURSE_PROGRAM.map((item, index) => (
+                  <div
+                    key={item.day}
+                    className="group relative rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] transition-all hover:-translate-y-1 hover:shadow-[var(--shadow-card)]"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                        <item.icon className="h-5 w-5" />
+                      </div>
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        {item.day}
+                      </span>
+                    </div>
+                    <h3 className="mt-4 font-display text-sm font-bold leading-snug">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                      {item.desc}
+                    </p>
+                    <div className="absolute -left-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground shadow-[var(--shadow-glow)]">
+                      {index + 1}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </section>
-        <section id="mentor" className="bg-[var(--gradient-soft)] py-16 md:py-20">
+        <section id="mentor" className="py-20 md:py-24">
           <div className="container-page">
-            <SectionHeading
-              badge="Наставник"
-              title="Ты не останешься один"
-              subtitle="Практикующий QA-инженер поможет пройти путь от первых понятий до реальной учебной задачи."
-            />
-            <div className="mx-auto mt-8 grid max-w-4xl items-center gap-6 rounded-3xl border border-border bg-card p-6 shadow-sm sm:grid-cols-[220px_1fr] sm:p-8">
-              <img
-                src={REGISTRATION_BENEFITS[2].image}
-                alt={REGISTRATION_BENEFITS[2].alt}
-                className="mx-auto h-52 w-full object-contain"
-                loading="lazy"
-              />
-              <div>
-                <h3 className="font-display text-2xl font-bold">Личная обратная связь</h3>
-                <p className="mt-3 leading-relaxed text-muted-foreground">
-                  Разберём твои вопросы на индивидуальных встречах, а наставник проверит
-                  практические задания и объяснит, как улучшить результат.
-                </p>
+            <div className="mx-auto max-w-2xl text-center">
+              <div className="inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
+                Наставник
+              </div>
+              <h2 className="mt-4 text-3xl font-extrabold tracking-tight md:text-5xl">
+                О наставнике
+              </h2>
+              <p className="mt-4 text-lg text-muted-foreground">
+                Курс ведёт практикующий инженер, который помогал сотням новичков войти в профессию.
+              </p>
+            </div>
+            <div className="mx-auto mt-12 max-w-3xl">
+              <div className="flex flex-col items-center gap-8 rounded-3xl border border-border bg-card p-8 shadow-[var(--shadow-card)] md:flex-row md:items-start md:p-10">
+                <div className="relative shrink-0">
+                  <img
+                    src={mentorPhoto}
+                    alt="Артур Мухайлов — Senior QA Engineer"
+                    width={160}
+                    height={160}
+                    loading="lazy"
+                    className="h-32 w-32 rounded-3xl border border-border object-cover shadow-[var(--shadow-card)] md:h-40 md:w-40"
+                  />
+                  <div className="absolute -bottom-2 -right-2 flex h-9 w-9 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[var(--shadow-glow)]">
+                    <GraduationCap className="h-4 w-4" />
+                  </div>
+                </div>
+                <div className="flex-1 text-center md:text-left">
+                  <h3 className="font-display text-2xl font-extrabold md:text-3xl">
+                    Артур Мухайлов
+                  </h3>
+                  <p className="mt-2 text-muted-foreground">
+                    Senior QA Engineer • 8+ лет в тестировании • Ментор
+                  </p>
+                  <div className="mt-5 flex flex-wrap justify-center gap-2 md:justify-start">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
+                      <Award className="h-3.5 w-3.5" /> 8+ лет опыта
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
+                      <Users className="h-3.5 w-3.5" /> Сотни студентов
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
+                      <ClipboardCheck className="h-3.5 w-3.5" /> Проверка заданий
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
