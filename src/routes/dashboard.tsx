@@ -312,6 +312,14 @@ function Dashboard() {
           <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-white/10 blur-3xl" />
           <div className="relative z-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-stretch">
             <div className="flex min-h-[440px] flex-col justify-between">
+              <div className="inline-flex items-center gap-2 self-start rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider">
+                <Flame className="h-3.5 w-3.5" />{" "}
+                {isCourseCompleted
+                  ? "Курс завершён"
+                  : currentDay
+                    ? `День ${currentDay} из ${totalDays}`
+                    : "Ожидание начала"}
+              </div>
               <div className="flex min-h-[220px] flex-1 items-center justify-center py-2 lg:min-h-0">
                 <img
                   src={archieLaptop}
@@ -322,14 +330,6 @@ function Dashboard() {
                 />
               </div>
               <div className="max-w-2xl">
-                <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider">
-                  <Flame className="h-3.5 w-3.5" />{" "}
-                  {isCourseCompleted
-                    ? "Курс завершён"
-                    : currentDay
-                      ? `День ${currentDay} из ${totalDays}`
-                      : "Ожидание начала"}
-                </div>
                 <h1 className="mt-4 text-3xl md:text-4xl font-extrabold tracking-tight">
                   {isCourseCompleted ? `Поздравляем, ${name}` : `Привет, ${name} 👋`}
                 </h1>
