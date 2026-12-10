@@ -215,7 +215,6 @@ function Register2Page() {
   const [busy, setBusy] = useState(false);
   const [credentials, setCredentials] = useState<{ login: string; password: string } | null>(null);
   const [activeBenefit, setActiveBenefit] = useState(0);
-  const [slideProgress, setSlideProgress] = useState(0);
   const swipeStart = useRef<{ pointerId: number; x: number } | null>(null);
 
   useEffect(() => {
@@ -248,15 +247,10 @@ function Register2Page() {
   }
 
   useEffect(() => {
-    setSlideProgress(0);
-    const frame = window.requestAnimationFrame(() => setSlideProgress(100));
     const timer = window.setTimeout(() => {
       setActiveBenefit((current) => (current + 1) % REGISTRATION_BENEFITS.length);
     }, 7000);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.clearTimeout(timer);
-    };
+    return () => window.clearTimeout(timer);
   }, [activeBenefit]);
 
   useEffect(() => {
@@ -421,55 +415,24 @@ function Register2Page() {
                   {REGISTRATION_BENEFITS[activeBenefit].description}
                 </p>
               </div>
-              <div className="mt-4 flex items-center justify-between">
-                <button
-                  type="button"
-                  className="rounded-lg p-2 text-primary hover:bg-primary/10"
-                  aria-label="Предыдущий слайд"
-                  onClick={() =>
-                    setActiveBenefit(
-                      (current) =>
-                        (current + REGISTRATION_BENEFITS.length - 1) % REGISTRATION_BENEFITS.length,
-                    )
-                  }
-                >
-                  ‹
-                </button>
+              <div className="mt-4 flex items-center justify-center">
                 <div
                   className="flex items-center gap-2"
                   aria-label={`Слайд ${activeBenefit + 1} из ${REGISTRATION_BENEFITS.length}`}
                 >
-                  {REGISTRATION_BENEFITS.map((benefit, index) =>
-                    index === activeBenefit ? (
-                      <span
-                        key={benefit.title}
-                        className="relative h-2.5 w-8 overflow-hidden rounded-full bg-primary/20"
-                        aria-current="step"
-                      >
-                        <span
-                          className="absolute inset-y-0 left-0 rounded-full bg-primary transition-[width] duration-[7000ms] ease-linear"
-                          style={{ width: `${slideProgress}%` }}
-                        />
-                      </span>
-                    ) : (
-                      <span
-                        key={benefit.title}
-                        className="h-2.5 w-2.5 rounded-full bg-primary/20"
-                        aria-hidden="true"
-                      />
-                    ),
-                  )}
+                  {REGISTRATION_BENEFITS.map((benefit, index) => (
+                    <span
+                      key={benefit.title}
+                      className={
+                        index === activeBenefit
+                          ? "h-3 w-3 rounded-full bg-primary"
+                          : "h-2.5 w-2.5 rounded-full bg-primary/20"
+                      }
+                      aria-current={index === activeBenefit ? "step" : undefined}
+                      aria-hidden={index !== activeBenefit}
+                    />
+                  ))}
                 </div>
-                <button
-                  type="button"
-                  className="rounded-lg p-2 text-primary hover:bg-primary/10"
-                  aria-label="Следующий слайд"
-                  onClick={() =>
-                    setActiveBenefit((current) => (current + 1) % REGISTRATION_BENEFITS.length)
-                  }
-                >
-                  ›
-                </button>
               </div>
             </div>
           </div>
