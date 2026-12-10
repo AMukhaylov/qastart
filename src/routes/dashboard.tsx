@@ -335,11 +335,11 @@ function Dashboard() {
                     }).format(coursePriceKopecks / 100)}
                   </strong>
                 </div>
-                <div className="mt-4 flex justify-center rounded-xl bg-white p-2">
+                <div className="mx-auto mt-4 w-fit rounded-xl bg-white p-2">
                   <img
                     src="/images/payment-sbp-qr.png"
                     alt="QR-код для оплаты полного курса QA Start"
-                    className="h-52 w-52 object-contain"
+                    className="h-40 w-40 object-contain"
                     loading="lazy"
                   />
                 </div>
