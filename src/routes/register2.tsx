@@ -643,21 +643,21 @@ function Register2Page() {
                 «Большие перемены начинаются с маленьких шагов!»
               </h2>
               <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-white/85">
-                Первые два урока доступны бесплатно. Познакомься с профессией и реши, подходит ли
+                Первые два урока доступны БЕСПЛАТНО. Познакомься с профессией и реши, подходит ли
                 тебе QA.
               </p>
               <div className="mt-8 rounded-[1.5rem] border-2 border-primary/40 bg-white p-5 text-foreground shadow-lg shadow-slate-950/10 sm:p-8">
                 <h2 className="mb-2 text-center font-display text-2xl font-bold leading-tight tracking-tight">
                   {credentials ? "Ты в QA Start!" : "Форма регистрации"}
                 </h2>
-                <p className="mt-1 text-center font-sans text-sm leading-6 text-muted-foreground">
+                <p className="mt-1 text-center font-sans text-base leading-6 text-muted-foreground">
                   {credentials
                     ? "Аккаунт создан, ты уже вошёл. Сохрани логин и пароль — они понадобятся для следующих входов."
                     : "Создай аккаунт и получи доступ к первым урокам. Подтверждать email не нужно."}
                 </p>
                 {!credentials && (
-                  <p className="mt-1 text-center text-base text-muted-foreground">
-                    Первые два урока бесплатно.{" "}
+                  <p className="mt-1 text-center font-sans text-base leading-6 text-muted-foreground">
+                    Первые два урока БЕСПЛАТНО.{" "}
                     <strong className="font-bold text-foreground">
                       Полный курс со всеми описанными преимуществами — {price}.
                     </strong>
@@ -694,7 +694,7 @@ function Register2Page() {
                       <Copy className="h-4 w-4" /> Скопировать логин и пароль
                     </Button>
                     <p className="text-sm leading-6 text-muted-foreground">
-                      Первые два урока бесплатно. Если захочешь продолжить, стоимость полного курса
+                      Первые два урока БЕСПЛАТНО. Если захочешь продолжить, стоимость полного курса
                       — {price}; продолжение подключит наставник. Для восстановления пароля
                       используй указанный email или напиши наставнику.
                     </p>
@@ -908,7 +908,7 @@ function Register2Page() {
                         disabled={busy}
                       >
                         {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                        {busy ? "Создаём аккаунт…" : "Открыть бесплатные уроки"}
+                        {busy ? "Создаём аккаунт…" : "Зарегистрироваться"}
                       </Button>
                     </form>
                   </>
