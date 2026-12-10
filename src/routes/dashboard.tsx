@@ -339,12 +339,12 @@ function Dashboard() {
                   <img
                     src="/images/payment-sbp-qr.png"
                     alt="QR-код для оплаты полного курса QA Start"
-                    className="h-36 w-36 object-contain"
+                    className="h-52 w-52 object-contain"
                     loading="lazy"
                   />
                 </div>
                 <p className="mt-3 text-xs leading-relaxed text-white/90">
-                  В комментарии к переводу укажи:{" "}
+                  В приложении банка введи сумму и комментарий:{" "}
                   <span className="font-bold">Оплата за курс QA Start, {name}</span>.
                 </p>
               </aside>
