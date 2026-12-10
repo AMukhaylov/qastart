@@ -673,10 +673,12 @@ function Register2Page() {
         </section>
         <section id="registration-form" className="scroll-mt-24 py-12 md:py-16">
           <div className="container-page">
-            <div className="mx-auto max-w-4xl rounded-[2rem] bg-gradient-to-br from-primary via-primary to-[#3925dc] p-5 text-primary-foreground shadow-xl shadow-primary/20 sm:p-8">
-              <p className="text-center text-sm font-semibold uppercase tracking-wide text-white/85">
+            <p className="mb-3 text-center">
+              <span className="inline-flex rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
                 Попробовать бесплатно
-              </p>
+              </span>
+            </p>
+            <div className="mx-auto max-w-4xl rounded-[2rem] bg-gradient-to-br from-primary via-primary to-[#3925dc] p-5 text-primary-foreground shadow-xl shadow-primary/20 sm:p-8">
               <h2 className="mx-auto mt-3 max-w-3xl text-center font-display text-3xl font-extrabold sm:text-4xl">
                 «Большие перемены начинаются с маленьких шагов!»
               </h2>
