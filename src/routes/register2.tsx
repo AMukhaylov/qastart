@@ -12,6 +12,9 @@ import {
   ClipboardCheck,
   Target,
   CheckCircle2,
+  Heart,
+  Sprout,
+  ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -246,17 +249,36 @@ function Register2Page() {
         <section className="py-10 md:py-14">
           <div className="container-page grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
             <div className="py-2">
-              <p className="text-sm font-bold uppercase tracking-wide text-primary">
+              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm">
+                <Heart className="h-3.5 w-3.5 text-primary" />
                 Интенсивный курс QA Start
-              </p>
-              <h1 className="mt-5 max-w-2xl font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-foreground sm:text-5xl md:text-6xl">
-                Попробуй профессию <span className="text-gradient-brand">тестировщика</span> за 14
-                дней
+              </div>
+              <h1 className="mt-6 max-w-2xl font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground md:text-6xl">
+                <span className="text-gradient-brand">Твой путь в тестирование</span>
+                <br />
+                начинается здесь
               </h1>
-              <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
-                Познакомься с QA на практике, прежде чем тратить деньги на дорогое и длительное
-                обучение.
+              <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground md:text-xl">
+                14 дней интерактивных уроков, домашних заданий, обратной связи наставника и итоговый
+                сертификат. Всё, чтобы спокойно познакомиться с QA.
               </p>
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <Sprout className="h-4 w-4 text-primary" /> Для новичков
+                </span>
+                <span className="text-border" aria-hidden="true">
+                  •
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4 text-primary" /> Без опыта
+                </span>
+                <span className="text-border" aria-hidden="true">
+                  •
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <UserCheck className="h-4 w-4 text-primary" /> С поддержкой наставника
+                </span>
+              </div>
               <Button asChild size="xl" variant="hero" className="mt-7">
                 <a href="#registration-form">
                   Попробовать бесплатно <ArrowLeft className="h-5 w-5 rotate-[-90deg]" />
