@@ -53,7 +53,7 @@ export const Route = createFileRoute("/register2")({ component: Register2Page })
 function RegistrationError({ message }: { message?: string }) {
   if (!message) return null;
   return (
-    <p className="text-sm text-rose-100" role="alert">
+    <p className="text-sm text-destructive" role="alert">
       {message}
     </p>
   );
@@ -678,276 +678,280 @@ function Register2Page() {
                 Попробовать бесплатно
               </p>
               <h2 className="mx-auto mt-3 max-w-3xl text-center font-display text-3xl font-extrabold sm:text-4xl">
-                Большие перемены начинаются с маленького шага
+                «Большие перемены начинаются с маленьких шагов!»
               </h2>
               <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-white/85">
                 Первые два урока доступны бесплатно. Познакомься с профессией и реши, подходит ли
                 тебе QA.
               </p>
-              <h2 className="mb-2 mt-8 border-t border-white/25 pt-7 text-center font-display text-2xl font-bold leading-tight tracking-tight">
-                {credentials ? "Ты в QA Start!" : "Форма регистрации"}
-              </h2>
-              <p className="mt-1 text-center font-sans text-sm leading-6 text-white/85">
-                {credentials
-                  ? "Аккаунт создан, ты уже вошёл. Сохрани логин и пароль — они понадобятся для следующих входов."
-                  : "Создай аккаунт и получи доступ к первым урокам. Подтверждать email не нужно."}
-              </p>
-              {!credentials && (
-                <p className="mt-1 text-center text-base text-white/90">
-                  Первые два урока бесплатно.{" "}
-                  <strong className="font-bold text-white">
-                    Полный курс со всеми описанными преимуществами — {price}.
-                  </strong>
+              <div className="mt-8 rounded-[1.5rem] border-2 border-primary/40 bg-white p-5 text-foreground shadow-lg shadow-slate-950/10 sm:p-8">
+                <h2 className="mb-2 text-center font-display text-2xl font-bold leading-tight tracking-tight">
+                  {credentials ? "Ты в QA Start!" : "Форма регистрации"}
+                </h2>
+                <p className="mt-1 text-center font-sans text-sm leading-6 text-muted-foreground">
+                  {credentials
+                    ? "Аккаунт создан, ты уже вошёл. Сохрани логин и пароль — они понадобятся для следующих входов."
+                    : "Создай аккаунт и получи доступ к первым урокам. Подтверждать email не нужно."}
                 </p>
-              )}
-              {credentials ? (
-                <div className="mt-6 space-y-4 rounded-2xl bg-white p-5 text-foreground">
-                  <p className="text-sm leading-6 text-muted-foreground">
-                    Письмо для подтверждения регистрации не отправляется. Email привязан для
-                    восстановления пароля.
+                {!credentials && (
+                  <p className="mt-1 text-center text-base text-muted-foreground">
+                    Первые два урока бесплатно.{" "}
+                    <strong className="font-bold text-foreground">
+                      Полный курс со всеми описанными преимуществами — {price}.
+                    </strong>
                   </p>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Логин</p>
-                    <p className="mt-1 break-all font-mono text-lg font-semibold">
-                      {credentials.login}
+                )}
+                {credentials ? (
+                  <div className="mt-6 space-y-4 rounded-2xl bg-primary/[0.04] p-5">
+                    <p className="text-sm leading-6 text-muted-foreground">
+                      Письмо для подтверждения регистрации не отправляется. Email привязан для
+                      восстановления пароля.
                     </p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Email для восстановления</p>
-                    <p className="mt-1 break-all text-sm font-medium">{email}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Пароль</p>
-                    <p className="mt-1 break-all font-mono text-lg font-semibold">
-                      {credentials.password}
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full"
-                    onClick={() => void copyCredentials()}
-                  >
-                    <Copy className="h-4 w-4" /> Скопировать логин и пароль
-                  </Button>
-                  <p className="text-sm leading-6 text-muted-foreground">
-                    Первые два урока бесплатно. Если захочешь продолжить, стоимость полного курса —{" "}
-                    {price}; продолжение подключит наставник. Для восстановления пароля используй
-                    указанный email или напиши наставнику.
-                  </p>
-                  <Button
-                    className="w-full"
-                    size="lg"
-                    onClick={() => void navigate({ to: "/dashboard" })}
-                  >
-                    Открыть бесплатные уроки
-                  </Button>
-                </div>
-              ) : (
-                <>
-                  <form
-                    onSubmit={submit}
-                    noValidate
-                    className="mt-6 grid gap-x-5 gap-y-4 text-white sm:grid-cols-2"
-                  >
-                    <div className="space-y-2">
-                      <Label htmlFor="first">Имя</Label>
-                      <Input
-                        id="first"
-                        autoComplete="given-name"
-                        maxLength={60}
-                        required
-                        className="h-11 rounded-xl border-slate-200 bg-white text-slate-950 placeholder:text-slate-400 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
-                        aria-invalid={Boolean(errors.firstName)}
-                        aria-describedby={errors.firstName ? "first-error" : undefined}
-                        value={firstName}
-                        onChange={(event) => {
-                          setFirstName(event.target.value);
-                          updateField("firstName");
-                        }}
-                      />
-                      {errors.firstName && (
-                        <p id="first-error" className="text-sm text-destructive" role="alert">
-                          {errors.firstName}
-                        </p>
-                      )}
+                    <div>
+                      <p className="text-sm text-muted-foreground">Логин</p>
+                      <p className="mt-1 break-all font-mono text-lg font-semibold">
+                        {credentials.login}
+                      </p>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="last">Фамилия</Label>
-                      <Input
-                        id="last"
-                        autoComplete="family-name"
-                        maxLength={60}
-                        required
-                        className="h-11 rounded-xl border-slate-200 bg-white text-slate-950 placeholder:text-slate-400 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
-                        aria-invalid={Boolean(errors.lastName)}
-                        aria-describedby={errors.lastName ? "last-error" : undefined}
-                        value={lastName}
-                        onChange={(event) => {
-                          setLastName(event.target.value);
-                          updateField("lastName");
-                        }}
-                      />
-                      {errors.lastName && (
-                        <p id="last-error" className="text-sm text-destructive" role="alert">
-                          {errors.lastName}
-                        </p>
-                      )}
+                    <div>
+                      <p className="text-sm text-muted-foreground">Email для восстановления</p>
+                      <p className="mt-1 break-all text-sm font-medium">{email}</p>
                     </div>
-                    <div className="space-y-2 sm:col-span-2">
-                      <Label htmlFor="email">Электронная почта</Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        autoComplete="email"
-                        inputMode="email"
-                        autoCapitalize="none"
-                        maxLength={254}
-                        required
-                        className="h-11 rounded-xl border-slate-200 bg-white text-slate-950 placeholder:text-slate-400 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
-                        aria-invalid={Boolean(errors.email)}
-                        aria-describedby={errors.email ? "email-error" : undefined}
-                        title="Email нужен только для восстановления пароля. Подтверждать его не нужно."
-                        value={email}
-                        onChange={(event) => {
-                          setEmail(event.target.value);
-                          updateField("email");
-                        }}
-                      />
-                      {errors.email && (
-                        <p id="email-error" className="text-sm text-destructive" role="alert">
-                          {errors.email}
-                        </p>
-                      )}
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="password">Пароль</Label>
-                      <div className="relative">
-                        <Input
-                          id="password"
-                          type={showPassword ? "text" : "password"}
-                          autoComplete="new-password"
-                          maxLength={72}
-                          required
-                          className="h-11 rounded-xl border-slate-200 bg-white pr-12 text-slate-950 placeholder:text-slate-400 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
-                          aria-invalid={Boolean(errors.password)}
-                          aria-describedby={errors.password ? "password-error" : undefined}
-                          value={password}
-                          onChange={(event) => {
-                            setPassword(event.target.value);
-                            updateField("password");
-                            updateField("passwordConfirmation");
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-500 hover:text-slate-900"
-                          aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
-                          onClick={() => setShowPassword((visible) => !visible)}
-                        >
-                          {showPassword ? (
-                            <EyeOff className="h-4 w-4" />
-                          ) : (
-                            <Eye className="h-4 w-4" />
-                          )}
-                        </button>
-                      </div>
-                      {errors.password && (
-                        <p id="password-error" className="text-sm text-destructive" role="alert">
-                          {errors.password}
-                        </p>
-                      )}
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="password-confirmation">Повтори пароль</Label>
-                      <div className="relative">
-                        <Input
-                          id="password-confirmation"
-                          type={showPasswordConfirmation ? "text" : "password"}
-                          autoComplete="new-password"
-                          maxLength={72}
-                          required
-                          className="h-11 rounded-xl border-slate-200 bg-white pr-12 text-slate-950 placeholder:text-slate-400 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
-                          aria-invalid={Boolean(errors.passwordConfirmation)}
-                          aria-describedby={
-                            errors.passwordConfirmation ? "password-confirmation-error" : undefined
-                          }
-                          value={passwordConfirmation}
-                          onChange={(event) => {
-                            setPasswordConfirmation(event.target.value);
-                            updateField("passwordConfirmation");
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-500 hover:text-slate-900"
-                          aria-label={
-                            showPasswordConfirmation ? "Скрыть пароль" : "Показать пароль"
-                          }
-                          onClick={() => setShowPasswordConfirmation((visible) => !visible)}
-                        >
-                          {showPasswordConfirmation ? (
-                            <EyeOff className="h-4 w-4" />
-                          ) : (
-                            <Eye className="h-4 w-4" />
-                          )}
-                        </button>
-                      </div>
-                      {errors.passwordConfirmation && (
-                        <p
-                          id="password-confirmation-error"
-                          className="text-sm text-destructive"
-                          role="alert"
-                        >
-                          {errors.passwordConfirmation}
-                        </p>
-                      )}
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 font-sans text-sm leading-6 text-slate-900 sm:text-base">
-                        <input
-                          className="mt-1"
-                          type="checkbox"
-                          checked={consent}
-                          aria-invalid={Boolean(errors.consent)}
-                          aria-describedby={errors.consent ? "consent-error" : undefined}
-                          onChange={(event) => {
-                            setConsent(event.target.checked);
-                            updateField("consent");
-                          }}
-                        />
-                        <span>
-                          Соглашаюсь на обработку персональных данных по{" "}
-                          <Link className="text-primary underline" to="/privacy">
-                            политике конфиденциальности
-                          </Link>
-                          .
-                        </span>
-                      </label>
-                      {errors.consent && (
-                        <p
-                          id="consent-error"
-                          className="mt-2 text-sm text-destructive"
-                          role="alert"
-                        >
-                          {errors.consent}
-                        </p>
-                      )}
-                    </div>
-                    <div className="sm:col-span-2">
-                      <RegistrationError message={submitError} />
+                    <div>
+                      <p className="text-sm text-muted-foreground">Пароль</p>
+                      <p className="mt-1 break-all font-mono text-lg font-semibold">
+                        {credentials.password}
+                      </p>
                     </div>
                     <Button
-                      className="w-full rounded-xl font-sans text-base shadow-lg shadow-primary/20 transition-transform hover:-translate-y-0.5 sm:col-span-2"
-                      size="lg"
-                      disabled={busy}
+                      type="button"
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => void copyCredentials()}
                     >
-                      {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                      {busy ? "Создаём аккаунт…" : "Открыть бесплатные уроки"}
+                      <Copy className="h-4 w-4" /> Скопировать логин и пароль
                     </Button>
-                  </form>
-                </>
-              )}
+                    <p className="text-sm leading-6 text-muted-foreground">
+                      Первые два урока бесплатно. Если захочешь продолжить, стоимость полного курса
+                      — {price}; продолжение подключит наставник. Для восстановления пароля
+                      используй указанный email или напиши наставнику.
+                    </p>
+                    <Button
+                      className="w-full"
+                      size="lg"
+                      onClick={() => void navigate({ to: "/dashboard" })}
+                    >
+                      Открыть бесплатные уроки
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <form
+                      onSubmit={submit}
+                      noValidate
+                      className="mt-6 grid gap-x-5 gap-y-4 text-foreground sm:grid-cols-2"
+                    >
+                      <div className="space-y-2">
+                        <Label htmlFor="first">Имя</Label>
+                        <Input
+                          id="first"
+                          autoComplete="given-name"
+                          maxLength={60}
+                          required
+                          className="h-11 rounded-xl border-slate-200 bg-white text-slate-950 placeholder:text-slate-400 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
+                          aria-invalid={Boolean(errors.firstName)}
+                          aria-describedby={errors.firstName ? "first-error" : undefined}
+                          value={firstName}
+                          onChange={(event) => {
+                            setFirstName(event.target.value);
+                            updateField("firstName");
+                          }}
+                        />
+                        {errors.firstName && (
+                          <p id="first-error" className="text-sm text-destructive" role="alert">
+                            {errors.firstName}
+                          </p>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="last">Фамилия</Label>
+                        <Input
+                          id="last"
+                          autoComplete="family-name"
+                          maxLength={60}
+                          required
+                          className="h-11 rounded-xl border-slate-200 bg-white text-slate-950 placeholder:text-slate-400 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
+                          aria-invalid={Boolean(errors.lastName)}
+                          aria-describedby={errors.lastName ? "last-error" : undefined}
+                          value={lastName}
+                          onChange={(event) => {
+                            setLastName(event.target.value);
+                            updateField("lastName");
+                          }}
+                        />
+                        {errors.lastName && (
+                          <p id="last-error" className="text-sm text-destructive" role="alert">
+                            {errors.lastName}
+                          </p>
+                        )}
+                      </div>
+                      <div className="space-y-2 sm:col-span-2">
+                        <Label htmlFor="email">Электронная почта</Label>
+                        <Input
+                          id="email"
+                          type="email"
+                          autoComplete="email"
+                          inputMode="email"
+                          autoCapitalize="none"
+                          maxLength={254}
+                          required
+                          className="h-11 rounded-xl border-slate-200 bg-white text-slate-950 placeholder:text-slate-400 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
+                          aria-invalid={Boolean(errors.email)}
+                          aria-describedby={errors.email ? "email-error" : undefined}
+                          title="Email нужен только для восстановления пароля. Подтверждать его не нужно."
+                          value={email}
+                          onChange={(event) => {
+                            setEmail(event.target.value);
+                            updateField("email");
+                          }}
+                        />
+                        {errors.email && (
+                          <p id="email-error" className="text-sm text-destructive" role="alert">
+                            {errors.email}
+                          </p>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="password">Пароль</Label>
+                        <div className="relative">
+                          <Input
+                            id="password"
+                            type={showPassword ? "text" : "password"}
+                            autoComplete="new-password"
+                            maxLength={72}
+                            required
+                            className="h-11 rounded-xl border-slate-200 bg-white pr-12 text-slate-950 placeholder:text-slate-400 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
+                            aria-invalid={Boolean(errors.password)}
+                            aria-describedby={errors.password ? "password-error" : undefined}
+                            value={password}
+                            onChange={(event) => {
+                              setPassword(event.target.value);
+                              updateField("password");
+                              updateField("passwordConfirmation");
+                            }}
+                          />
+                          <button
+                            type="button"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-500 hover:text-slate-900"
+                            aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                            onClick={() => setShowPassword((visible) => !visible)}
+                          >
+                            {showPassword ? (
+                              <EyeOff className="h-4 w-4" />
+                            ) : (
+                              <Eye className="h-4 w-4" />
+                            )}
+                          </button>
+                        </div>
+                        {errors.password && (
+                          <p id="password-error" className="text-sm text-destructive" role="alert">
+                            {errors.password}
+                          </p>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="password-confirmation">Повтори пароль</Label>
+                        <div className="relative">
+                          <Input
+                            id="password-confirmation"
+                            type={showPasswordConfirmation ? "text" : "password"}
+                            autoComplete="new-password"
+                            maxLength={72}
+                            required
+                            className="h-11 rounded-xl border-slate-200 bg-white pr-12 text-slate-950 placeholder:text-slate-400 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
+                            aria-invalid={Boolean(errors.passwordConfirmation)}
+                            aria-describedby={
+                              errors.passwordConfirmation
+                                ? "password-confirmation-error"
+                                : undefined
+                            }
+                            value={passwordConfirmation}
+                            onChange={(event) => {
+                              setPasswordConfirmation(event.target.value);
+                              updateField("passwordConfirmation");
+                            }}
+                          />
+                          <button
+                            type="button"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-500 hover:text-slate-900"
+                            aria-label={
+                              showPasswordConfirmation ? "Скрыть пароль" : "Показать пароль"
+                            }
+                            onClick={() => setShowPasswordConfirmation((visible) => !visible)}
+                          >
+                            {showPasswordConfirmation ? (
+                              <EyeOff className="h-4 w-4" />
+                            ) : (
+                              <Eye className="h-4 w-4" />
+                            )}
+                          </button>
+                        </div>
+                        {errors.passwordConfirmation && (
+                          <p
+                            id="password-confirmation-error"
+                            className="text-sm text-destructive"
+                            role="alert"
+                          >
+                            {errors.passwordConfirmation}
+                          </p>
+                        )}
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 font-sans text-sm leading-6 text-slate-900 sm:text-base">
+                          <input
+                            className="mt-1"
+                            type="checkbox"
+                            checked={consent}
+                            aria-invalid={Boolean(errors.consent)}
+                            aria-describedby={errors.consent ? "consent-error" : undefined}
+                            onChange={(event) => {
+                              setConsent(event.target.checked);
+                              updateField("consent");
+                            }}
+                          />
+                          <span>
+                            Соглашаюсь на обработку персональных данных по{" "}
+                            <Link className="text-primary underline" to="/privacy">
+                              политике конфиденциальности
+                            </Link>
+                            .
+                          </span>
+                        </label>
+                        {errors.consent && (
+                          <p
+                            id="consent-error"
+                            className="mt-2 text-sm text-destructive"
+                            role="alert"
+                          >
+                            {errors.consent}
+                          </p>
+                        )}
+                      </div>
+                      <div className="sm:col-span-2">
+                        <RegistrationError message={submitError} />
+                      </div>
+                      <Button
+                        className="w-full rounded-xl font-sans text-base shadow-lg shadow-primary/20 transition-transform hover:-translate-y-0.5 sm:col-span-2"
+                        size="lg"
+                        disabled={busy}
+                      >
+                        {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                        {busy ? "Создаём аккаунт…" : "Открыть бесплатные уроки"}
+                      </Button>
+                    </form>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </section>
