@@ -388,6 +388,10 @@ function Dashboard() {
                   В приложении банка введи сумму и комментарий:{" "}
                   <span className="font-bold">Оплата за курс QA Start, {name}</span>.
                 </p>
+                <p className="mt-2 text-xs leading-relaxed text-white/90">
+                  После подтверждения оплаты чек отправим на эл. почту, указанную при регистрации, и
+                  откроем полный доступ к курсу.
+                </p>
               </aside>
             ) : (
               isCourseCompleted && (
