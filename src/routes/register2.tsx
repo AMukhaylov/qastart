@@ -399,9 +399,6 @@ function Register2Page() {
                   </a>
                 </Button>
               </div>
-              <p className="mt-3 text-sm text-muted-foreground">
-                Первые 2 урока бесплатно · Без обязательств
-              </p>
             </div>
             <div className="rounded-[2rem] border border-primary/10 bg-white/90 p-4 shadow-xl shadow-primary/10 sm:p-6">
               <div
