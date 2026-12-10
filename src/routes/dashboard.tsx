@@ -718,12 +718,9 @@ function Dashboard() {
                 return isLocked ? (
                   <div
                     key={l.id}
-                    className="group relative flex min-h-[220px] flex-col rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
+                    className="group flex min-h-[220px] flex-col rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
                     aria-disabled="true"
                   >
-                    <span className="absolute -top-2 -left-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground shadow-[var(--shadow-glow)]">
-                      {l.day_number}
-                    </span>
                     {cardContent}
                   </div>
                 ) : (
@@ -731,11 +728,8 @@ function Dashboard() {
                     key={l.id}
                     to="/lessons/$day"
                     params={{ day: String(l.day_number) }}
-                    className="group relative flex min-h-[220px] flex-col rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] transition-all hover:shadow-[var(--shadow-card)] hover:-translate-y-0.5"
+                    className="group flex min-h-[220px] flex-col rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] transition-all hover:shadow-[var(--shadow-card)] hover:-translate-y-0.5"
                   >
-                    <span className="absolute -top-2 -left-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground shadow-[var(--shadow-glow)]">
-                      {l.day_number}
-                    </span>
                     {cardContent}
                   </Link>
                 );
