@@ -169,7 +169,7 @@ function LandingPage() {
       active = false;
     };
   }, []);
-  const trialCount = offer?.trialDays.length ?? 2;
+  const trialCount = offer?.trialDays.length ?? 1;
   const trialLessonPrefix =
     trialCount === 1
       ? "Первый урок"

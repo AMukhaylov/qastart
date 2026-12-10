@@ -335,6 +335,11 @@ function Register2Page() {
     }
   }
 
+  const trialCount = offer?.trialDays.length ?? 1;
+  const trialLessonPrefix =
+    trialCount === 1
+      ? "Первый урок"
+      : `Первые ${trialCount} ${trialCount <= 4 ? "урока" : "уроков"}`;
   const price = new Intl.NumberFormat("ru-RU", {
     style: "currency",
     currency: "RUB",
@@ -667,7 +672,7 @@ function Register2Page() {
                 </p>
                 {!credentials && (
                   <p className="mt-1 text-center font-sans text-base leading-6 text-muted-foreground">
-                    Первые два урока БЕСПЛАТНО.{" "}
+                    {trialLessonPrefix} БЕСПЛАТНО.{" "}
                     <strong className="font-bold text-foreground">
                       Полный курс со всеми описанными преимуществами — {price}.
                     </strong>
@@ -704,8 +709,8 @@ function Register2Page() {
                       <Copy className="h-4 w-4" /> Скопировать логин и пароль
                     </Button>
                     <p className="text-sm leading-6 text-muted-foreground">
-                      Первые два урока БЕСПЛАТНО. Если захочешь продолжить, стоимость полного курса
-                      — {price}; продолжение подключит наставник. Для восстановления пароля
+                      {trialLessonPrefix} БЕСПЛАТНО. Если захочешь продолжить, стоимость полного
+                      курса — {price}; продолжение подключит наставник. Для восстановления пароля
                       используй указанный email или напиши наставнику.
                     </p>
                     <Button

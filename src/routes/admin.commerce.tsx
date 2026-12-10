@@ -134,7 +134,7 @@ function AdminCommerce() {
               defaultValue={
                 Array.isArray(settings?.trial_days) && settings.trial_days.length > 0
                   ? settings.trial_days.length
-                  : 2
+                  : 1
               }
             />
             <p className="text-xs text-muted-foreground">
