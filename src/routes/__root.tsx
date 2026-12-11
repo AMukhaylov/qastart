@@ -12,8 +12,7 @@ import appCss from "../styles.css?url";
 import { AuthProvider } from "@/hooks/use-auth";
 import { Toaster } from "@/components/ui/sonner";
 import { HolidayGarland } from "@/components/holiday-garland";
-
-const VK_PIXEL_ID = "3828525";
+import { VK_PIXEL_ID } from "@/lib/vk-pixel";
 const VK_PIXEL_BASE_CODE = `
 var _tmr = window._tmr || (window._tmr = []);
 _tmr.push({id: "${VK_PIXEL_ID}", type: "pageView", start: (new Date()).getTime()});
@@ -25,12 +24,6 @@ _tmr.push({id: "${VK_PIXEL_ID}", type: "pageView", start: (new Date()).getTime()
   if (w.opera == "[object Opera]") { d.addEventListener("DOMContentLoaded", f, false); } else { f(); }
 })(document, window, "tmr-code");
 `;
-
-declare global {
-  interface Window {
-    _tmr?: Array<Record<string, unknown>>;
-  }
-}
 
 function NotFoundComponent() {
   return (

@@ -45,6 +45,7 @@ import {
 } from "@/lib/registration-validation";
 import { getPublicCourseOffer } from "@/server/commerce.functions";
 import { registerStudent } from "@/server/self-registration.functions";
+import { trackVkGoal } from "@/lib/vk-pixel";
 import archiePortrait from "@/assets/archie-study-transparent.png";
 import mentorPhoto from "@/assets/mentor-mukhailov.jpg";
 
@@ -303,6 +304,7 @@ export function PublicLandingPage({
           consent: true,
         },
       });
+      trackVkGoal("registration_complete");
       const { error } = await supabase.auth.setSession({
         access_token: result.session.access_token,
         refresh_token: result.session.refresh_token,
