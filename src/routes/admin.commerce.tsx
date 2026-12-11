@@ -24,6 +24,8 @@ type Data = {
     total_kopecks: number;
     created_at: string;
     payment_details: string | null;
+    admin_recorded?: boolean;
+    access_revoked_at?: string | null;
     student: { full_name: string | null } | null;
   }>;
 };
@@ -194,14 +196,24 @@ function AdminCommerce() {
               <div>
                 <div className="flex flex-wrap items-center gap-3">
                   <h3 className="font-bold">
-                    Заказ №{order.order_number} · {order.student?.full_name ?? "Ученик"}
+                    Заказ №{order.order_number} · {order.student?.full_name ?? "Студент"}
                   </h3>
                   <span className="rounded-full bg-primary/10 px-3 py-1 text-sm">
                     {order.status}
                   </span>
+                  {order.admin_recorded && (
+                    <span className="rounded-full bg-violet-100 px-3 py-1 text-sm text-violet-800">
+                      Отмечено администратором
+                    </span>
+                  )}
+                  {order.access_revoked_at && (
+                    <span className="rounded-full bg-rose-100 px-3 py-1 text-sm text-rose-800">
+                      Доступ отозван
+                    </span>
+                  )}
                 </div>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  {order.format === "individual" ? "Индивидуально" : "Группа"} ·{" "}
+                  {order.format === "individual" ? "Индивидуально" : "Поток"} ·{" "}
                   {rubles(order.total_kopecks)} ·{" "}
                   {new Date(order.created_at).toLocaleString("ru-RU")}
                 </p>

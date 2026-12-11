@@ -2,7 +2,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { getRolesForAccessToken } from "./admin-auth.server";
+import { getRolesForAccessToken, getUserIdForAccessToken } from "./admin-auth.server";
 
 const access = z.object({ accessToken: z.string().min(20) });
 const groupId = z.string().uuid();
@@ -29,7 +29,7 @@ export const listAdminStudentGroups = createServerFn({ method: "POST" })
       await Promise.all([
         supabaseAdmin
           .from("student_groups" as any)
-          .select("id,name,description,created_at,updated_at")
+          .select("id,name,description,created_at,updated_at,archived_at")
           .order("name"),
         supabaseAdmin.from("group_students" as any).select("group_id,student_id"),
       ]);
@@ -88,10 +88,44 @@ export const deleteAdminStudentGroup = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const archiveAdminStudentGroup = createServerFn({ method: "POST" })
+  .inputValidator((data) => access.extend({ id: groupId }).parse(data))
+  .handler(async ({ data }) => {
+    await assertAdmin(data.accessToken);
+    const actorId = await getUserIdForAccessToken(data.accessToken);
+    const { data: count, error } = await (supabaseAdmin as any).rpc("admin_archive_student_group", {
+      p_actor_id: actorId,
+      p_group_id: data.id,
+    });
+    if (error) throw error;
+    return { count: Number(count ?? 0) };
+  });
+
+export const restoreAdminStudentGroup = createServerFn({ method: "POST" })
+  .inputValidator((data) => access.extend({ id: groupId }).parse(data))
+  .handler(async ({ data }) => {
+    await assertAdmin(data.accessToken);
+    const actorId = await getUserIdForAccessToken(data.accessToken);
+    const { data: count, error } = await (supabaseAdmin as any).rpc("admin_restore_student_group", {
+      p_actor_id: actorId,
+      p_group_id: data.id,
+    });
+    if (error) throw error;
+    return { count: Number(count ?? 0) };
+  });
+
 export const setAdminStudentGroupMembers = createServerFn({ method: "POST" })
   .inputValidator((data) => membershipInput.parse(data))
   .handler(async ({ data }) => {
     await assertAdmin(data.accessToken);
+    const { data: activeGroup, error: groupError } = await (supabaseAdmin as any)
+      .from("student_groups")
+      .select("id")
+      .eq("id", data.groupId)
+      .is("archived_at", null)
+      .maybeSingle();
+    if (groupError) throw groupError;
+    if (!activeGroup) throw new Error("Нельзя изменять состав архивного потока");
     const { data: existingRows, error: existingError } = await supabaseAdmin
       .from("group_students" as any)
       .select("student_id")

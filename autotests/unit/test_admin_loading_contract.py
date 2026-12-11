@@ -20,4 +20,4 @@ def test_students_page_explains_empty_table_while_overview_is_loading():
 
     assert 'loading && !loadError && rows.length === 0' in page
     assert 'role="status"' in page
-    assert "Загружаем список учеников и их прогресс…" in page
+    assert "Загружаем список студентов и их прогресс…" in page

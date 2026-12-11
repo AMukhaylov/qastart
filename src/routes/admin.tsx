@@ -343,7 +343,7 @@ function AdminLayout() {
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                       <Link to="/dashboard">
-                        <ArrowLeft className="h-4 w-4" />В кабинет ученика
+                        <ArrowLeft className="h-4 w-4" />В кабинет студента
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />

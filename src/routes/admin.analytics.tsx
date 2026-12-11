@@ -246,13 +246,13 @@ function AdminAnalytics() {
       </div>
       <p className="-mt-4 text-xs text-muted-foreground">
         JSON включает сводную и индивидуальную статистику, а также ответы на опросы. Имена и логины
-        учеников заменяются кодами; свободные текстовые ответы могут содержать личные данные —
+        студентов заменяются кодами; свободные текстовые ответы могут содержать личные данные —
         проверь их перед передачей ИИ.
       </p>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
-          label="Учеников"
+          label="Студентов"
           value={totals.students}
           hint={`${totals.started} начали курс`}
           icon={Users}
@@ -397,7 +397,7 @@ function AdminAnalytics() {
           <div>
             <h2 className="text-lg font-bold">ДЗ по урокам</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Считаются задания, уже открытые ученикам по их индивидуальному расписанию.
+              Считаются задания, уже открытые студентам по их индивидуальному расписанию.
             </p>
           </div>
         }
@@ -594,7 +594,7 @@ function AdminAnalytics() {
           <div>
             <h2 className="text-lg font-bold">Ответы на вопросы в уроках</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Сохраняется первый отправленный ответ каждого ученика; показаны только агрегаты без
+              Сохраняется первый отправленный ответ каждого студента; показаны только агрегаты без
               привязки к именам. При числе ответов меньше 10 вывод предварительный.
             </p>
           </div>
@@ -669,19 +669,19 @@ function AdminAnalytics() {
           </div>
         ) : (
           <p className="rounded-xl bg-muted/60 p-4 text-sm text-muted-foreground">
-            Ответы начнут появляться здесь после того, как ученики отправят ответы на вопросы в
+            Ответы начнут появляться здесь после того, как студенты отправят ответы на вопросы в
             уроках.
           </p>
         )}
       </CollapsibleAnalyticsTable>
 
       <CollapsibleAnalyticsTable
-        title="Активность учеников"
+        title="Активность студентов"
         storageKey={`${preferencePrefix}:student-activity`}
         className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
         heading={
           <div>
-            <h2 className="text-lg font-bold">Активность учеников</h2>
+            <h2 className="text-lg font-bold">Активность студентов</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Прогресс, тест, ДЗ и давность последнего сохранённого действия
             </p>
@@ -694,7 +694,7 @@ function AdminAnalytics() {
             <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Найти ученика"
+              placeholder="Найти студента"
               className="pl-9"
             />
           </div>
@@ -702,7 +702,7 @@ function AdminAnalytics() {
             <table className="w-full min-w-[1180px] text-left text-sm">
               <thead>
                 <tr className="border-b text-muted-foreground">
-                  <th className="py-3 pr-4 font-medium">Ученик</th>
+                  <th className="py-3 pr-4 font-medium">Студент</th>
                   <th className="px-3 py-3 font-medium">Регистрация</th>
                   <th className="px-3 py-3 font-medium">Уроки</th>
                   <th className="px-3 py-3 font-medium">Старт / день</th>
@@ -835,7 +835,7 @@ function AdminAnalytics() {
           <BookOpen className="h-5 w-5 text-primary" />
           <div>
             <p className="font-semibold">Неактивны 7+ дней</p>
-            <p className="text-sm text-muted-foreground">{totals.inactiveAtLeast7Days} учеников</p>
+            <p className="text-sm text-muted-foreground">{totals.inactiveAtLeast7Days} студентов</p>
           </div>
         </div>
         <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
@@ -843,7 +843,7 @@ function AdminAnalytics() {
           <div>
             <p className="font-semibold">Неактивны 14+ дней</p>
             <p className="text-sm text-muted-foreground">
-              {totals.inactiveAtLeast14Days} учеников без сданного теста
+              {totals.inactiveAtLeast14Days} студентов без сданного теста
             </p>
           </div>
         </div>

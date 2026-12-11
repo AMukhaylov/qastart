@@ -127,7 +127,7 @@ function AdminApplications() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-sm font-semibold text-primary">Бесплатный Поток 0</p>
+          <p className="text-sm font-semibold text-primary">Бесплатный поток 0</p>
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Заявки</h1>
           <p className="mt-2 text-muted-foreground">
             Контакты и источник перехода. Всего показано: {visibleRows.length}

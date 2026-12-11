@@ -7,14 +7,14 @@ import {
 
 const validRegistration: RegistrationValues = {
   firstName: "Анна",
-  lastName: "",
+  lastName: "Иванова",
   email: "anna@example.com",
-  contactType: "max",
-  contact: "+79990000000",
+  password: "secure-pass-123",
+  passwordConfirmation: "secure-pass-123",
   consent: true,
 };
 
-test("accepts registration with optional surname and MAX contact", () => {
+test("accepts a complete registration", () => {
   assert.deepEqual(validateRegistration(validRegistration), {});
 });
 
@@ -26,8 +26,12 @@ test("requires a valid recovery email", () => {
   assert.ok(validateRegistration({ ...validRegistration, email: "not-an-email" }).email);
 });
 
-test("requires a contact and privacy consent", () => {
-  const errors = validateRegistration({ ...validRegistration, contact: "", consent: false });
-  assert.ok(errors.contact);
+test("requires a password confirmation and privacy consent", () => {
+  const errors = validateRegistration({
+    ...validRegistration,
+    passwordConfirmation: "",
+    consent: false,
+  });
+  assert.ok(errors.passwordConfirmation);
   assert.ok(errors.consent);
 });

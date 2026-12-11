@@ -180,7 +180,7 @@ function AdminLoginPage() {
             <div className="mt-6 pt-6 border-t border-border text-center text-sm text-muted-foreground">
               Студентам сюда:{" "}
               <Link to="/auth" className="text-primary hover:underline font-medium">
-                вход для учеников
+                вход для студентов
               </Link>
             </div>
           </div>

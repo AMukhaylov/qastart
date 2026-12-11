@@ -52,5 +52,5 @@ test("recording links are validated server-side and replace the live-meeting act
   assert.match(server, /recordingUrl:[\s\S]*?refine\(isHttpsUrl/);
   assert.match(server, /recording_url: data\.recordingUrl/);
   assert.match(dashboard, /meeting\.recording_url \?\s*\([\s\S]*?Посмотреть запись/);
-  assert.match(dashboard, /Перейти на встречу/);
+  assert.match(dashboard, /Подключиться к встрече/);
 });

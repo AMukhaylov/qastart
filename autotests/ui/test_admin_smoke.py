@@ -11,12 +11,21 @@ from playwright.sync_api import expect
 def test_admin_students_list_is_available(admin_page):
     admin_page.goto("/admin/students", wait_until="domcontentloaded")
 
-    expect(admin_page.get_by_role("heading", name="Ученики")).to_be_visible()
-    expect(admin_page.get_by_role("button", name="Создать ученика", exact=True)).to_be_visible()
-    # Keep this smoke test aligned with the intentionally compact student table;
-    # login, certificate, and detailed course data live in the student modal.
-    for header in ["Ученик", "Группа", "Статус", "Прогресс", "ДЗ", "Действия"]:
+    expect(admin_page.get_by_role("heading", name="Студенты")).to_be_visible()
+    expect(admin_page.get_by_role("button", name="Создать студента", exact=True)).to_be_visible()
+    for header in ["Студент", "Поток", "Статус обучения", "Прогресс", "ДЗ", "Оплата / доступ", "Действия"]:
         expect(admin_page.get_by_role("columnheader", name=header, exact=True)).to_be_visible()
+
+
+@pytest.mark.authenticated
+@pytest.mark.admin
+def test_admin_students_page_has_no_viewport_horizontal_overflow(admin_page):
+    for width in [1920, 1440, 1366, 1024, 768, 390]:
+        admin_page.set_viewport_size({"width": width, "height": 900})
+        admin_page.goto("/admin/students", wait_until="domcontentloaded")
+        assert admin_page.evaluate(
+            "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
+        ), f"Page overflows horizontally at {width}px"
 
 
 @pytest.mark.authenticated
@@ -52,7 +61,7 @@ def test_admin_analytics_tables_can_be_hidden_independently(admin_page):
     expect(lesson_progress_table).to_be_visible()
 
     admin_page.goto("/admin/students", wait_until="domcontentloaded")
-    expect(admin_page.get_by_role("heading", name="Ученики")).to_be_visible()
+    expect(admin_page.get_by_role("heading", name="Студенты")).to_be_visible()
     admin_page.goto("/admin/analytics", wait_until="domcontentloaded")
     expect(homework_section).to_be_visible()
     expect(

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
+  Archive,
   Award,
   Ban,
   BookOpen,
@@ -49,6 +50,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/use-auth";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { courseDate, formatCourseDateTime } from "@/lib/course-schedule";
 import {
   createAdminStudent,
@@ -58,6 +66,9 @@ import {
   resetAdminStudentPassword,
   setAdminStudentBlocked,
   updateAdminStudent,
+  archiveAdminStudents,
+  restoreAdminStudents,
+  setAdminStudentFullPayment,
 } from "@/server/students.functions";
 import {
   deleteAdminCertificate,
@@ -70,6 +81,8 @@ import {
   listAdminStudentGroups,
   saveAdminStudentGroup,
   setAdminStudentGroupMembers,
+  archiveAdminStudentGroup,
+  restoreAdminStudentGroup,
 } from "@/server/student-groups.functions";
 
 export const Route = createFileRoute("/admin/students")({ component: AdminStudents });
@@ -92,6 +105,13 @@ type Row = {
   canGrantQuizAttempt: boolean;
   certificate: Certificate | null;
   groups: Array<{ id: string; name: string }>;
+  archived_at: string | null;
+  is_paid: boolean;
+  has_full_access: boolean;
+  access_blocked: boolean;
+  access_kind: "paid" | "free_full" | "trial" | "none";
+  paid_amount_kopecks: number | null;
+  paid_at: string | null;
 };
 type Certificate = {
   id: string;
@@ -109,7 +129,9 @@ type FormState = {
   courseStartDate: string;
 };
 type Credentials = { fullName: string; login: string; password: string };
-type Group = Awaited<ReturnType<typeof listAdminStudentGroups>>[number];
+type Group = Awaited<ReturnType<typeof listAdminStudentGroups>>[number] & {
+  archived_at: string | null;
+};
 const blankForm: FormState = {
   firstName: "",
   lastName: "",
@@ -139,6 +161,13 @@ function AdminStudents() {
   const [groups, setGroups] = useState<Group[]>([]);
   const [groupFilter, setGroupFilter] = useState("all");
   const [showGroups, setShowGroups] = useState(false);
+  const [activeTab, setActiveTab] = useState<"students" | "flows" | "archive">("students");
+  const [archiveView, setArchiveView] = useState<"students" | "flows">("students");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [paymentFilter, setPaymentFilter] = useState("all");
+  const [accessFilter, setAccessFilter] = useState("all");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [groupDraft, setGroupDraft] = useState({ name: "", description: "" });
   const [editingGroup, setEditingGroup] = useState<Group | null>(null);
   const [groupEditDraft, setGroupEditDraft] = useState({
@@ -191,13 +220,20 @@ function AdminStudents() {
               canGrantQuizAttempt: Boolean(overview.quizEligibility?.[student.id]),
               certificate: (student.certificate as Certificate | null) ?? null,
               groups: groupsByStudent.get(student.id) ?? [],
+              archived_at: student.archived_at ?? null,
+              is_paid: Boolean(student.is_paid),
+              has_full_access: Boolean(student.has_full_access),
+              access_blocked: Boolean(student.access_blocked),
+              access_kind: student.access_kind ?? "none",
+              paid_amount_kopecks: student.paid_amount_kopecks ?? null,
+              paid_at: student.paid_at ?? null,
             };
           }),
         );
       } catch (error) {
-        console.error("Не удалось загрузить учеников", error);
+        console.error("Не удалось загрузить студентов", error);
         if (showSpinner) setLoadError(true);
-        toast.error(showSpinner ? "Не удалось загрузить учеников" : "Список не удалось обновить");
+        toast.error(showSpinner ? "Не удалось загрузить студентов" : "Список не удалось обновить");
       } finally {
         if (showSpinner) setLoading(false);
       }
@@ -243,7 +279,7 @@ function AdminStudents() {
             courseStartDate: form.courseStartDate || null,
           },
         });
-        toast.success("Данные ученика обновлены");
+        toast.success("Данные студента обновлены");
       } else {
         const data = await createAdminStudent({
           data: {
@@ -256,14 +292,14 @@ function AdminStudents() {
           },
         });
         setIssued({ fullName: data.fullName, login: data.login, password: data.password });
-        toast.success("Ученик создан");
+        toast.success("Студент создан");
       }
       setForm(null);
       // Don't keep the save/create dialog waiting for a full course-wide
       // overview refresh; reconcile the list in the background instead.
       void load(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Не удалось сохранить ученика");
+      toast.error(error instanceof Error ? error.message : "Не удалось сохранить студента");
     } finally {
       setSaving(false);
     }
@@ -281,7 +317,7 @@ function AdminStudents() {
       const { password } = await resetAdminStudentPassword({
         data: { accessToken: session.access_token, userId: row.id },
       });
-      setIssued({ fullName: row.full_name ?? "Ученик", login: row.login, password });
+      setIssued({ fullName: row.full_name ?? "Студент", login: row.login, password });
       toast.success("Новый пароль создан");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Не удалось сбросить пароль");
@@ -309,6 +345,13 @@ function AdminStudents() {
       canGrantQuizAttempt: false,
       certificate: null,
       groups: [],
+      archived_at: null,
+      is_paid: false,
+      has_full_access: false,
+      access_blocked: false,
+      access_kind: "none",
+      paid_amount_kopecks: null,
+      paid_at: null,
     });
   }
   async function grantQuizAttempt(row: Row) {
@@ -354,7 +397,7 @@ function AdminStudents() {
       setRows((current) =>
         current.map((item) => (item.id === row.id ? { ...item, blocked: next } : item)),
       );
-      toast.success(next ? "Ученик заблокирован" : "Ученик разблокирован");
+      toast.success(next ? "Студент заблокирован" : "Студент разблокирован");
       void load(false);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Не удалось изменить статус");
@@ -366,7 +409,7 @@ function AdminStudents() {
     if (!session?.access_token) return;
     if (
       !window.confirm(
-        `Полностью удалить ученика ${row.full_name ?? row.login}? Его доступ, прогресс и данные аккаунта будут удалены без возможности восстановления.`,
+        `Полностью удалить студента ${row.full_name ?? row.login}? Его доступ, прогресс и данные аккаунта будут удалены без возможности восстановления.`,
       )
     )
       return;
@@ -375,11 +418,70 @@ function AdminStudents() {
       await deleteAdminStudent({
         data: { accessToken: session.access_token, userId: row.id },
       });
-      toast.success("Ученик полностью удалён");
+      toast.success("Студент полностью удалён");
       setRows((current) => current.filter((item) => item.id !== row.id));
       void load(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Не удалось удалить ученика");
+      toast.error(error instanceof Error ? error.message : "Не удалось удалить студента");
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function archiveStudents(ids: string[]) {
+    if (!session?.access_token || !ids.length) return;
+    if (
+      !window.confirm(
+        `Переместить в архив ${ids.length} ${ids.length === 1 ? "студента" : "студентов"}? Прогресс, задания и доступ сохранятся.`,
+      )
+    )
+      return;
+    setSaving(true);
+    try {
+      await archiveAdminStudents({ data: { accessToken: session.access_token, studentIds: ids } });
+      setSelectedIds([]);
+      toast.success(`${ids.length} студентов перемещено в архив`);
+      await load(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Не удалось архивировать студентов");
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function restoreStudents(ids: string[]) {
+    if (!session?.access_token || !ids.length) return;
+    setSaving(true);
+    try {
+      const result = await restoreAdminStudents({
+        data: { accessToken: session.access_token, studentIds: ids },
+      });
+      setSelectedIds([]);
+      toast.success(`Восстановлено студентов: ${result.count}`);
+      await load(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Не удалось восстановить студентов");
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function updatePayment(row: Row, paid: boolean) {
+    if (!session?.access_token) return;
+    const prompt = paid
+      ? `Подтверди получение оплаты за полный курс от ${row.full_name ?? row.login}. Сумма будет взята из настроек курса.`
+      : `Снять отметку оплаты и отозвать полный доступ у ${row.full_name ?? row.login}? Действие сохранится в истории.`;
+    if (!window.confirm(prompt)) return;
+    setSaving(true);
+    try {
+      await setAdminStudentFullPayment({
+        data: { accessToken: session.access_token, userId: row.id, paid },
+      });
+      toast.success(
+        paid
+          ? "Оплата записана, полный доступ активирован"
+          : "Полный доступ отозван, история оплаты сохранена",
+      );
+      await load(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Не удалось обновить оплату и доступ");
     } finally {
       setSaving(false);
     }
@@ -473,9 +575,9 @@ function AdminStudents() {
       );
       setStudentGroupsStudent(null);
       void load(false);
-      toast.success("Группы ученика обновлены");
+      toast.success("Потоки студента обновлены");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Не удалось обновить группы ученика");
+      toast.error(error instanceof Error ? error.message : "Не удалось обновить потоки студента");
     }
   }
   async function saveGroupEditor() {
@@ -498,46 +600,162 @@ function AdminStudents() {
       });
       setEditingGroup(null);
       void load(false);
-      toast.success("Группа обновлена");
+      toast.success("Поток сохранён");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Не удалось сохранить группу");
+      toast.error(error instanceof Error ? error.message : "Не удалось сохранить поток");
     }
   }
+  const activeRows = rows.filter((row) => !row.archived_at);
+  const archivedRows = rows.filter((row) => Boolean(row.archived_at));
+  const visibleRows = (activeTab === "archive" ? archivedRows : activeRows).filter((row) => {
+    const query = search.trim().toLocaleLowerCase();
+    const nameMatches =
+      !query || `${row.full_name ?? ""} ${row.login}`.toLocaleLowerCase().includes(query);
+    const flowMatches =
+      groupFilter === "all" ||
+      (groupFilter === "none"
+        ? row.groups.length === 0
+        : row.groups.some((group) => group.id === groupFilter));
+    const status = row.blocked || row.access_blocked ? "blocked" : row.courseStatus;
+    const statusMatches = statusFilter === "all" || status === statusFilter;
+    const paymentMatches =
+      paymentFilter === "all" || (paymentFilter === "paid" ? row.is_paid : !row.is_paid);
+    const accessMatches = accessFilter === "all" || row.access_kind === accessFilter;
+    return nameMatches && flowMatches && statusMatches && paymentMatches && accessMatches;
+  });
+  const statCards: Array<[string, number, LucideIcon, string]> = [
+    ["Всего студентов", activeRows.length, UsersRound, "text-violet-600 bg-violet-50"],
+    [
+      "Активные студенты",
+      activeRows.filter((row) => row.courseStatus === "in_progress").length,
+      Activity,
+      "text-emerald-600 bg-emerald-50",
+    ],
+    [
+      "Полный доступ",
+      activeRows.filter((row) => row.has_full_access).length,
+      BookOpen,
+      "text-blue-600 bg-blue-50",
+    ],
+    [
+      "В архиве",
+      archivedRows.length + groups.filter((group) => Boolean(group.archived_at)).length,
+      Archive,
+      "text-slate-600 bg-slate-100",
+    ],
+  ];
   if (!isAdmin) return null;
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">Ученики</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">Студенты</h1>
           <p className="mt-1 text-muted-foreground">
-            Создание доступов, прогресс и статусы обучения.
+            Управление студентами, потоками и доступами к обучению.
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
             <RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} /> Обновить
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setShowGroups((value) => !value)}>
-            <span className="text-base">◎</span> Группы
-          </Button>
-          <Button variant="hero" size="sm" onClick={openCreate}>
-            <Plus className="h-4 w-4" /> Создать ученика
-          </Button>
+          {activeTab === "students" && (
+            <Button variant="hero" size="sm" onClick={openCreate}>
+              <Plus className="h-4 w-4" /> Создать студента
+            </Button>
+          )}
         </div>
       </div>
+      <div className="flex flex-wrap gap-2 border-b border-border">
+        {(
+          [
+            ["students", "Студенты"],
+            ["flows", "Потоки"],
+            ["archive", "Архив"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => {
+              setActiveTab(id);
+              setSelectedIds([]);
+              setShowGroups(id === "flows");
+            }}
+            className={`rounded-t-xl px-4 py-2.5 text-sm font-semibold ${activeTab === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
+          >
+            {label}
+            {id === "archive"
+              ? ` (${archivedRows.length + groups.filter((group) => group.archived_at).length})`
+              : ""}
+          </button>
+        ))}
+      </div>
+      {activeTab === "students" && (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {statCards.map(([label, value, Icon, tone]) => (
+            <div
+              key={label}
+              className="flex min-w-0 items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm"
+            >
+              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${tone}`}>
+                <Icon className="h-5 w-5" />
+              </span>
+              <div>
+                <div className="text-sm text-muted-foreground">{label}</div>
+                <div className="text-2xl font-extrabold">{value}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       {form && (
-        <StudentForm
-          form={form}
-          saving={saving}
-          onChange={setForm}
-          onGenerate={() => void generate()}
-          onClose={() => setForm(null)}
-          onSave={() => void save()}
-          onResetPassword={form.userId ? () => void resetPasswordForForm() : undefined}
-          courseStarted={Boolean(
-            form.userId && rows.find((row) => row.id === form.userId)?.currentDay,
-          )}
-        />
+        <Sheet open onOpenChange={(open) => !open && setForm(null)}>
+          <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl">
+            <SheetHeader className="mb-5">
+              <SheetTitle>{form.userId ? "Редактирование студента" : "Новый студент"}</SheetTitle>
+              <SheetDescription>Данные аккаунта, обучения и доступа.</SheetDescription>
+            </SheetHeader>
+            {(() => {
+              const editingRow = rows.find((row) => row.id === form.userId);
+              return (
+                <StudentForm
+                  form={form}
+                  groups={editingRow?.groups ?? []}
+                  saving={saving}
+                  onChange={setForm}
+                  onGenerate={() => void generate()}
+                  onClose={() => setForm(null)}
+                  onSave={() => void save()}
+                  onResetPassword={form.userId ? () => void resetPasswordForForm() : undefined}
+                  onManageGroups={editingRow ? () => openStudentGroups(editingRow) : undefined}
+                  courseStarted={Boolean(
+                    form.userId && rows.find((row) => row.id === form.userId)?.currentDay,
+                  )}
+                  paid={Boolean(form.userId && rows.find((row) => row.id === form.userId)?.is_paid)}
+                  onPaymentToggle={
+                    form.userId
+                      ? (paid) => {
+                          const row = rows.find((item) => item.id === form.userId);
+                          if (row) void updatePayment(row, paid);
+                        }
+                      : undefined
+                  }
+                  blocked={Boolean(
+                    form.userId && rows.find((row) => row.id === form.userId)?.blocked,
+                  )}
+                  onToggleBlocked={
+                    form.userId
+                      ? () => {
+                          const row = rows.find((item) => item.id === form.userId);
+                          if (row) void toggleBlocked(row);
+                        }
+                      : undefined
+                  }
+                />
+              );
+            })()}
+          </SheetContent>
+        </Sheet>
       )}
       {issued && (
         <CredentialsPanel
@@ -548,7 +766,7 @@ function AdminStudents() {
       )}
       {loadError && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
-          <span>Не удалось получить список учеников. Проверь соединение и попробуй ещё раз.</span>
+          <span>Не удалось получить список студентов. Проверь соединение и попробуй ещё раз.</span>
           <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
             <RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} /> Повторить
           </Button>
@@ -560,104 +778,270 @@ function AdminStudents() {
           className="rounded-2xl border border-border bg-card p-8 text-center text-muted-foreground"
         >
           <RefreshCw className="mx-auto mb-3 h-5 w-5 animate-spin" />
-          Загружаем список учеников и их прогресс…
+          Загружаем список студентов и их прогресс…
         </div>
       )}
-      {showGroups && (
-        <section className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]">
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="min-w-52 flex-1 space-y-1 text-sm font-medium">
-              Название группы
-              <input
-                value={groupDraft.name}
-                onChange={(event) =>
-                  setGroupDraft((draft) => ({ ...draft, name: event.target.value }))
-                }
-                className="h-10 w-full rounded-md border border-input bg-background px-3"
-                placeholder="QA Start, группа 1"
-              />
-            </label>
-            <label className="min-w-52 flex-1 space-y-1 text-sm font-medium">
-              Описание
-              <input
-                value={groupDraft.description}
-                onChange={(event) =>
-                  setGroupDraft((draft) => ({ ...draft, description: event.target.value }))
-                }
-                className="h-10 w-full rounded-md border border-input bg-background px-3"
-              />
-            </label>
+      {activeTab === "archive" && (
+        <div className="flex gap-2">
+          {(
+            [
+              ["students", "Архивные студенты"],
+              ["flows", "Архивные потоки"],
+            ] as const
+          ).map(([id, label]) => (
             <Button
-              variant="hero"
-              onClick={async () => {
-                if (!session?.access_token || !groupDraft.name.trim()) return;
-                await saveAdminStudentGroup({
-                  data: {
-                    accessToken: session.access_token,
-                    name: groupDraft.name,
-                    description: groupDraft.description,
-                  },
-                });
-                setGroupDraft({ name: "", description: "" });
-                void load(false);
+              key={id}
+              size="sm"
+              variant={archiveView === id ? "hero" : "outline"}
+              onClick={() => {
+                setArchiveView(id);
+                setSelectedIds([]);
               }}
             >
-              Создать группу
+              {label}
             </Button>
+          ))}
+        </div>
+      )}
+      {activeTab === "archive" && archiveView === "students" && (
+        <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+          <div className="border-b border-border p-4">
+            <h2 className="text-lg font-bold">Архивные студенты</h2>
           </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px] text-sm">
+              <thead className="bg-muted/50 text-left">
+                <tr>
+                  <th className="p-3">
+                    <input
+                      aria-label="Выбрать всех архивных студентов"
+                      type="checkbox"
+                      checked={
+                        visibleRows.length > 0 &&
+                        visibleRows.every((r) => selectedIds.includes(r.id))
+                      }
+                      onChange={(e) =>
+                        setSelectedIds(e.target.checked ? visibleRows.map((r) => r.id) : [])
+                      }
+                    />
+                  </th>
+                  <th className="p-3">Студент</th>
+                  <th className="p-3">Дата архивации</th>
+                  <th className="p-3">Поток</th>
+                  <th className="p-3">Действие</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleRows.map((row) => (
+                  <tr key={row.id} className="border-t border-border">
+                    <td className="p-3">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(row.id)}
+                        onChange={(e) =>
+                          setSelectedIds((current) =>
+                            e.target.checked
+                              ? [...current, row.id]
+                              : current.filter((id) => id !== row.id),
+                          )
+                        }
+                      />
+                    </td>
+                    <td className="p-3">
+                      {row.full_name ?? row.login}{" "}
+                      <span className="text-muted-foreground">{row.login}</span>
+                    </td>
+                    <td className="p-3">
+                      {row.archived_at ? formatCourseDateTime(row.archived_at) : "—"}
+                    </td>
+                    <td className="p-3">{row.groups.map((g) => g.name).join(", ") || "—"}</td>
+                    <td className="p-3">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={saving}
+                        onClick={() => void restoreStudents([row.id])}
+                      >
+                        <RotateCcw className="mr-1 h-4 w-4" />
+                        Восстановить
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+                {!visibleRows.length && (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-muted-foreground">
+                      В архиве студентов нет
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+      {(activeTab === "flows" || (activeTab === "archive" && archiveView === "flows")) && (
+        <section className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]">
+          {activeTab === "flows" && (
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="min-w-52 flex-1 space-y-1 text-sm font-medium">
+                Название потока
+                <input
+                  value={groupDraft.name}
+                  onChange={(event) =>
+                    setGroupDraft((draft) => ({ ...draft, name: event.target.value }))
+                  }
+                  className="h-10 w-full rounded-md border border-input bg-background px-3"
+                  placeholder="QA Start, поток 1"
+                />
+              </label>
+              <label className="min-w-52 flex-1 space-y-1 text-sm font-medium">
+                Описание
+                <input
+                  value={groupDraft.description}
+                  onChange={(event) =>
+                    setGroupDraft((draft) => ({ ...draft, description: event.target.value }))
+                  }
+                  className="h-10 w-full rounded-md border border-input bg-background px-3"
+                />
+              </label>
+              <Button
+                variant="hero"
+                onClick={async () => {
+                  if (!session?.access_token || !groupDraft.name.trim()) return;
+                  await saveAdminStudentGroup({
+                    data: {
+                      accessToken: session.access_token,
+                      name: groupDraft.name,
+                      description: groupDraft.description,
+                    },
+                  });
+                  setGroupDraft({ name: "", description: "" });
+                  void load(false);
+                }}
+              >
+                Создать поток
+              </Button>
+            </div>
+          )}
           <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {groups.map((group) => (
-              <div key={group.id} className="rounded-xl border border-border p-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="font-semibold">{group.name}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {group.description || "Без описания"} · {group.studentIds.length} учеников
+            {groups
+              .filter((group) => Boolean(group.archived_at) === (activeTab === "archive"))
+              .map((group) => (
+                <div key={group.id} className="rounded-xl border border-border p-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      {(() => {
+                        const flowStudents = rows.filter((row) =>
+                          row.groups.some((item) => item.id === group.id),
+                        );
+                        const starts = flowStudents
+                          .map((row) => row.course_start_at)
+                          .filter((value): value is string => Boolean(value))
+                          .sort();
+                        return (
+                          <div className="mb-1 text-xs text-muted-foreground">
+                            Начало: {starts[0] ? courseDate(starts[0]) : "не задано"} ·{" "}
+                            {group.archived_at ? "В архиве" : "Активен"}
+                          </div>
+                        );
+                      })()}
+                      <div className="font-semibold">{group.name}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {group.description || "Без описания"} · {group.studentIds.length} студентов
+                        ·{" "}
+                        {
+                          rows.filter(
+                            (row) => row.groups.some((item) => item.id === group.id) && row.is_paid,
+                          ).length
+                        }{" "}
+                        оплатили
+                      </div>
+                    </div>
+                    <div className="flex gap-1">
+                      {!group.archived_at && (
+                        <Button variant="ghost" size="sm" onClick={() => openGroupEditor(group)}>
+                          Изменить
+                        </Button>
+                      )}
+                      {group.archived_at ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={async () => {
+                            if (!session?.access_token) return;
+                            await restoreAdminStudentGroup({
+                              data: { accessToken: session.access_token, id: group.id },
+                            });
+                            await load(false);
+                            toast.success("Поток и его студенты восстановлены");
+                          }}
+                        >
+                          Восстановить
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={async () => {
+                            if (
+                              !session?.access_token ||
+                              !window.confirm(
+                                `Архивировать поток «${group.name}» и ${group.studentIds.filter((id) => !rows.find((r) => r.id === id)?.archived_at).length} активных студентов?`,
+                              )
+                            )
+                              return;
+                            await archiveAdminStudentGroup({
+                              data: { accessToken: session.access_token, id: group.id },
+                            });
+                            await load(false);
+                            toast.success("Поток перемещён в архив");
+                          }}
+                        >
+                          В архив
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive"
+                        onClick={async () => {
+                          if (
+                            !session?.access_token ||
+                            !window.confirm(
+                              "Удалить поток без возможности восстановления? История курса сохраняется.",
+                            )
+                          )
+                            return;
+                          await deleteAdminStudentGroup({
+                            data: { accessToken: session.access_token, id: group.id },
+                          });
+                          void load(false);
+                        }}
+                      >
+                        Удалить поток
+                      </Button>
                     </div>
                   </div>
-                  <div className="flex gap-1">
-                    <Button variant="ghost" size="sm" onClick={() => openGroupEditor(group)}>
-                      Изменить
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive"
-                      onClick={async () => {
-                        if (
-                          !session?.access_token ||
-                          !window.confirm("Удалить группу? Ученики не будут удалены.")
-                        )
-                          return;
-                        await deleteAdminStudentGroup({
-                          data: { accessToken: session.access_token, id: group.id },
-                        });
-                        void load(false);
-                      }}
-                    >
-                      Удалить
-                    </Button>
+                  <div className="mt-3 flex max-h-32 flex-wrap gap-1 overflow-auto">
+                    {group.studentIds.length ? (
+                      group.studentIds.map((studentId) => {
+                        const row = rows.find((item) => item.id === studentId);
+                        return (
+                          <span
+                            key={studentId}
+                            className="rounded-full border border-primary bg-primary-soft px-2 py-1 text-xs text-primary"
+                          >
+                            {row?.full_name ?? row?.login ?? "Студент"}
+                          </span>
+                        );
+                      })
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Поток пока пустой</span>
+                    )}
                   </div>
                 </div>
-                <div className="mt-3 flex max-h-32 flex-wrap gap-1 overflow-auto">
-                  {group.studentIds.length ? (
-                    group.studentIds.map((studentId) => {
-                      const row = rows.find((item) => item.id === studentId);
-                      return (
-                        <span
-                          key={studentId}
-                          className="rounded-full border border-primary bg-primary-soft px-2 py-1 text-xs text-primary"
-                        >
-                          {row?.full_name ?? row?.login ?? "Ученик"}
-                        </span>
-                      );
-                    })
-                  ) : (
-                    <span className="text-xs text-muted-foreground">Группа пока пустая</span>
-                  )}
-                </div>
-              </div>
-            ))}
+              ))}
           </div>
         </section>
       )}
@@ -667,38 +1051,40 @@ function AdminStudents() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Группы ученика</DialogTitle>
+            <DialogTitle>Потоки студента</DialogTitle>
             <DialogDescription>
-              {studentGroupsStudent?.full_name ?? studentGroupsStudent?.login ?? "Ученик"}
+              {studentGroupsStudent?.full_name ?? studentGroupsStudent?.login ?? "Студент"}
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-80 space-y-2 overflow-y-auto">
-            {groups.length ? (
-              groups.map((group) => (
-                <label
-                  key={group.id}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 hover:bg-muted/50"
-                >
-                  <input
-                    type="checkbox"
-                    checked={studentGroupSelection.includes(group.id)}
-                    onChange={(event) =>
-                      setStudentGroupSelection((current) =>
-                        event.target.checked
-                          ? [...current, group.id]
-                          : current.filter((id) => id !== group.id),
-                      )
-                    }
-                    className="h-4 w-4 accent-primary"
-                  />
-                  <span>{group.name}</span>
-                  <span className="ml-auto text-xs text-muted-foreground">
-                    {group.studentIds.length} уч.
-                  </span>
-                </label>
-              ))
+            {groups.some((group) => !group.archived_at) ? (
+              groups
+                .filter((group) => !group.archived_at)
+                .map((group) => (
+                  <label
+                    key={group.id}
+                    className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 hover:bg-muted/50"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={studentGroupSelection.includes(group.id)}
+                      onChange={(event) =>
+                        setStudentGroupSelection((current) =>
+                          event.target.checked
+                            ? [...current, group.id]
+                            : current.filter((id) => id !== group.id),
+                        )
+                      }
+                      className="h-4 w-4 accent-primary"
+                    />
+                    <span>{group.name}</span>
+                    <span className="ml-auto text-xs text-muted-foreground">
+                      {group.studentIds.length} студ.
+                    </span>
+                  </label>
+                ))
             ) : (
-              <p className="py-6 text-center text-sm text-muted-foreground">Групп пока нет</p>
+              <p className="py-6 text-center text-sm text-muted-foreground">Потоков пока нет</p>
             )}
           </div>
           <DialogFooter>
@@ -736,10 +1122,10 @@ function AdminStudents() {
                 </Avatar>
                 <div className="min-w-0">
                   <DialogTitle className="truncate text-xl">
-                    {selectedStudent.full_name ?? "Ученик"}
+                    {selectedStudent.full_name ?? "Студент"}
                   </DialogTitle>
                   <DialogDescription className="mt-1">
-                    Профиль ученика · {selectedStudent.login}
+                    Профиль студента · {selectedStudent.login}
                   </DialogDescription>
                 </div>
               </div>
@@ -782,11 +1168,11 @@ function AdminStudents() {
               />
               <StudentDetail
                 icon={UsersRound}
-                label="Группа"
+                label="Поток"
                 value={
                   selectedStudent.groups.length
                     ? selectedStudent.groups.map((group) => group.name).join(", ")
-                    : "Без группы"
+                    : "Без потока"
                 }
                 tone="cyan"
               />
@@ -846,12 +1232,12 @@ function AdminStudents() {
       <Dialog open={Boolean(editingGroup)} onOpenChange={(open) => !open && setEditingGroup(null)}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Редактирование группы</DialogTitle>
-            <DialogDescription>Измените данные и состав группы.</DialogDescription>
+            <DialogTitle>Редактирование потока</DialogTitle>
+            <DialogDescription>Измените данные и состав потока.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <label className="block space-y-1.5 text-sm font-medium">
-              Название группы
+              Название потока
               <input
                 value={groupEditDraft.name}
                 onChange={(event) =>
@@ -935,167 +1321,326 @@ function AdminStudents() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <div className="flex items-center gap-3">
-        <label className="text-sm font-medium">
-          Группа{" "}
-          <select
-            value={groupFilter}
-            onChange={(event) => setGroupFilter(event.target.value)}
-            className="ml-2 h-9 rounded-md border border-input bg-background px-2"
-          >
-            <option value="all">Все группы</option>
-            <option value="none">Без группы</option>
-            {groups.map((group) => (
-              <option key={group.id} value={group.id}>
-                {group.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3">Ученик</th>
-                <th className="px-4 py-3">Группа</th>
-                <th className="px-4 py-3">Статус</th>
-                <th className="px-4 py-3">Прогресс</th>
-                <th className="px-4 py-3">ДЗ</th>
-                <th className="px-4 py-3">Действия</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows
-                .filter(
-                  (row) =>
-                    groupFilter === "all" ||
-                    (groupFilter === "none"
-                      ? row.groups.length === 0
-                      : row.groups.some((group) => group.id === groupFilter)),
-                )
-                .map((row) => (
-                  <tr key={row.id} className="border-t border-border">
-                    <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedStudent(row)}
-                        className="inline-flex max-w-64 items-center gap-2 text-left font-medium hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                        aria-label={`Подробная информация: ${row.full_name ?? row.login}`}
-                      >
-                        <Avatar className="h-7 w-7 bg-primary-soft text-primary">
-                          {row.avatar_url && (
-                            <AvatarImage src={row.avatar_url} alt="" className="object-cover" />
-                          )}
-                          <AvatarFallback className="bg-primary-soft text-primary">
-                            {(row.full_name ?? "?")[0]}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="min-w-0">
-                          <span className="block truncate">{row.full_name ?? "Без имени"}</span>
-                          <span className="block truncate font-mono text-xs text-muted-foreground">
-                            {row.login}
-                          </span>
-                        </span>
-                      </button>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap gap-1">
-                        {row.groups.length ? (
-                          row.groups.map((group) => (
-                            <button
-                              key={group.id}
-                              type="button"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                openStudentGroups(row);
-                              }}
-                              title="Изменить группы ученика"
-                              className="rounded-full bg-primary-soft px-2 py-0.5 text-xs text-primary"
-                            >
-                              {group.name}
-                            </button>
-                          ))
-                        ) : (
+      {(activeTab === "students" || (activeTab === "archive" && archiveView === "students")) && (
+        <>
+          {(activeTab === "students" ||
+            (activeTab === "archive" && archiveView === "students")) && (
+            <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-6">
+              <label className="relative min-w-0 sm:col-span-2">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Поиск по имени, фамилии или логину"
+                  className="h-10 w-full rounded-xl border border-input bg-card pl-10 pr-3 text-sm"
+                />
+              </label>
+              <select
+                value={groupFilter}
+                onChange={(e) => setGroupFilter(e.target.value)}
+                className="h-10 min-w-0 rounded-xl border border-input bg-card px-3 text-sm"
+              >
+                <option value="all">Все потоки</option>
+                <option value="none">Без потока</option>
+                {groups
+                  .filter((g) =>
+                    activeTab === "archive" ? Boolean(g.archived_at) : !g.archived_at,
+                  )
+                  .map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+              </select>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="h-10 min-w-0 rounded-xl border border-input bg-card px-3 text-sm"
+              >
+                <option value="all">Все статусы</option>
+                <option value="in_progress">Обучается</option>
+                <option value="completed">Завершил</option>
+                <option value="upcoming">Ожидает старта</option>
+                <option value="not_scheduled">Без даты старта</option>
+                <option value="blocked">Доступ заблокирован</option>
+              </select>
+              <select
+                value={paymentFilter}
+                onChange={(e) => setPaymentFilter(e.target.value)}
+                className="h-10 min-w-0 rounded-xl border border-input bg-card px-3 text-sm"
+              >
+                <option value="all">Любой статус оплаты</option>
+                <option value="paid">Курс оплачен</option>
+                <option value="unpaid">Не оплачен</option>
+              </select>
+              <select
+                value={accessFilter}
+                onChange={(e) => setAccessFilter(e.target.value)}
+                className="h-10 min-w-0 rounded-xl border border-input bg-card px-3 text-sm"
+              >
+                <option value="all">Все типы доступа</option>
+                <option value="paid">Полный курс оплачен</option>
+                <option value="free_full">Бесплатный полный доступ</option>
+                <option value="trial">Пробный доступ</option>
+                <option value="none">Нет доступа</option>
+              </select>
+            </div>
+          )}
+          {selectedIds.length > 0 &&
+            (activeTab === "students" ||
+              (activeTab === "archive" && archiveView === "students")) && (
+              <div className="flex flex-wrap items-center gap-3 rounded-xl bg-primary-soft p-3">
+                <span className="font-semibold">Выбрано: {selectedIds.length}</span>
+                {activeTab === "archive" ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={saving}
+                    onClick={() => void restoreStudents(selectedIds)}
+                  >
+                    <RotateCcw className="mr-1 h-4 w-4" />
+                    Восстановить
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={saving}
+                    onClick={() => void archiveStudents(selectedIds)}
+                  >
+                    <Archive className="mr-1 h-4 w-4" />В архив
+                  </Button>
+                )}
+                <Button variant="ghost" size="sm" onClick={() => setSelectedIds([])}>
+                  Снять выбор
+                </Button>
+              </div>
+            )}
+          {activeTab === "students" && (
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]">
+              <div className="max-w-full overflow-x-auto">
+                <table className="w-full min-w-[1180px] text-sm">
+                  <thead className="sticky top-0 z-10 bg-muted/80 text-left text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
+                    <tr>
+                      <th className="px-3 py-3">
+                        <input
+                          aria-label="Выбрать всех студентов"
+                          type="checkbox"
+                          checked={
+                            visibleRows.length > 0 &&
+                            visibleRows.every((r) => selectedIds.includes(r.id))
+                          }
+                          onChange={(e) =>
+                            setSelectedIds(
+                              e.target.checked
+                                ? Array.from(
+                                    new Set([...selectedIds, ...visibleRows.map((r) => r.id)]),
+                                  )
+                                : selectedIds.filter((id) => !visibleRows.some((r) => r.id === id)),
+                            )
+                          }
+                        />
+                      </th>
+                      <th className="px-3 py-3">Студент</th>
+                      <th className="px-3 py-3">Поток</th>
+                      <th className="px-3 py-3">Статус обучения</th>
+                      <th className="px-3 py-3">Прогресс</th>
+                      <th className="px-3 py-3">ДЗ</th>
+                      <th className="px-3 py-3">Оплата / доступ</th>
+                      <th className="px-3 py-3">Действия</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleRows.map((row) => (
+                      <tr key={row.id} className="border-t border-border">
+                        <td className="px-3 py-3">
+                          <input
+                            aria-label={`Выбрать ${row.full_name ?? row.login}`}
+                            type="checkbox"
+                            checked={selectedIds.includes(row.id)}
+                            onChange={(e) =>
+                              setSelectedIds((current) =>
+                                e.target.checked
+                                  ? [...current, row.id]
+                                  : current.filter((id) => id !== row.id),
+                              )
+                            }
+                          />
+                        </td>
+                        <td className="px-4 py-3">
                           <button
                             type="button"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              openStudentGroups(row);
-                            }}
-                            className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+                            onClick={() => setSelectedStudent(row)}
+                            className="inline-flex max-w-64 items-center gap-2 text-left font-medium hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            aria-label={`Подробная информация: ${row.full_name ?? row.login}`}
                           >
-                            Без группы
+                            <Avatar className="h-7 w-7 bg-primary-soft text-primary">
+                              {row.avatar_url && (
+                                <AvatarImage src={row.avatar_url} alt="" className="object-cover" />
+                              )}
+                              <AvatarFallback className="bg-primary-soft text-primary">
+                                {(row.full_name ?? "?")[0]}
+                              </AvatarFallback>
+                            </Avatar>
+                            <span className="min-w-0">
+                              <span className="block truncate">{row.full_name ?? "Без имени"}</span>
+                              <span className="block truncate font-mono text-xs text-muted-foreground">
+                                {row.login}
+                              </span>
+                            </span>
                           </button>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={row.blocked ? "text-destructive" : "text-primary"}>
-                        {row.blocked
-                          ? "Заблокирован"
-                          : row.courseStatus === "completed"
-                            ? "Завершил"
-                            : row.courseStatus === "in_progress"
-                              ? "Обучается"
-                              : row.courseStatus === "upcoming"
-                                ? "Ожидает старта"
-                                : "Без даты старта"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      {row.completed}/{totalLessons}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className="inline-flex items-center gap-1 whitespace-nowrap"
-                        title={`${row.homeworkCounts.submitted} отправлено, ${row.homeworkCounts.notSubmitted} не отправлено`}
-                      >
-                        <ClipboardCheck className="h-4 w-4" />
-                        {row.homeworkCounts.submitted}/{row.homeworkCounts.assigned} сдано
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <StudentActions
-                        row={row}
-                        saving={saving || savingCertificateId === row.certificate?.id}
-                        onEdit={() => {
-                          const name = splitName(row.full_name);
-                          setForm({
-                            userId: row.id,
-                            ...name,
-                            login: row.login,
-                            password: "",
-                            courseStartDate: row.course_start_at
-                              ? courseDate(row.course_start_at)
-                              : "",
-                          });
-                        }}
-                        onToggleBlocked={() => void toggleBlocked(row)}
-                        onGrantQuizAttempt={() => void grantQuizAttempt(row)}
-                        onDeleteStudent={() => void deleteStudent(row)}
-                        onRevoke={() => row.certificate && void revokeCertificate(row.certificate)}
-                        onRestore={() =>
-                          row.certificate && void restoreCertificate(row.certificate)
-                        }
-                        onDelete={() => row.certificate && void deleteCertificate(row.certificate)}
-                        onManageGroups={() => setShowGroups(true)}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              {!loading && rows.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">
-                    Учеников пока нет
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap gap-1">
+                            {row.groups.length ? (
+                              row.groups.map((group) => (
+                                <button
+                                  key={group.id}
+                                  type="button"
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    openStudentGroups(row);
+                                  }}
+                                  title="Изменить потоки студента"
+                                  className="rounded-full bg-primary-soft px-2 py-0.5 text-xs text-primary"
+                                >
+                                  {group.name}
+                                </button>
+                              ))
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  openStudentGroups(row);
+                                }}
+                                className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+                              >
+                                Без потока
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">
+                          <span
+                            className={
+                              row.blocked || row.access_blocked
+                                ? "text-destructive"
+                                : "text-primary"
+                            }
+                          >
+                            {row.blocked || row.access_blocked
+                              ? "Доступ заблокирован"
+                              : row.courseStatus === "completed"
+                                ? "Завершил"
+                                : row.courseStatus === "in_progress"
+                                  ? "Обучается"
+                                  : row.courseStatus === "upcoming"
+                                    ? "Ожидает старта"
+                                    : "Без даты старта"}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3">
+                          <div className="flex items-center gap-2">
+                            <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
+                              <div
+                                className="h-full rounded-full bg-primary"
+                                style={{
+                                  width: `${Math.min(100, (row.completed / Math.max(1, totalLessons)) * 100)}%`,
+                                }}
+                              />
+                            </div>
+                            <span className="whitespace-nowrap">
+                              {row.completed}/{totalLessons}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">
+                          <span
+                            className="inline-flex items-center gap-1 whitespace-nowrap"
+                            title={`${row.homeworkCounts.submitted} отправлено, ${row.homeworkCounts.notSubmitted} не отправлено`}
+                          >
+                            <ClipboardCheck className="h-4 w-4" />
+                            {row.homeworkCounts.submitted}/{row.homeworkCounts.assigned} сдано
+                          </span>
+                        </td>
+                        <td className="px-3 py-3">
+                          <div className="space-y-1.5">
+                            <label className="flex items-center gap-2 whitespace-nowrap text-xs font-medium">
+                              <input
+                                type="checkbox"
+                                checked={row.is_paid}
+                                disabled={saving}
+                                onChange={(e) => void updatePayment(row, e.target.checked)}
+                              />
+                              Полный курс оплачен
+                            </label>
+                            <span
+                              className={`inline-flex rounded-full px-2 py-0.5 text-xs ${row.access_blocked ? "bg-rose-100 text-rose-700" : row.is_paid ? "bg-emerald-100 text-emerald-700" : row.access_kind === "free_full" ? "bg-blue-100 text-blue-700" : row.access_kind === "trial" ? "bg-violet-100 text-violet-700" : "bg-muted text-muted-foreground"}`}
+                            >
+                              {row.access_blocked
+                                ? "Доступ заблокирован"
+                                : row.is_paid
+                                  ? `Оплачено${row.paid_amount_kopecks ? ` · ${(row.paid_amount_kopecks / 100).toLocaleString("ru-RU")} ₽` : ""}`
+                                  : row.access_kind === "free_full"
+                                    ? "Бесплатный полный доступ"
+                                    : row.access_kind === "trial"
+                                      ? "Пробный доступ"
+                                      : "Нет доступа"}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">
+                          <StudentActions
+                            row={row}
+                            saving={saving || savingCertificateId === row.certificate?.id}
+                            onEdit={() => {
+                              const name = splitName(row.full_name);
+                              setForm({
+                                userId: row.id,
+                                ...name,
+                                login: row.login,
+                                password: "",
+                                courseStartDate: row.course_start_at
+                                  ? courseDate(row.course_start_at)
+                                  : "",
+                              });
+                            }}
+                            onToggleBlocked={() => void toggleBlocked(row)}
+                            onGrantQuizAttempt={() => void grantQuizAttempt(row)}
+                            onArchive={() => void archiveStudents([row.id])}
+                            onDeleteStudent={() => void deleteStudent(row)}
+                            onRevoke={() =>
+                              row.certificate && void revokeCertificate(row.certificate)
+                            }
+                            onRestore={() =>
+                              row.certificate && void restoreCertificate(row.certificate)
+                            }
+                            onDelete={() =>
+                              row.certificate && void deleteCertificate(row.certificate)
+                            }
+                            onManageGroups={() => {
+                              setShowGroups(true);
+                              setActiveTab("flows");
+                            }}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                    {!loading && visibleRows.length === 0 && (
+                      <tr>
+                        <td colSpan={8} className="px-4 py-12 text-center text-muted-foreground">
+                          Студенты не найдены
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
@@ -1161,6 +1706,7 @@ function StudentActions({
   onToggleBlocked,
   onGrantQuizAttempt,
   onDeleteStudent,
+  onArchive,
   onRevoke,
   onRestore,
   onDelete,
@@ -1172,6 +1718,7 @@ function StudentActions({
   onToggleBlocked: () => void;
   onGrantQuizAttempt: () => void;
   onDeleteStudent: () => void;
+  onArchive: () => void;
   onRevoke: () => void;
   onRestore: () => void;
   onDelete: () => void;
@@ -1185,8 +1732,8 @@ function StudentActions({
           variant="outline"
           size="icon"
           className="h-8 w-8"
-          aria-label="Действия ученика"
-          title="Действия ученика"
+          aria-label="Действия студента"
+          title="Действия студента"
         >
           <MoreHorizontal className="h-4 w-4" />
         </Button>
@@ -1198,18 +1745,22 @@ function StudentActions({
         <DropdownMenuItem disabled={saving} onSelect={onToggleBlocked}>
           {row.blocked ? <Unlock /> : <Ban />} {row.blocked ? "Разблокировать" : "Заблокировать"}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onManageGroups}>Управление группами</DropdownMenuItem>
+        <DropdownMenuItem onSelect={onManageGroups}>Управление потоками</DropdownMenuItem>
         {row.canGrantQuizAttempt && (
           <DropdownMenuItem disabled={saving} onSelect={onGrantQuizAttempt}>
             <RotateCcw /> Добавить попытку теста
           </DropdownMenuItem>
         )}
+        <DropdownMenuItem disabled={saving} onSelect={onArchive}>
+          <Archive /> В архив
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem
           disabled={saving}
           onSelect={onDeleteStudent}
           className="text-destructive focus:text-destructive"
         >
-          <Trash2 /> Удалить ученика
+          <Trash2 /> Удалить без восстановления
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Сертификат</DropdownMenuLabel>
@@ -1260,7 +1811,13 @@ function StudentForm({
   onClose,
   onSave,
   onResetPassword,
+  groups,
+  onManageGroups,
   courseStarted,
+  paid,
+  onPaymentToggle,
+  blocked,
+  onToggleBlocked,
 }: {
   form: FormState;
   saving: boolean;
@@ -1269,17 +1826,23 @@ function StudentForm({
   onClose: () => void;
   onSave: () => void;
   onResetPassword?: () => void;
+  groups: Array<{ id: string; name: string }>;
+  onManageGroups?: () => void;
   courseStarted: boolean;
+  paid: boolean;
+  onPaymentToggle?: (paid: boolean) => void;
+  blocked: boolean;
+  onToggleBlocked?: () => void;
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const field = (key: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement>) =>
     onChange({ ...form, [key]: e.target.value });
   return (
-    <section className="max-w-5xl rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]">
+    <section className="w-full max-w-full rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]">
       <div className="flex justify-between gap-3">
         <div>
           <h2 className="font-extrabold">
-            {form.userId ? "Редактирование ученика" : "Новый ученик"}
+            {form.userId ? "Редактирование студента" : "Новый студент"}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Email не используется. Данные для входа выдаёт администратор.
@@ -1289,7 +1852,20 @@ function StudentForm({
           Закрыть
         </Button>
       </div>
-      <div className="mt-4 max-w-xs">
+      <div className="mt-5 rounded-xl border border-border p-4">
+        <h3 className="mb-3 font-semibold">Основные данные</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FormInput label="Имя" value={form.firstName} onChange={field("firstName")} />
+          <FormInput
+            label="Фамилия (необязательно)"
+            value={form.lastName}
+            onChange={field("lastName")}
+          />
+          <FormInput label="Логин" value={form.login} onChange={field("login")} />
+        </div>
+      </div>
+      <div className="mt-4 rounded-xl border border-border p-4">
+        <h3 className="mb-3 font-semibold">Обучение и поток</h3>
         <FormInput
           label="Дата начала обучения"
           type="date"
@@ -1300,36 +1876,87 @@ function StudentForm({
         <p className="mt-1 text-xs text-muted-foreground">
           {courseStarted
             ? "После начала курса дату нельзя изменить обычным редактированием."
-            : "Ученик может войти в кабинет до этой даты; первый урок откроется в 00:00 по времени курса."}
+            : "Студент может войти в кабинет до этой даты; первый урок откроется в 00:00 по времени курса."}
         </p>
+        {form.userId && (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium">Потоки:</span>
+            {groups.length ? (
+              groups.map((group) => (
+                <span
+                  key={group.id}
+                  className="rounded-full bg-primary-soft px-2.5 py-1 text-xs text-primary"
+                >
+                  {group.name}
+                </span>
+              ))
+            ) : (
+              <span className="text-sm text-muted-foreground">Без потока</span>
+            )}
+            {onManageGroups && (
+              <Button variant="outline" size="sm" onClick={onManageGroups}>
+                Изменить потоки
+              </Button>
+            )}
+          </div>
+        )}
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <FormInput label="Имя" value={form.firstName} onChange={field("firstName")} />
-        <FormInput
-          label="Фамилия (необязательно)"
-          value={form.lastName}
-          onChange={field("lastName")}
-        />
-        <FormInput label="Логин" value={form.login} onChange={field("login")} />
-        <PasswordInput
-          label={form.userId ? "Новый пароль (необязательно)" : "Пароль"}
-          type={showPassword ? "text" : "password"}
-          value={form.password}
-          onChange={field("password")}
-          placeholder={form.userId ? "Введите, чтобы заменить текущий" : "Не менее 10 символов"}
-          visible={showPassword}
-          onToggle={() => setShowPassword((current) => !current)}
-        />
+      {form.userId && (
+        <div className="mt-4 rounded-xl border border-border p-4">
+          <h3 className="font-semibold">Оплата и доступ</h3>
+          <label className="mt-3 flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={paid}
+              disabled={saving}
+              onChange={(e) => onPaymentToggle?.(e.target.checked)}
+            />
+            Полный курс оплачен
+          </label>
+          <p className="mt-1 text-xs text-muted-foreground">
+            При изменении потребуется подтверждение. Сумма берётся из настроек курса.
+          </p>
+        </div>
+      )}
+      <div className="mt-4 rounded-xl border border-border p-4">
+        <h3 className="font-semibold">Безопасность</h3>
+        <div className="mt-3 max-w-sm">
+          <PasswordInput
+            label={form.userId ? "Новый пароль (необязательно)" : "Пароль"}
+            type={showPassword ? "text" : "password"}
+            value={form.password}
+            onChange={field("password")}
+            placeholder={form.userId ? "Введите, чтобы заменить текущий" : "Не менее 10 символов"}
+            visible={showPassword}
+            onToggle={() => setShowPassword((current) => !current)}
+          />
+        </div>
+        {form.userId && onResetPassword && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={onResetPassword} disabled={saving}>
+              <KeyRound className="h-4 w-4" />
+              Сбросить пароль
+            </Button>
+          </div>
+        )}
       </div>
+      {form.userId && (
+        <div className="mt-4 rounded-xl border border-border p-4">
+          <h3 className="font-semibold">Управление аккаунтом</h3>
+          {onToggleBlocked && (
+            <div className="mt-3">
+              <Button variant="outline" size="sm" onClick={onToggleBlocked} disabled={saving}>
+                {blocked ? <Unlock className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
+                {blocked ? "Разблокировать вход" : "Заблокировать вход"}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Button variant="outline" size="sm" onClick={onGenerate}>
           Сгенерировать логин и пароль
         </Button>
-        {form.userId && onResetPassword && (
-          <Button variant="outline" size="sm" onClick={onResetPassword} disabled={saving}>
-            <KeyRound className="h-4 w-4" /> Сбросить пароль
-          </Button>
-        )}
         <Button variant="hero" size="sm" onClick={onSave} disabled={saving}>
           {saving && <Loader2 className="h-4 w-4 animate-spin" />}
           <Save className="h-4 w-4" />
@@ -1408,7 +2035,7 @@ function CredentialsPanel({
     <section className="rounded-2xl border border-primary/30 bg-primary-soft p-5 shadow-[var(--shadow-soft)]">
       <div className="flex flex-wrap justify-between gap-3">
         <div>
-          <h2 className="font-extrabold text-primary">Ученик создан</h2>
+          <h2 className="font-extrabold text-primary">Студент создан</h2>
           <p className="mt-3 text-sm">
             Имя: <strong>{item.fullName}</strong>
           </p>

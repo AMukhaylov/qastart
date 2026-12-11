@@ -138,7 +138,9 @@ export const listAdminStudentsAuth = createServerFn({ method: "POST" })
       ]);
     if (profilesError) throw profilesError;
     if (rolesError) throw rolesError;
-    const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+    const profileById = new Map<string, any>(
+      (profiles ?? []).map((profile: any) => [profile.id, profile]),
+    );
     const admins = new Set(
       (roles ?? []).filter((role) => role.role === "admin").map((role) => role.user_id),
     );
@@ -163,6 +165,8 @@ export const listAdminStudentsOverview = createServerFn({ method: "POST" })
       { data: profiles, error: profilesError },
       users,
       { data: roles, error: rolesError },
+      { data: enrollments, error: enrollmentsError },
+      { data: orders, error: ordersError },
       { data: lessons, error: lessonsError },
       { data: progress, error: progressError },
       { data: homework, error: homeworkError },
@@ -174,11 +178,19 @@ export const listAdminStudentsOverview = createServerFn({ method: "POST" })
       { data: certificates, error: certificatesError },
       { data: quizSettings, error: quizSettingsError },
     ] = await Promise.all([
-      supabaseAdmin
+      (supabaseAdmin as any)
         .from("profiles")
-        .select("id,login,full_name,avatar_url,created_at,course_start_at"),
+        .select(
+          "id,login,full_name,avatar_url,created_at,course_start_at,archived_at,archived_by_group_id",
+        ),
       listAllAuthUsers(),
       supabaseAdmin.from("user_roles").select("user_id,role"),
+      (supabaseAdmin as any).from("course_enrollments").select("user_id,kind,status,order_id"),
+      (supabaseAdmin as any)
+        .from("course_orders")
+        .select("id,user_id,status,total_kopecks,paid_at,admin_recorded,access_revoked_at")
+        .eq("status", "paid")
+        .order("created_at", { ascending: false }),
       supabaseAdmin.from("lessons").select("id,day_number,homework_md"),
       supabaseAdmin
         .from("lesson_progress")
@@ -187,7 +199,7 @@ export const listAdminStudentsOverview = createServerFn({ method: "POST" })
       supabaseAdmin.from("homework_submissions").select("id,user_id,lesson_id,status,created_at"),
       supabaseAdmin
         .from("student_groups" as any)
-        .select("id,name,description,created_at,updated_at")
+        .select("id,name,description,created_at,updated_at,archived_at")
         .order("name"),
       supabaseAdmin.from("group_students" as any).select("group_id,student_id"),
       supabaseAdmin
@@ -213,6 +225,8 @@ export const listAdminStudentsOverview = createServerFn({ method: "POST" })
     for (const error of [
       profilesError,
       rolesError,
+      enrollmentsError,
+      ordersError,
       lessonsError,
       progressError,
       homeworkError,
@@ -229,7 +243,18 @@ export const listAdminStudentsOverview = createServerFn({ method: "POST" })
     const admins = new Set(
       (roles ?? []).filter((role) => role.role === "admin").map((role) => role.user_id),
     );
-    const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+    const profileById = new Map<string, any>(
+      (profiles ?? []).map((profile: any) => [profile.id, profile]),
+    );
+    const enrollmentByUser = new Map(
+      (enrollments ?? []).map((enrollment: any) => [enrollment.user_id, enrollment]),
+    );
+    const paidOrdersByUser = new Map<string, any[]>();
+    for (const order of orders ?? []) {
+      const current = paidOrdersByUser.get(order.user_id) ?? [];
+      current.push(order);
+      paidOrdersByUser.set(order.user_id, current);
+    }
     const completed = new Map<string, number>();
     (progress ?? []).forEach((item) =>
       completed.set(item.user_id, (completed.get(item.user_id) ?? 0) + 1),
@@ -296,6 +321,22 @@ export const listAdminStudentsOverview = createServerFn({ method: "POST" })
       .filter((user) => !admins.has(user.id))
       .map((user) => {
         const profile = profileById.get(user.id);
+        const enrollment = enrollmentByUser.get(user.id) as any;
+        const paidOrdersForUser = paidOrdersByUser.get(user.id) ?? [];
+        const activePaidOrder =
+          paidOrdersForUser.find(
+            (order) =>
+              !order.access_revoked_at &&
+              (order.id === enrollment?.order_id || order.admin_recorded),
+          ) ?? null;
+        const hasRevokedPaidOrder = paidOrdersForUser.length > 0 && !activePaidOrder;
+        const fullAccess =
+          Boolean(enrollment?.status !== "revoked" && activePaidOrder) ||
+          (enrollment?.status !== "revoked" &&
+            ((enrollment?.kind === "legacy" &&
+              ["active", "completed"].includes(enrollment?.status)) ||
+              (["individual", "group"].includes(enrollment?.kind) &&
+                ["pending_start", "active", "completed"].includes(enrollment?.status))));
         const snapshots = buildHomeworkSnapshots({
           lessons: lessons ?? [],
           courseStartAt: profile?.course_start_at ?? null,
@@ -305,7 +346,7 @@ export const listAdminStudentsOverview = createServerFn({ method: "POST" })
           sqlAttempts: sqlAttemptsByUser.get(user.id) ?? [],
         });
         const homeworkCounts = countHomeworkTimings(snapshots);
-        const currentDay = courseDay(profile?.course_start_at ?? null);
+        const currentDay = activePaidOrder ? 14 : courseDay(profile?.course_start_at ?? null);
         const quizStatus = quizStatusByUser.get(user.id);
         return {
           id: user.id,
@@ -314,6 +355,22 @@ export const listAdminStudentsOverview = createServerFn({ method: "POST" })
           avatar_url: profile?.avatar_url ?? null,
           created_at: profile?.created_at ?? user.created_at,
           course_start_at: profile?.course_start_at ?? null,
+          archived_at: profile?.archived_at ?? null,
+          archived_by_group_id: profile?.archived_by_group_id ?? null,
+          is_archived: Boolean(profile?.archived_at),
+          is_paid: Boolean(activePaidOrder),
+          has_full_access: fullAccess,
+          access_blocked: enrollment?.status === "revoked" || hasRevokedPaidOrder,
+          access_kind: (activePaidOrder
+            ? "paid"
+            : fullAccess
+              ? "free_full"
+              : enrollment?.kind === "trial"
+                ? "trial"
+                : "none") as "paid" | "free_full" | "trial" | "none",
+          paid_amount_kopecks: activePaidOrder?.total_kopecks ?? null,
+          paid_at: activePaidOrder?.paid_at ?? null,
+          enrollment,
           currentDay,
           currentAvailableLesson: currentDay ? Math.min(currentDay, 14) : 0,
           courseStatus: !profile?.course_start_at
@@ -348,6 +405,47 @@ export const listAdminStudentsOverview = createServerFn({ method: "POST" })
         studentIds: groupMembers.get(group.id) ?? [],
       })),
     };
+  });
+
+const studentIdsInput = adminAccessInput.extend({
+  studentIds: z.array(z.string().uuid()).min(1).max(1000),
+});
+const fullPaymentInput = studentIdInput.extend({ paid: z.boolean() });
+
+export const archiveAdminStudents = createServerFn({ method: "POST" })
+  .inputValidator((data) => studentIdsInput.parse(data))
+  .handler(async ({ data }) => {
+    const actorId = await assertAdmin(data.accessToken);
+    const { data: count, error } = await (supabaseAdmin as any).rpc("admin_archive_students", {
+      p_actor_id: actorId,
+      p_student_ids: data.studentIds,
+    });
+    if (error) throw error;
+    return { count: Number(count ?? 0) };
+  });
+
+export const restoreAdminStudents = createServerFn({ method: "POST" })
+  .inputValidator((data) => studentIdsInput.parse(data))
+  .handler(async ({ data }) => {
+    const actorId = await assertAdmin(data.accessToken);
+    const { data: count, error } = await (supabaseAdmin as any).rpc("admin_restore_students", {
+      p_actor_id: actorId,
+      p_student_ids: data.studentIds,
+    });
+    if (error) throw error;
+    return { count: Number(count ?? 0) };
+  });
+
+export const setAdminStudentFullPayment = createServerFn({ method: "POST" })
+  .inputValidator((data) => fullPaymentInput.parse(data))
+  .handler(async ({ data }) => {
+    const actorId = await assertAdmin(data.accessToken);
+    const { data: result, error } = await (supabaseAdmin as any).rpc(
+      "admin_set_student_full_payment",
+      { p_actor_id: actorId, p_student_id: data.userId, p_paid: data.paid },
+    );
+    if (error) throw error;
+    return result;
   });
 
 export const createAdminStudent = createServerFn({ method: "POST" })

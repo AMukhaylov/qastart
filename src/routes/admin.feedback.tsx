@@ -359,14 +359,14 @@ function AdminFeedback() {
       await saveAdminFeedbackGroupSkipSetting({
         data: { accessToken: session.access_token, groupId: group.id, allowSkip },
       });
-      toast.success(`Настройка группы «${group.name}» сохранена`);
+      toast.success(`Настройка потока «${group.name}» сохранена`);
     } catch (error) {
       setGroups((current) =>
         current.map((item) =>
           item.id === group.id ? { ...item, allow_feedback_skip: group.allow_feedback_skip } : item,
         ),
       );
-      toast.error(error instanceof Error ? error.message : "Не удалось сохранить настройку группы");
+      toast.error(error instanceof Error ? error.message : "Не удалось сохранить настройку потока");
     } finally {
       setSavingGroupId(null);
     }
@@ -467,22 +467,22 @@ function AdminFeedback() {
       </header>
       <section className="space-y-5 rounded-2xl border border-border bg-card p-5">
         <div>
-          <h2 className="text-xl font-bold">Настройки обратной связи для групп</h2>
+          <h2 className="text-xl font-bold">Настройки обратной связи для потоков</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Выбери группу и настрой для неё отзывы по урокам, возможность их пропустить и итоговый
-            опрос после Дня 14. Поток 0 настраивается здесь так же, как любая другая группа.
+            Выбери поток и настрой для неё отзывы по урокам, возможность их пропустить и итоговый
+            опрос после Дня 14. Поток 0 настраивается здесь так же, как любой другой поток.
           </p>
         </div>
         <div className="space-y-3 rounded-xl border border-border p-4">
           {groups.length ? (
             <>
               <label className="block max-w-xl text-sm font-medium">
-                Учебная группа
+                Учебный поток
                 <select
                   className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3"
                   value={selectedGroupId}
                   onChange={(event) => setSelectedGroupId(event.target.value)}
-                  aria-label="Выбрать учебную группу для настроек обратной связи"
+                  aria-label="Выбрать поток для настроек обратной связи"
                 >
                   {groups.map((group) => (
                     <option key={group.id} value={group.id}>
@@ -493,7 +493,7 @@ function AdminFeedback() {
               </label>
               {selectedGroup && (
                 <div className="space-y-3 rounded-lg border border-border p-4 text-sm">
-                  <strong className="text-base">Настройки группы «{selectedGroup.name}»</strong>
+                  <strong className="text-base">Настройки потока «{selectedGroup.name}»</strong>
                   <label className="flex items-center justify-between gap-3">
                     <span>Отзывы по урокам обязательны для перехода дальше</span>
                     {savingGroupId === selectedGroup.id && (
@@ -510,7 +510,7 @@ function AdminFeedback() {
                           event.currentTarget.checked,
                         )
                       }
-                      aria-label={`Обязательные отзывы по урокам для группы ${selectedGroup.name}`}
+                      aria-label={`Обязательные отзывы по урокам для потока ${selectedGroup.name}`}
                     />
                   </label>
                   <label className="flex items-center justify-between gap-3">
@@ -526,7 +526,7 @@ function AdminFeedback() {
                           event.currentTarget.checked,
                         )
                       }
-                      aria-label={`Обязательный итоговый опрос для группы ${selectedGroup.name}`}
+                      aria-label={`Обязательный итоговый опрос для потока ${selectedGroup.name}`}
                     />
                   </label>
                   <label className="flex items-center justify-between gap-3 border-t border-border pt-2 text-muted-foreground">
@@ -538,21 +538,21 @@ function AdminFeedback() {
                       onChange={(event) =>
                         void toggleGroupSkip(selectedGroup, event.currentTarget.checked)
                       }
-                      aria-label={`Разрешить пропуск опроса группе ${selectedGroup.name}`}
+                      aria-label={`Разрешить пропуск опроса потока ${selectedGroup.name}`}
                     />
                   </label>
                 </div>
               )}
               <p className="text-xs text-muted-foreground">
-                Правила сохраняются отдельно для выбранной группы. Если ученик состоит в нескольких
-                группах, применяется наиболее строгая настройка.
+                Правила сохраняются отдельно для выбранного потока. Если студент состоит в
+                нескольких потоках, применяется наиболее строгая настройка.
               </p>
             </>
           ) : (
             <div className="space-y-2 text-sm text-muted-foreground">
               <p>
-                Учебных групп пока нет. Создай группу «Поток 0» и назначь учеников в разделе
-                «Студенты», затем выбери её здесь. Новые группы по умолчанию останутся
+                Учебных потоков пока нет. Создай поток «Поток 0» и назначь студентов в разделе
+                «Студенты», затем выбери его здесь. Новые потоки по умолчанию останутся
                 опциональными.
               </p>
               <a
@@ -887,7 +887,7 @@ function AdminFeedback() {
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
           <Input
-            placeholder="Ученик"
+            placeholder="Студент"
             value={studentFilter}
             onChange={(event) => setStudentFilter(event.target.value)}
           />

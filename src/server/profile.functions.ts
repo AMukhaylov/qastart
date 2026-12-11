@@ -20,6 +20,7 @@ export const getProfileCourseAccess = createServerFn({ method: "POST" })
     const courseEnrollment = ["individual", "group"].includes(schedule.enrollmentKind ?? "");
     const enrollmentStatus = schedule.enrollmentStatus;
     const fullCourseAccess =
+      schedule.hasFullAccess ||
       (courseEnrollment && enrollmentStatus === "pending_start") ||
       (courseEnrollment &&
         ["active", "completed"].includes(enrollmentStatus ?? "") &&

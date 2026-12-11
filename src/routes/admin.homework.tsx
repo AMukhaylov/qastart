@@ -463,7 +463,7 @@ function AdminHomework() {
     }
     const reply = feedbacks[id]?.trim() ?? "";
     if (!homeworkMessageHasContent(reply)) {
-      toast.error("Напиши ответ ученику");
+      toast.error("Напиши ответ студенту");
       return;
     }
     setSavingId(id);
@@ -483,7 +483,7 @@ function AdminHomework() {
     }
     setSavingId(null);
 
-    toast.success("Ответ отправлен ученику");
+    toast.success("Ответ отправлен студенту");
     setItems((prev) => prev.filter((s) => s.id !== id));
     const answeredStatus = items.find((item) => item.id === id)?.status ?? filter;
     setStatusCounts((prev) => ({
@@ -907,7 +907,7 @@ function HomeworkDetail({
       <section className="rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-soft)]">
         <h2 className="text-xl font-extrabold">Информация о работе</h2>
         <div className="mt-4 grid gap-3 text-sm md:grid-cols-[160px_1fr]">
-          <div className="text-muted-foreground">Ученик</div>
+          <div className="text-muted-foreground">Студент</div>
           <div className="font-medium">{submission.profile?.full_name ?? "Студент"}</div>
           <div className="text-muted-foreground">Наставник</div>
           <div className="font-medium">{submission.mentor?.full_name ?? "Артур Мухайлов"}</div>
@@ -954,11 +954,13 @@ function HomeworkDetail({
           <div className="mt-4 space-y-3">
             <HomeworkMessageEditor
               label={
-                filter === "awaiting_mentor" ? "Ответ наставника ученику" : "Комментарий наставника"
+                filter === "awaiting_mentor"
+                  ? "Ответ наставника студенту"
+                  : "Комментарий наставника"
               }
               placeholder={
                 filter === "awaiting_mentor"
-                  ? "Ответ ученику..."
+                  ? "Ответ студенту..."
                   : "Комментарий обязателен при возврате на доработку."
               }
               value={feedback}
@@ -1156,7 +1158,7 @@ function MessageHistory({
                     src={message.author_avatar_url}
                     alt={
                       message.author_name ||
-                      (message.author_role === "mentor" ? "Наставник" : "Ученик")
+                      (message.author_role === "mentor" ? "Наставник" : "Студент")
                     }
                     className="object-cover"
                   />
@@ -1164,13 +1166,14 @@ function MessageHistory({
                 <AvatarFallback className="text-[11px] font-semibold">
                   {getInitials(
                     message.author_name ||
-                      (message.author_role === "mentor" ? "Наставник" : "Ученик"),
+                      (message.author_role === "mentor" ? "Наставник" : "Студент"),
                   )}
                 </AvatarFallback>
               </Avatar>
               <span className="min-w-0 font-semibold text-foreground">
-                {message.author_name || (message.author_role === "mentor" ? "Наставник" : "Ученик")}{" "}
-                ({message.author_role === "mentor" ? "наставник" : "ученик"})
+                {message.author_name ||
+                  (message.author_role === "mentor" ? "Наставник" : "Студент")}{" "}
+                ({message.author_role === "mentor" ? "наставник" : "студент"})
               </span>
             </div>
             <span>{new Date(message.created_at).toLocaleString("ru-RU")}</span>

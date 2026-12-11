@@ -111,7 +111,7 @@ function AdminMeetings() {
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">Встречи</h1>
           <p className="mt-1 text-muted-foreground">
-            Настрой две онлайн-встречи курса и открой ссылки ученикам, когда они будут готовы.
+            Настрой две онлайн-встречи курса и открой ссылки студентам, когда они будут готовы.
           </p>
         </div>
         <Button variant="outline" onClick={() => void load()} disabled={loading}>
@@ -192,11 +192,11 @@ function AdminMeetings() {
                     onChange={(event) => update(meeting.id, "recording_url", event.target.value)}
                   />
                   <p className="text-xs text-muted-foreground">
-                    После сохранения ученики увидят кнопку «Посмотреть запись».
+                    После сохранения студенты увидят кнопку «Посмотреть запись».
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <Label>Описание для учеников</Label>
+                  <Label>Описание для студентов</Label>
                   <Textarea
                     rows={4}
                     value={meeting.description}
@@ -206,12 +206,12 @@ function AdminMeetings() {
                 <div className="rounded-xl border border-border p-4">
                   <Label>Участники</Label>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Можно выбрать группы и отдельных учеников. Состав группы для будущей встречи
+                    Можно выбрать потоки и отдельных студентов. Состав потока для будущей встречи
                     остаётся динамическим.
                   </p>
                   <div className="mt-3 grid gap-3 md:grid-cols-2">
                     <label className="space-y-1 text-sm font-medium">
-                      Группы
+                      Потоки
                       <select
                         multiple
                         value={(meeting.groupLinks ?? []).map((row: any) => row.group_id)}
@@ -239,7 +239,7 @@ function AdminMeetings() {
                       </select>
                     </label>
                     <label className="space-y-1 text-sm font-medium">
-                      Отдельные ученики
+                      Отдельные студенты
                       <select
                         multiple
                         value={(meeting.studentLinks ?? []).map((row: any) => row.student_id)}
@@ -287,7 +287,7 @@ function AdminMeetings() {
                           key={group.id}
                           className="rounded-full bg-primary-soft px-2 py-0.5 text-xs text-primary"
                         >
-                          Группа: {group.name}
+                          Поток: {group.name}
                         </span>
                       ) : null;
                     })}
@@ -320,7 +320,7 @@ function AdminMeetings() {
                           ...(meeting.groupLinks ?? []).flatMap((row: any) => {
                             const group = groups.find((item) => item.id === row.group_id);
                             return group?.studentIds.includes(studentId)
-                              ? [`через группу «${group.name}»`]
+                              ? [`через поток «${group.name}»`]
                               : [];
                           }),
                           ...((meeting.studentLinks ?? []).some(
@@ -331,7 +331,7 @@ function AdminMeetings() {
                         ];
                         return (
                           <div key={studentId}>
-                            {student?.full_name ?? student?.login ?? "Ученик"} —{" "}
+                            {student?.full_name ?? student?.login ?? "Студент"} —{" "}
                             {sources.join(", ")}
                           </div>
                         );
@@ -369,7 +369,7 @@ function AdminMeetings() {
 
       <div className="rounded-2xl border border-primary/15 bg-primary-soft/60 p-4 text-sm text-muted-foreground">
         <CalendarDays className="mr-2 inline h-4 w-4 text-primary" />
-        Ученики увидят только встречи с включённым переключателем “Показать”.
+        Студенты увидят только встречи с включённым переключателем “Показать”.
       </div>
     </div>
   );

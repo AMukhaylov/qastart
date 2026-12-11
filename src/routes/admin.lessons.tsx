@@ -736,7 +736,7 @@ function AdminLessons() {
             onScroll={editorPreviewScroll.onScroll}
           >
             <DialogHeader>
-              <DialogTitle>Предпросмотр для ученика</DialogTitle>
+              <DialogTitle>Предпросмотр для студента</DialogTitle>
               <DialogDescription>
                 День {active.day_number} · {active.title}. Несохранённые изменения уже учтены.
               </DialogDescription>
@@ -936,7 +936,7 @@ function ImportDialog({
               </fieldset>
             ) : null}
             <details className="rounded-xl border border-border bg-muted/20 p-4">
-              <summary className="cursor-pointer font-semibold">Предпросмотр для ученика</summary>
+              <summary className="cursor-pointer font-semibold">Предпросмотр для студента</summary>
               <div className="mt-5 min-w-0 max-w-full rounded-xl border border-border bg-background p-4 md:p-6">
                 <InteractiveLesson
                   blocks={studentBlocks}
@@ -1695,7 +1695,7 @@ function BlockEditor({
     fields = (
       <>
         {simple("Вопрос для размышления", "prompt", true)}
-        {simple("Подсказка ученику", "hint", true)}
+        {simple("Подсказка студенту", "hint", true)}
         {simple("Обратная связь после ответа", "feedback", true)}
       </>
     );
@@ -1801,7 +1801,7 @@ function BlockEditor({
           её в нужной части урока.
         </p>
         {simple("Название домашнего задания", "title")}
-        {simple("Задание для ученика", "instruction", true)}
+        {simple("Задание для студента", "instruction", true)}
         <Field label="Режим домашнего задания">
           <select
             className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
@@ -1859,7 +1859,7 @@ function BlockEditor({
         <div className="mt-5 border-t border-border pt-5">
           <h3 className="text-sm font-bold">После отправки ДЗ — «День пройден»</h3>
           <p className="mt-1 text-xs text-muted-foreground">
-            Эта карточка показывается ученику после отправки домашнего задания.
+            Эта карточка показывается студенту после отправки домашнего задания.
           </p>
         </div>
         <Field label="Изображение персонажа после отправки ДЗ">
@@ -1950,7 +1950,7 @@ function BlockEditor({
             </span>
             {c.visible === false && (
               <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-                Скрыт у ученика
+                Скрыт у студента
               </span>
             )}
           </div>
@@ -1962,8 +1962,8 @@ function BlockEditor({
               type="checkbox"
               checked={c.visible === false}
               onChange={(event) => set("visible", !event.target.checked)}
-              aria-label="Скрыть блок у ученика"
-              title="Блок останется в редакторе, но ученики его не увидят"
+              aria-label="Скрыть блок у студента"
+              title="Блок останется в редакторе, но студенты его не увидят"
             />
             Скрыть
           </label>
@@ -2027,7 +2027,7 @@ function BlockEditor({
               <span>
                 <span className="block font-semibold">Открывает следующий этап</span>
                 <span className="text-xs text-muted-foreground">
-                  Ученик завершит этот блок перед следующим.
+                  Студент завершит этот блок перед следующим.
                 </span>
               </span>
             </label>

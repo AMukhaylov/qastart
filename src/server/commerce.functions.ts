@@ -52,7 +52,7 @@ export const getAdminCommerceData = createServerFn({ method: "POST" })
       (supabaseAdmin as never as { from: (name: string) => any })
         .from("course_orders")
         .select(
-          "id,order_number,user_id,status,format,price_kopecks,discount_kopecks,total_kopecks,payment_details,created_at,reported_at",
+          "id,order_number,user_id,status,format,price_kopecks,discount_kopecks,total_kopecks,payment_details,created_at,reported_at,paid_at,reviewed_by,admin_recorded,access_revoked_at",
         )
         .order("created_at", { ascending: false })
         .limit(200),

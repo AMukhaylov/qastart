@@ -9,6 +9,7 @@ export async function getCourseScheduleForUser(userId: string, now = new Date())
     { data: enrollment, error: enrollmentError },
     { data: commerceSettings, error: settingsError },
     { data: authUser, error: authError },
+    { data: paidOrders, error: paidOrdersError },
   ] = await Promise.all([
     supabaseAdmin.from("profiles").select("course_start_at").eq("id", userId).maybeSingle(),
     supabaseAdmin
@@ -19,7 +20,7 @@ export async function getCourseScheduleForUser(userId: string, now = new Date())
       .maybeSingle(),
     (supabaseAdmin as never as { from: (name: string) => any })
       .from("course_enrollments")
-      .select("kind,status,starts_at,access_until")
+      .select("kind,status,starts_at,access_until,order_id")
       .eq("user_id", userId)
       .maybeSingle(),
     (supabaseAdmin as never as { from: (name: string) => any })
@@ -28,29 +29,43 @@ export async function getCourseScheduleForUser(userId: string, now = new Date())
       .eq("id", true)
       .maybeSingle(),
     supabaseAdmin.auth.admin.getUserById(userId),
+    (supabaseAdmin as never as { from: (name: string) => any })
+      .from("course_orders")
+      .select("id,admin_recorded,access_revoked_at")
+      .eq("user_id", userId)
+      .eq("status", "paid"),
   ]);
   if (profileError) throw profileError;
   if (roleError) throw roleError;
   if (enrollmentError) throw enrollmentError;
   if (settingsError) throw settingsError;
   if (authError) throw authError;
+  if (paidOrdersError) throw paidOrdersError;
   if (!profile) throw new Error("Профиль ученика не найден");
   const courseStartAt =
     enrollment?.kind === "legacy" ? profile.course_start_at : (enrollment?.starts_at ?? null);
   const isTrial = enrollment?.kind === "trial" && enrollment.status === "trial";
   const emailConfirmed = Boolean(authUser.user?.email_confirmed_at);
+  const hasFullAccess =
+    enrollment?.status !== "revoked" &&
+    (paidOrders ?? []).some(
+      (order: any) =>
+        !order.access_revoked_at && (order.id === enrollment?.order_id || order.admin_recorded),
+    );
   return {
     courseStartAt,
-    currentDay:
-      isTrial &&
-      emailConfirmed &&
-      commerceSettings?.registration_enabled &&
-      commerceSettings?.trial_enabled
+    currentDay: hasFullAccess
+      ? 14
+      : isTrial &&
+          emailConfirmed &&
+          commerceSettings?.registration_enabled &&
+          commerceSettings?.trial_enabled
         ? 1
         : courseDay(courseStartAt, now),
     isAdmin: Boolean(adminRole),
     enrollmentKind: enrollment?.kind ?? null,
     enrollmentStatus: enrollment?.status ?? null,
+    hasFullAccess,
     accessUntil: enrollment?.access_until ?? null,
     emailConfirmed,
     trialEnabled: commerceSettings?.trial_enabled === true,
@@ -68,6 +83,7 @@ export async function getLessonScheduleAccess(userId: string, dayNumber: number,
     opensAt,
     allowed:
       schedule.isAdmin ||
+      (schedule.hasFullAccess && dayNumber >= 1 && dayNumber <= 14) ||
       (schedule.enrollmentKind === "trial"
         ? schedule.enrollmentStatus === "trial" &&
           schedule.emailConfirmed &&
