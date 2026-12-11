@@ -443,13 +443,14 @@ export const listAdminHomeworkSubmissions = createServerFn({ method: "POST" })
       .from("homework_submissions")
       .select(
         "id,user_id,lesson_id,content,status,feedback,created_at,updated_at,reviewed_at,reviewed_by",
+        { count: "exact" },
       )
       .order("created_at", { ascending: false });
 
     if (data.submissionId) query = query.eq("id", data.submissionId);
     else query = query.eq("status", data.status).limit(120);
 
-    const { data: submissions, error: submissionsError } = await awaitHomeworkRead(query);
+    const { data: submissions, error: submissionsError, count } = await awaitHomeworkRead(query);
     if (submissionsError) throw submissionsError;
 
     const rows = submissions ?? [];
@@ -483,6 +484,7 @@ export const listAdminHomeworkSubmissions = createServerFn({ method: "POST" })
 
     return {
       submissions: rows,
+      count: count ?? rows.length,
       profiles: profilesResult.data ?? [],
       lessons: lessonsResult.data ?? [],
     };

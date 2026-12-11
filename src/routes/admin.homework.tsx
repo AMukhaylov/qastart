@@ -16,6 +16,9 @@ import {
   X,
   Download,
   Edit3,
+  Search,
+  SlidersHorizontal,
+  UserRound,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -34,6 +37,7 @@ import {
   listHomeworkMessages,
   reviewHomeworkSubmission,
 } from "@/server/homework.functions";
+import { listAdminStudentGroups } from "@/server/student-groups.functions";
 
 export const Route = createFileRoute("/admin/homework")({
   validateSearch: z.object({ submission: z.string().uuid().optional() }),
@@ -62,6 +66,7 @@ type Submission = {
 
 type ProfileMini = { id: string; full_name: string | null; avatar_url: string | null };
 type LessonMini = { id: string; day_number: number; title: string; homework_md: string | null };
+type StudentGroup = { id: string; name: string; studentIds: string[] };
 type Attachment = {
   name: string;
   type: string;
@@ -87,6 +92,17 @@ function AdminHomework() {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<Status>("pending");
   const [items, setItems] = useState<Submission[]>([]);
+  const [statusCounts, setStatusCounts] = useState<Record<Status, number>>({
+    pending: 0,
+    awaiting_mentor: 0,
+    approved: 0,
+    rejected: 0,
+  });
+  const [studentGroups, setStudentGroups] = useState<StudentGroup[]>([]);
+  const [studentSearch, setStudentSearch] = useState("");
+  const [lessonFilter, setLessonFilter] = useState("all");
+  const [groupFilter, setGroupFilter] = useState("all");
+  const [dateSort, setDateSort] = useState<"desc" | "asc">("desc");
   const [messagesBySubmission, setMessagesBySubmission] = useState<
     Record<string, HomeworkMessage[]>
   >({});
@@ -107,9 +123,8 @@ function AdminHomework() {
   useEffect(() => {
     if (!isAdmin) return;
     void load(targetSubmissionId);
-    // `load` intentionally closes over the current filter for the retry timer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAdmin, filter, targetSubmissionId]);
+  }, [isAdmin, targetSubmissionId]);
 
   useEffect(() => {
     if (!selected || loadedMessageThreads[selected.id]) return;
@@ -123,37 +138,73 @@ function AdminHomework() {
     setLoadError(null);
     try {
       if (!session?.access_token) throw new Error("Не удалось подтвердить админ-сессию");
-      const result = await listAdminHomeworkSubmissions({
-        data: {
-          accessToken: session.access_token,
-          status: filter,
-          submissionId: targetId,
-        },
+      const statuses: Status[] = ["pending", "awaiting_mentor", "approved", "rejected"];
+      const results = await Promise.all(
+        statuses.map((status) =>
+          listAdminHomeworkSubmissions({
+            data: { accessToken: session.access_token, status },
+          }),
+        ),
+      );
+      const counts: Record<Status, number> = {
+        pending: 0,
+        awaiting_mentor: 0,
+        approved: 0,
+        rejected: 0,
+      };
+      const hydrated: Submission[] = [];
+      const hydrateResult = (result: (typeof results)[number]) => {
+        const grouped = groupSubmissions(result.submissions as Submission[]);
+        const pMap = new Map(
+          (result.profiles as ProfileMini[]).map((profile) => [
+            profile.id,
+            { full_name: profile.full_name, avatar_url: profile.avatar_url },
+          ]),
+        );
+        const lMap = new Map(
+          (result.lessons as LessonMini[]).map((lesson) => [
+            lesson.id,
+            {
+              day_number: lesson.day_number,
+              title: lesson.title,
+              homework_md: lesson.homework_md,
+            },
+          ]),
+        );
+        return grouped.map(
+          (submission): Submission => ({
+            ...submission,
+            profile: pMap.get(submission.user_id) ?? null,
+            mentor: submission.reviewed_by ? (pMap.get(submission.reviewed_by) ?? null) : null,
+            lesson: lMap.get(submission.lesson_id) ?? null,
+          }),
+        );
+      };
+      results.forEach((result, index) => {
+        counts[statuses[index]] = result.count ?? result.submissions.length;
+        hydrated.push(...hydrateResult(result));
       });
 
-      const list = groupSubmissions(result.submissions as Submission[]);
-      const profileRows = result.profiles as ProfileMini[];
-      const lessonRows = result.lessons as LessonMini[];
-      const pMap = new Map(
-        profileRows.map((p) => [p.id, { full_name: p.full_name, avatar_url: p.avatar_url }]),
-      );
-      const lMap = new Map(
-        lessonRows.map((l) => [
-          l.id,
-          { day_number: l.day_number, title: l.title, homework_md: l.homework_md },
-        ]),
-      );
+      if (targetId && !hydrated.some((submission) => submission.id === targetId)) {
+        const targetResult = await listAdminHomeworkSubmissions({
+          data: { accessToken: session.access_token, status: filter, submissionId: targetId },
+        });
+        hydrated.push(...hydrateResult(targetResult));
+      }
 
-      const hydrated = list.map(
-        (s): Submission => ({
-          ...s,
-          profile: pMap.get(s.user_id) ?? null,
-          mentor: s.reviewed_by ? (pMap.get(s.reviewed_by) ?? null) : null,
-          lesson: lMap.get(s.lesson_id) ?? null,
-        }),
-      );
-      setItems(hydrated);
-      if (targetId) setSelectedId(hydrated[0]?.id ?? null);
+      setItems(hydrated.sort((a, b) => b.created_at.localeCompare(a.created_at)));
+      setStatusCounts(counts);
+      if (targetId)
+        setSelectedId(hydrated.find((submission) => submission.id === targetId)?.id ?? null);
+      try {
+        const groups = await listAdminStudentGroups({
+          data: { accessToken: session.access_token },
+        });
+        setStudentGroups(groups as StudentGroup[]);
+      } catch (error) {
+        console.error("Не удалось загрузить учебные потоки", error);
+        setStudentGroups([]);
+      }
       setMessagesBySubmission((prev) => {
         const next = { ...prev };
         for (const submission of hydrated) {
@@ -397,6 +448,11 @@ function AdminHomework() {
     setSavingId(null);
     toast.success(status === "approved" ? "ДЗ принято" : "Отправлено на доработку");
     setItems((prev) => prev.filter((s) => s.id !== id));
+    const reviewedStatus = items.find((item) => item.id === id)?.status ?? filter;
+    setStatusCounts((prev) => ({
+      ...prev,
+      [reviewedStatus]: Math.max(0, prev[reviewedStatus] - 1),
+    }));
     setSelectedId(null);
   }
 
@@ -429,6 +485,11 @@ function AdminHomework() {
 
     toast.success("Ответ отправлен ученику");
     setItems((prev) => prev.filter((s) => s.id !== id));
+    const answeredStatus = items.find((item) => item.id === id)?.status ?? filter;
+    setStatusCounts((prev) => ({
+      ...prev,
+      [answeredStatus]: Math.max(0, prev[answeredStatus] - 1),
+    }));
     setSelectedId(null);
   }
 
@@ -466,141 +527,330 @@ function AdminHomework() {
     { key: "approved", label: "Принятые", icon: CheckCircle2 },
     { key: "rejected", label: "На доработке", icon: XCircle },
   ];
+  const lessonOptions = Array.from(
+    new Map(items.map((item) => [item.lesson_id, item.lesson])).entries(),
+  )
+    .map(([id, lesson]) => ({ id, title: lesson?.title ?? "Урок" }))
+    .sort((a, b) => a.title.localeCompare(b.title, "ru"));
+  const filteredItems = items
+    .filter((item) => item.status === filter)
+    .filter((item) =>
+      (item.profile?.full_name ?? "Студент")
+        .toLocaleLowerCase("ru")
+        .includes(studentSearch.trim().toLocaleLowerCase("ru")),
+    )
+    .filter((item) => lessonFilter === "all" || item.lesson_id === lessonFilter)
+    .filter(
+      (item) =>
+        groupFilter === "all" ||
+        studentGroups.some(
+          (group) => group.id === groupFilter && group.studentIds.includes(item.user_id),
+        ),
+    )
+    .sort((a, b) =>
+      dateSort === "asc"
+        ? a.created_at.localeCompare(b.created_at)
+        : b.created_at.localeCompare(a.created_at),
+    );
   const closeSubmission = () => {
     setSelectedId(null);
     if (targetSubmissionId) void navigate({ to: "/admin/homework", search: {} });
   };
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">Проверка работ</h1>
-      </div>
+      <header>
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+          Проверка домашних заданий
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground sm:text-base">
+          Управляйте работами студентов и обратной связью
+        </p>
+      </header>
 
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span
-          className="inline-flex w-40 shrink-0 items-center gap-1.5 font-medium"
-          aria-live="polite"
-        >
-          {loading ? (
-            <>
-              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
-              <span>Загружаем работы…</span>
-            </>
-          ) : (
-            `Найдено: ${items.length}`
-          )}
-        </span>
-        <span>по фильтрам:</span>
-        <div className="flex gap-2 flex-wrap">
-          {tabs.map((t) => (
+      <section
+        aria-label="Сводка по статусам домашних заданий"
+        className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4"
+      >
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          const active = filter === tab.key;
+          const tone =
+            tab.key === "pending"
+              ? "bg-primary-soft text-primary"
+              : tab.key === "awaiting_mentor"
+                ? "bg-blue-100 text-blue-700"
+                : tab.key === "approved"
+                  ? "bg-emerald-100 text-emerald-700"
+                  : "bg-rose-100 text-rose-700";
+          return (
             <button
-              key={t.key}
+              key={tab.key}
+              type="button"
+              aria-pressed={active}
               onClick={() => {
                 setSelectedId(null);
-                setFilter(t.key);
+                setFilter(tab.key);
               }}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                filter === t.key
+              className={`flex min-h-[104px] items-center gap-4 rounded-2xl border bg-card p-4 text-left shadow-[var(--shadow-soft)] transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${active ? "border-primary/40 ring-2 ring-primary/15" : "border-primary/10"}`}
+            >
+              <span
+                className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${tone}`}
+              >
+                <Icon className="h-7 w-7" />
+              </span>
+              <span>
+                <span className="block text-sm font-medium text-muted-foreground">{tab.label}</span>
+                <span className="mt-1 block font-display text-3xl font-extrabold leading-none">
+                  {loading ? "—" : statusCounts[tab.key]}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </section>
+
+      <section className="rounded-3xl border border-primary/15 bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-extrabold sm:text-2xl">Работы студентов</h2>
+          <span className="text-sm text-muted-foreground" aria-live="polite">
+            {loading
+              ? "Загружаем работы…"
+              : `Показано ${filteredItems.length} из ${statusCounts[filter]}`}
+          </span>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {tabs.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              aria-pressed={filter === tab.key}
+              onClick={() => {
+                setSelectedId(null);
+                setFilter(tab.key);
+              }}
+              className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                filter === tab.key
                   ? "bg-primary text-primary-foreground"
                   : "bg-muted text-muted-foreground hover:text-foreground"
               }`}
             >
-              <t.icon className="h-3.5 w-3.5" /> {t.label}
+              {tab.label}
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs ${filter === tab.key ? "bg-white/20" : "bg-background"}`}
+              >
+                {loading ? "—" : statusCounts[tab.key]}
+              </span>
             </button>
           ))}
         </div>
-      </div>
 
-      {selected ? (
-        <HomeworkDetail
-          submission={selected}
-          messages={messagesBySubmission[selected.id] ?? buildLegacyMessages(selected)}
-          feedback={feedbacks[selected.id] ?? ""}
-          attachments={attachmentsBySubmission[selected.id] ?? []}
-          saving={savingId === selected.id}
-          filter={filter}
-          onBack={closeSubmission}
-          onFeedback={(value) => setFeedbacks((p) => ({ ...p, [selected.id]: value }))}
-          onFiles={(files) => handleFiles(selected.id, files)}
-          onRemoveAttachment={(index) => removeAttachment(selected.id, index)}
-          onReview={(status) => review(selected.id, status)}
-          onAnswer={() => answerQuestion(selected.id)}
-          currentUserId={user?.id ?? null}
-          editingMessageId={editingMessageId}
-          editingMessageBody={editingMessageBody}
-          updatingMessageId={updatingMessageId}
-          onStartEdit={(message) => {
-            setEditingMessageId(message.id);
-            setEditingMessageBody(message.body);
-          }}
-          onCancelEdit={() => {
-            setEditingMessageId(null);
-            setEditingMessageBody("");
-          }}
-          onEditedMessageChange={setEditingMessageBody}
-          onSaveEditedMessage={saveEditedMessage}
-        />
-      ) : loadError ? (
-        <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card p-12 text-center text-muted-foreground">
-          <p>{loadError}</p>
-          <Button variant="outline" onClick={() => void load(targetSubmissionId)}>
-            Попробовать ещё раз
-          </Button>
-        </div>
-      ) : loading ? (
-        <div className="flex items-center justify-center py-20 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
-        </div>
-      ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-card p-12 text-center text-muted-foreground">
-          Здесь пока пусто
-        </div>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-card">
-          <div className="min-w-[1040px]">
-            <div className="grid grid-cols-[170px_minmax(280px,1fr)_120px_110px_180px_130px] bg-muted/70 px-4 py-3 text-xs font-semibold text-muted-foreground">
-              <div>Ученик</div>
-              <div>Задание</div>
-              <div>Создано</div>
-              <div>SLA ↑</div>
-              <div>Наставник</div>
-              <div>Статус</div>
-            </div>
-            {items.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => setSelectedId(s.id)}
-                className="grid w-full grid-cols-[170px_minmax(280px,1fr)_120px_110px_180px_130px] items-center gap-x-3 border-t border-border px-4 py-4 text-left text-sm transition-colors hover:bg-muted/50"
-              >
-                <div className="min-w-0 font-medium">{s.profile?.full_name ?? "Студент"}</div>
-                <div className="min-w-0">
-                  <div className="font-semibold text-primary">{s.lesson?.title ?? "Урок"}</div>
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    День {s.lesson?.day_number ?? "?"}
-                  </div>
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {new Date(s.created_at).toLocaleString("ru-RU", {
-                    day: "2-digit",
-                    month: "2-digit",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </div>
-                <SlaCell
-                  submission={s}
-                  messages={messagesBySubmission[s.id] ?? buildLegacyMessages(s)}
-                />
-                <div className="min-w-0">{s.mentor?.full_name ?? "Артур Мухайлов"}</div>
-                <div className="inline-flex items-center gap-2">
-                  <StatusBadge status={s.status} />
-                </div>
-              </button>
+        <div className="my-5 border-t border-border" />
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(240px,1.6fr)_minmax(160px,.8fr)_minmax(160px,.8fr)_minmax(170px,.9fr)]">
+          <label className="relative block">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={studentSearch}
+              onChange={(event) => setStudentSearch(event.target.value)}
+              placeholder="Поиск по имени студента"
+              aria-label="Поиск по имени студента"
+              className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-3 text-sm shadow-sm outline-none transition focus-visible:ring-2 focus-visible:ring-primary/30"
+            />
+          </label>
+          <label className="sr-only" htmlFor="homework-lesson-filter">
+            Фильтр по урокам
+          </label>
+          <select
+            id="homework-lesson-filter"
+            value={lessonFilter}
+            onChange={(event) => setLessonFilter(event.target.value)}
+            className="h-11 min-w-0 rounded-xl border border-input bg-background px-3 text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          >
+            <option value="all">Все уроки</option>
+            {lessonOptions.map((lesson) => (
+              <option key={lesson.id} value={lesson.id}>
+                {lesson.title}
+              </option>
             ))}
-          </div>
+          </select>
+          <label className="sr-only" htmlFor="homework-group-filter">
+            Фильтр по потокам
+          </label>
+          <select
+            id="homework-group-filter"
+            value={groupFilter}
+            onChange={(event) => setGroupFilter(event.target.value)}
+            className="h-11 min-w-0 rounded-xl border border-input bg-background px-3 text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          >
+            <option value="all">Все потоки</option>
+            {studentGroups.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.name}
+              </option>
+            ))}
+          </select>
+          <label className="sr-only" htmlFor="homework-date-sort">
+            Сортировка по дате отправки
+          </label>
+          <select
+            id="homework-date-sort"
+            value={dateSort}
+            onChange={(event) => setDateSort(event.target.value as "asc" | "desc")}
+            className="h-11 min-w-0 rounded-xl border border-input bg-background px-3 text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          >
+            <option value="desc">Сначала новые</option>
+            <option value="asc">Сначала старые</option>
+          </select>
         </div>
-      )}
+        <div className="mt-5">
+          {selected ? (
+            <HomeworkDetail
+              submission={selected}
+              messages={messagesBySubmission[selected.id] ?? buildLegacyMessages(selected)}
+              feedback={feedbacks[selected.id] ?? ""}
+              attachments={attachmentsBySubmission[selected.id] ?? []}
+              saving={savingId === selected.id}
+              filter={selected.status}
+              onBack={closeSubmission}
+              onFeedback={(value) => setFeedbacks((p) => ({ ...p, [selected.id]: value }))}
+              onFiles={(files) => handleFiles(selected.id, files)}
+              onRemoveAttachment={(index) => removeAttachment(selected.id, index)}
+              onReview={(status) => review(selected.id, status)}
+              onAnswer={() => answerQuestion(selected.id)}
+              currentUserId={user?.id ?? null}
+              editingMessageId={editingMessageId}
+              editingMessageBody={editingMessageBody}
+              updatingMessageId={updatingMessageId}
+              onStartEdit={(message) => {
+                setEditingMessageId(message.id);
+                setEditingMessageBody(message.body);
+              }}
+              onCancelEdit={() => {
+                setEditingMessageId(null);
+                setEditingMessageBody("");
+              }}
+              onEditedMessageChange={setEditingMessageBody}
+              onSaveEditedMessage={saveEditedMessage}
+            />
+          ) : loadError ? (
+            <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-background p-10 text-center text-muted-foreground sm:p-12">
+              <p>{loadError}</p>
+              <Button variant="outline" onClick={() => void load(targetSubmissionId)}>
+                Попробовать ещё раз
+              </Button>
+            </div>
+          ) : loading ? (
+            <div className="flex min-h-48 items-center justify-center gap-3 text-muted-foreground">
+              <Loader2 className="h-5 w-5 animate-spin" /> Загружаем работы…
+            </div>
+          ) : filteredItems.length === 0 ? (
+            <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-background/70 p-8 text-center">
+              <SlidersHorizontal className="h-8 w-8 text-muted-foreground/60" />
+              <p className="mt-3 font-semibold">Работ по выбранным фильтрам нет</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Измени фильтры или выбери другой статус.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-2xl border border-border bg-background">
+              <table className="w-full min-w-[940px] border-collapse text-left text-sm">
+                <thead className="bg-muted/70 text-xs font-bold text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="px-4 py-3">
+                      Студент
+                    </th>
+                    <th scope="col" className="px-4 py-3">
+                      Урок
+                    </th>
+                    <th scope="col" className="px-4 py-3">
+                      Отправлено
+                    </th>
+                    <th scope="col" className="px-4 py-3">
+                      Ответ
+                    </th>
+                    <th scope="col" className="px-4 py-3">
+                      Наставник
+                    </th>
+                    <th scope="col" className="px-4 py-3">
+                      Статус
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-right">
+                      Действие
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredItems.map((submission) => {
+                    const initials = (submission.profile?.full_name ?? "Студент")
+                      .split(/\s+/)
+                      .filter(Boolean)
+                      .slice(0, 2)
+                      .map((part) => part[0])
+                      .join("")
+                      .toLocaleUpperCase("ru");
+                    return (
+                      <tr
+                        key={submission.id}
+                        className="border-t border-border transition-colors hover:bg-muted/35"
+                      >
+                        <td className="px-4 py-3.5">
+                          <div className="flex min-w-40 items-center gap-3">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">
+                              {initials || <UserRound className="h-4 w-4" />}
+                            </span>
+                            <span className="font-semibold">
+                              {submission.profile?.full_name ?? "Студент"}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="max-w-[360px] px-4 py-3.5">
+                          <span className="line-clamp-2 font-medium">
+                            {submission.lesson?.title ?? "Урок"}
+                          </span>
+                          <span className="mt-1 block text-xs text-muted-foreground">
+                            День {submission.lesson?.day_number ?? "—"}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3.5 text-muted-foreground">
+                          {new Date(submission.created_at).toLocaleString("ru-RU", {
+                            day: "2-digit",
+                            month: "2-digit",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <SlaCell
+                            submission={submission}
+                            messages={
+                              messagesBySubmission[submission.id] ?? buildLegacyMessages(submission)
+                            }
+                          />
+                        </td>
+                        <td className="px-4 py-3.5 text-muted-foreground">
+                          {submission.mentor?.full_name ?? "Артур Мухайлов"}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <StatusBadge status={submission.status} />
+                        </td>
+                        <td className="px-4 py-3.5 text-right">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setSelectedId(submission.id)}
+                          >
+                            {submission.status === "awaiting_mentor" ? "Ответить" : "Открыть"}
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
     </div>
   );
 }
