@@ -182,14 +182,14 @@ function AuthPage() {
             </Button>
             <div className="border-t border-border pt-5 text-center text-sm text-muted-foreground">
               <p>
-                Нужна помощь с доступом? Напиши нам в VK:{" "}
+                Нужна помощь с доступом?{" "}
                 <a
                   href="https://vk.ru/qa_school"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-semibold text-[#0077ff] underline decoration-[#0077ff]/30 underline-offset-2 transition-colors hover:text-[#0066dd]"
                 >
-                  Написать в VK
+                  Напиши наставнику в VK
                 </a>
                 .
               </p>
