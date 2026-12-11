@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type MouseEvent } from "react";
-import { LogIn, ShieldCheck } from "lucide-react";
+import { Home, LogIn, ShieldCheck } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
@@ -124,6 +124,14 @@ export function SiteHeader({
             {user ? (
               <>
                 <NotificationBell />
+                {!isAdmin && (
+                  <Button asChild variant="ghost" size="sm" className="shrink-0 gap-2">
+                    <Link to="/dashboard" aria-label="Вернуться в личный кабинет">
+                      <Home className="h-4 w-4" />
+                      <span className="hidden sm:inline">В кабинет</span>
+                    </Link>
+                  </Button>
+                )}
                 {isAdmin && (
                   <Button asChild variant="ghost" size="sm">
                     <Link to="/admin">
