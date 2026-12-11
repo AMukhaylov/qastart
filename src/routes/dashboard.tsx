@@ -489,9 +489,9 @@ function Dashboard() {
               </div>
               <div className="mt-2 w-full rounded-xl border border-primary/15 bg-white/80 p-3">
                 <p className="text-center text-xs leading-relaxed text-muted-foreground">
-                  Отсканируй QR-код в приложении банка
+                  Отсканируй QR-код в приложении банка и
                   <br />
-                  Укажи это сообщение при переводе
+                  укажи это сообщение при переводе:
                 </p>
                 <div className="mt-2 flex w-full items-center justify-between gap-2 rounded-lg border border-primary/10 bg-white px-3 py-2 text-left text-xs">
                   <span className="min-w-0 break-words">Оплата QA Start, {name}</span>
