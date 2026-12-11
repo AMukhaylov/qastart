@@ -110,7 +110,52 @@ const lessonPresentation = [
 ];
 
 function formatMeetingDate(value: string | null) {
-  return formatMoscowDateTime(value, "Дата скоро появится");
+  return formatMoscowDateTime(value, "Дата согласовывается");
+}
+
+const MEETING_SOON_WINDOW_MS = 30 * 60 * 1000;
+const MEETING_DURATION_MS = 60 * 60 * 1000;
+
+function getMeetingStatus(meeting: Meeting, now: number) {
+  if (meeting.recording_url) {
+    return {
+      label: "Запись доступна",
+      className: "bg-emerald-100 text-emerald-800",
+      icon: Video,
+    };
+  }
+  if (!meeting.starts_at) {
+    return {
+      label: "Дата согласовывается",
+      className: "bg-muted text-muted-foreground",
+      icon: CalendarDays,
+    };
+  }
+
+  const startsAt = Date.parse(meeting.starts_at);
+  if (!Number.isFinite(startsAt)) {
+    return {
+      label: "Дата согласовывается",
+      className: "bg-muted text-muted-foreground",
+      icon: CalendarDays,
+    };
+  }
+
+  const untilStart = startsAt - now;
+  if (untilStart > MEETING_SOON_WINDOW_MS) {
+    return { label: "Предстоит", className: "bg-primary-soft text-primary", icon: CalendarDays };
+  }
+  if (untilStart > 0) {
+    return { label: "Скоро начнётся", className: "bg-amber-100 text-amber-800", icon: Clock3 };
+  }
+  if (untilStart >= -MEETING_DURATION_MS) {
+    return { label: "Встреча уже идёт", className: "bg-emerald-100 text-emerald-800", icon: Video };
+  }
+  return {
+    label: "Встреча завершилась",
+    className: "bg-muted text-muted-foreground",
+    icon: CheckCircle2,
+  };
 }
 
 function Dashboard() {
@@ -128,14 +173,21 @@ function Dashboard() {
   const [homeworkSnapshots, setHomeworkSnapshots] = useState<HomeworkSnapshot[]>([]);
   const [certificate, setCertificate] = useState<Certificate | null>(null);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
+  const [meetingNow, setMeetingNow] = useState(() => Date.now());
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [enrollment, setEnrollment] = useState<{ kind: string | null; status: string | null }>({
-    kind: null,
-    status: null,
-  });
+  const [enrollment, setEnrollment] = useState<{
+    kind: string | null;
+    status: string | null;
+    accessUntil: string | null;
+  }>({ kind: null, status: null, accessUntil: null });
   const [coursePriceKopecks, setCoursePriceKopecks] = useState(500000);
   const [dataLoading, setDataLoading] = useState(true);
   const loadedUserIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setMeetingNow(Date.now()), 30_000);
+    return () => window.clearInterval(intervalId);
+  }, []);
 
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth" });
@@ -232,6 +284,7 @@ function Dashboard() {
         setEnrollment({
           kind: dashboardData.enrollmentKind ?? null,
           status: dashboardData.enrollmentStatus ?? null,
+          accessUntil: dashboardData.accessUntil ?? null,
         });
         setCoursePriceKopecks(dashboardData.coursePriceKopecks ?? 500000);
         loadedUserIdRef.current = user.id;
@@ -264,6 +317,13 @@ function Dashboard() {
   const progressPct = totalDays ? Math.round((completedCount / totalDays) * 100) : 0;
   const isCourseCompleted = completedCount >= totalDays;
   const isTrialEnrollment = enrollment.kind === "trial" && enrollment.status === "trial";
+  const hasFullCourseAccess =
+    (["individual", "group"].includes(enrollment.kind ?? "") &&
+      enrollment.status === "pending_start") ||
+    (["individual", "group"].includes(enrollment.kind ?? "") &&
+      ["active", "completed"].includes(enrollment.status ?? "") &&
+      Boolean(enrollment.accessUntil && Date.parse(enrollment.accessUntil) > Date.now())) ||
+    (enrollment.kind === "legacy" && ["active", "completed"].includes(enrollment.status ?? ""));
   const certificateRevoked = Boolean(certificate?.revoked_at);
   const currentDay = availableDay;
   const nextLesson =
@@ -481,7 +541,9 @@ function Dashboard() {
           />
         </section>
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.8fr)_minmax(300px,1fr)]">
+        <div
+          className={`grid gap-4 ${!isTrialEnrollment && !isCourseCompleted && !hasFullCourseAccess ? "" : "lg:grid-cols-[minmax(0,1.8fr)_minmax(300px,1fr)]"}`}
+        >
           <section className="flex min-h-[188px] flex-col justify-between rounded-3xl border border-primary/15 bg-card p-5 shadow-[var(--shadow-soft)] sm:p-7">
             <div className="flex items-center justify-between gap-3">
               <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
@@ -625,19 +687,35 @@ function Dashboard() {
                 </Button>
               )}
             </aside>
-          ) : (
-            <aside className="flex min-h-[188px] items-center gap-4 rounded-3xl border border-primary/15 bg-card p-5 shadow-[var(--shadow-soft)] sm:p-6">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
-                <CheckCircle2 className="h-6 w-6" />
+          ) : hasFullCourseAccess ? (
+            <aside className="rounded-3xl border border-primary/15 bg-primary-soft/65 p-5 shadow-[var(--shadow-soft)] sm:p-6">
+              <div className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+                <CheckCircle2 className="h-4 w-4" /> Полный доступ активирован
               </div>
-              <div>
-                <div className="font-extrabold">Курс открыт полностью</div>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  Продолжай идти по маршруту обучения — все уроки откроются по расписанию.
-                </p>
-              </div>
+              <h2 className="mt-3 text-lg font-extrabold leading-tight sm:text-xl">
+                Все возможности курса — твои!
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                Учись, практикуйся и развивайся вместе с наставником.
+              </p>
+              <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+                {[
+                  { icon: BookOpen, label: "14 интерактивных уроков" },
+                  { icon: ClipboardCheck, label: "Персональная проверка заданий" },
+                  { icon: Video, label: "2 онлайн-встречи с наставником" },
+                  { icon: Award, label: "Сертификат об успешном прохождении" },
+                ].map(({ icon: Icon, label }) => (
+                  <li
+                    key={label}
+                    className="flex min-w-0 items-center gap-2 rounded-xl bg-white/70 px-3 py-2"
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-primary" />
+                    <span>{label}</span>
+                  </li>
+                ))}
+              </ul>
             </aside>
-          )}
+          ) : null}
         </div>
 
         <section
@@ -658,6 +736,65 @@ function Dashboard() {
           />
           <StatCard icon={Hourglass} label="ДЗ на проверке" value={String(pendingHomeworkCount)} />
         </section>
+
+        {meetings.length > 0 && (
+          <section className="rounded-3xl border border-primary/15 bg-card p-5 shadow-[var(--shadow-soft)] sm:p-6">
+            <div className="mb-4 flex items-center gap-2">
+              <CalendarDays className="h-5 w-5 text-primary" />
+              <h2 className="text-xl font-extrabold">Встречи с наставником</h2>
+            </div>
+            <div className="grid gap-3 lg:grid-cols-2">
+              {meetings.map((meeting) => {
+                const status = getMeetingStatus(meeting, meetingNow);
+                const StatusIcon = status.icon;
+                const canJoin =
+                  Boolean(meeting.meeting_url) &&
+                  ["Скоро начнётся", "Встреча уже идёт"].includes(status.label);
+                return (
+                  <article
+                    key={meeting.id}
+                    className="rounded-2xl border border-primary/10 bg-background/75 p-4 shadow-[var(--shadow-soft)]"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Встреча {meeting.position}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${status.className}`}
+                      >
+                        <StatusIcon className="h-3.5 w-3.5" /> {status.label}
+                      </span>
+                    </div>
+                    <h3 className="mt-2 font-display text-lg font-bold leading-tight">
+                      {meeting.title}
+                    </h3>
+                    <p className="mt-1 text-sm font-medium text-primary">
+                      {formatMeetingDate(meeting.starts_at)}
+                    </p>
+                    {meeting.description && (
+                      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                        {meeting.description}
+                      </p>
+                    )}
+                    {meeting.recording_url ? (
+                      <Button asChild variant="hero" size="sm" className="mt-4">
+                        <a href={meeting.recording_url} target="_blank" rel="noreferrer">
+                          <Video className="h-4 w-4" /> Посмотреть запись
+                        </a>
+                      </Button>
+                    ) : canJoin && meeting.meeting_url ? (
+                      <Button asChild variant="hero" size="sm" className="mt-4">
+                        <a href={meeting.meeting_url} target="_blank" rel="noreferrer">
+                          <Video className="h-4 w-4" /> Подключиться к встрече
+                        </a>
+                      </Button>
+                    ) : null}
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.85fr)_minmax(320px,1fr)]">
           <section
@@ -869,51 +1006,6 @@ function Dashboard() {
             </section>
           </aside>
         </div>
-
-        {meetings.length > 0 && (
-          <section className="rounded-3xl border border-primary/15 bg-card p-5 shadow-[var(--shadow-soft)] sm:p-6">
-            <div className="mb-4 flex items-center gap-2">
-              <CalendarDays className="h-5 w-5 text-primary" />
-              <h2 className="text-xl font-extrabold">Встречи с наставником</h2>
-            </div>
-            <div className="grid gap-3 lg:grid-cols-2">
-              {meetings.map((meeting) => (
-                <div
-                  key={meeting.id}
-                  className="rounded-2xl border border-border bg-background p-4"
-                >
-                  <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Встреча {meeting.position}
-                  </div>
-                  <h3 className="mt-1 font-display text-lg font-bold leading-tight">
-                    {meeting.title}
-                  </h3>
-                  <p className="mt-1 text-sm font-medium text-primary">
-                    {formatMeetingDate(meeting.starts_at)}
-                  </p>
-                  {meeting.description && (
-                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                      {meeting.description}
-                    </p>
-                  )}
-                  {meeting.recording_url ? (
-                    <Button asChild variant="hero" size="sm" className="mt-4">
-                      <a href={meeting.recording_url} target="_blank" rel="noreferrer">
-                        <Video className="h-4 w-4" /> Посмотреть запись
-                      </a>
-                    </Button>
-                  ) : meeting.meeting_url ? (
-                    <Button asChild variant="hero" size="sm" className="mt-4">
-                      <a href={meeting.meeting_url} target="_blank" rel="noreferrer">
-                        <Video className="h-4 w-4" /> Перейти на встречу
-                      </a>
-                    </Button>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
       </main>
     </div>
   );
