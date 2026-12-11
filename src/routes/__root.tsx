@@ -1,9 +1,36 @@
-import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import {
+  Outlet,
+  Link,
+  createRootRoute,
+  HeadContent,
+  Scripts,
+  useRouter,
+} from "@tanstack/react-router";
+import { useEffect } from "react";
 
 import appCss from "../styles.css?url";
 import { AuthProvider } from "@/hooks/use-auth";
 import { Toaster } from "@/components/ui/sonner";
 import { HolidayGarland } from "@/components/holiday-garland";
+
+const VK_PIXEL_ID = "3828525";
+const VK_PIXEL_BASE_CODE = `
+var _tmr = window._tmr || (window._tmr = []);
+_tmr.push({id: "${VK_PIXEL_ID}", type: "pageView", start: (new Date()).getTime()});
+(function (d, w, id) {
+  if (d.getElementById(id)) return;
+  var ts = d.createElement("script"); ts.type = "text/javascript"; ts.async = true; ts.id = id;
+  ts.src = "https://top-fwz1.mail.ru/js/code.js";
+  var f = function () {var s = d.getElementsByTagName("script")[0]; s.parentNode.insertBefore(ts, s);};
+  if (w.opera == "[object Opera]") { d.addEventListener("DOMContentLoaded", f, false); } else { f(); }
+})(document, window, "tmr-code");
+`;
+
+declare global {
+  interface Window {
+    _tmr?: Array<Record<string, unknown>>;
+  }
+}
 
 function NotFoundComponent() {
   return (
@@ -111,8 +138,18 @@ function RootShell({ children }: { children: React.ReactNode }) {
     <html lang="ru">
       <head>
         <HeadContent />
+        <script type="text/javascript" dangerouslySetInnerHTML={{ __html: VK_PIXEL_BASE_CODE }} />
       </head>
       <body>
+        <noscript>
+          <div>
+            <img
+              src={`https://top-fwz1.mail.ru/counter?id=${VK_PIXEL_ID};js=na`}
+              style={{ position: "absolute", left: "-9999px" }}
+              alt="Top.Mail.Ru"
+            />
+          </div>
+        </noscript>
         {children}
         <Scripts />
       </body>
@@ -123,8 +160,25 @@ function RootShell({ children }: { children: React.ReactNode }) {
 function RootComponent() {
   return (
     <AuthProvider>
+      <VkPixelPageViews />
       <Outlet />
       <Toaster richColors position="top-center" />
     </AuthProvider>
   );
+}
+
+function VkPixelPageViews() {
+  const router = useRouter();
+
+  useEffect(
+    () =>
+      router.subscribe("onResolved", ({ hrefChanged, toLocation }) => {
+        if (!hrefChanged) return;
+        const queue = window._tmr ?? (window._tmr = []);
+        queue.push({ id: VK_PIXEL_ID, type: "pageView", url: toLocation.href });
+      }),
+    [router],
+  );
+
+  return null;
 }

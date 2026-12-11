@@ -96,7 +96,7 @@ export const registerStudent = createServerFn({ method: "POST" })
         contact_type: "email",
         contact: email,
         consent_at: new Date().toISOString(),
-        consent_version: "2026-12-07",
+        consent_version: "2026-12-11",
       },
     });
     if (createError || !created.user) {
@@ -118,7 +118,7 @@ export const registerStudent = createServerFn({ method: "POST" })
         contact: email,
         stage: "registered",
         consent_at: new Date().toISOString(),
-        source: { type: "self_service", privacy_version: "2026-12-07" },
+        source: { type: "self_service", privacy_version: "2026-12-11" },
       } as never);
     if (acquisitionError) {
       await supabaseAdmin.auth.admin.deleteUser(created.user.id, false);
