@@ -1303,7 +1303,7 @@ function StudentForm({
             : "Ученик может войти в кабинет до этой даты; первый урок откроется в 00:00 по времени курса."}
         </p>
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <FormInput label="Имя" value={form.firstName} onChange={field("firstName")} />
         <FormInput
           label="Фамилия (необязательно)"

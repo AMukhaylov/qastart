@@ -12,6 +12,8 @@ import {
   LogOut,
   Menu,
   MessageSquareText,
+  PanelLeftClose,
+  PanelLeftOpen,
   UserRoundPlus,
   Users,
 } from "lucide-react";
@@ -54,20 +56,34 @@ const navigationGroups = [
   },
 ] as const;
 
-function AdminNavigation({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+function AdminNavigation({
+  pathname,
+  onNavigate,
+  collapsed = false,
+}: {
+  pathname: string;
+  onNavigate?: () => void;
+  collapsed?: boolean;
+}) {
   const { signOut } = useAuth();
   return (
     <div className="flex h-full min-h-0 flex-col bg-background/95">
-      <div className="border-b border-border px-5 py-5">
-        <BrandLogo subtitle="Админ-панель" admin />
+      <div className={`border-b border-border py-5 ${collapsed ? "px-2" : "px-5"}`}>
+        <BrandLogo
+          subtitle="Админ-панель"
+          admin
+          className={collapsed ? "justify-center [&>div]:hidden" : undefined}
+        />
       </div>
       <nav
         aria-label="Разделы админ-панели"
-        className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5"
+        className={`min-h-0 flex-1 space-y-6 overflow-y-auto py-5 ${collapsed ? "px-2" : "px-3"}`}
       >
         {navigationGroups.map((group) => (
           <section key={group.label}>
-            <h2 className="px-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <h2
+              className={`px-3 text-xs font-bold uppercase tracking-wider text-muted-foreground ${collapsed ? "sr-only" : ""}`}
+            >
               {group.label}
             </h2>
             <ul className="mt-2 space-y-1">
@@ -82,14 +98,15 @@ function AdminNavigation({ pathname, onNavigate }: { pathname: string; onNavigat
                       preloadDelay={60}
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
-                      className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                      title={collapsed ? item.label : undefined}
+                      className={`flex min-h-11 items-center gap-3 rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${collapsed ? "justify-center px-2" : "px-3"} ${
                         active
                           ? "bg-primary-soft text-primary"
                           : "text-foreground/80 hover:bg-muted hover:text-foreground"
                       }`}
                     >
                       <Icon className="h-5 w-5 shrink-0" />
-                      <span>{item.label}</span>
+                      <span className={collapsed ? "sr-only" : ""}>{item.label}</span>
                     </Link>
                   </li>
                 );
@@ -98,13 +115,15 @@ function AdminNavigation({ pathname, onNavigate }: { pathname: string; onNavigat
           </section>
         ))}
       </nav>
-      <div className="space-y-1 border-t border-border p-3">
+      <div className={`space-y-1 border-t border-border ${collapsed ? "p-2" : "p-3"}`}>
         <Link
           to="/dashboard"
           onClick={onNavigate}
-          className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
+          title={collapsed ? "В кабинет" : undefined}
+          className={`flex min-h-11 items-center gap-3 rounded-xl text-sm font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground ${collapsed ? "justify-center px-2" : "px-3"}`}
         >
-          <ArrowLeft className="h-5 w-5 shrink-0" /> В кабинет
+          <ArrowLeft className="h-5 w-5 shrink-0" />
+          <span className={collapsed ? "sr-only" : ""}>В кабинет</span>
         </Link>
         <button
           type="button"
@@ -112,9 +131,11 @@ function AdminNavigation({ pathname, onNavigate }: { pathname: string; onNavigat
             onNavigate?.();
             void signOut();
           }}
-          className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
+          title={collapsed ? "Выйти" : undefined}
+          className={`flex min-h-11 w-full items-center gap-3 rounded-xl text-left text-sm font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground ${collapsed ? "justify-center px-2" : "px-3"}`}
         >
-          <LogOut className="h-5 w-5 shrink-0" /> Выйти
+          <LogOut className="h-5 w-5 shrink-0" />
+          <span className={collapsed ? "sr-only" : ""}>Выйти</span>
         </button>
       </div>
     </div>
@@ -128,6 +149,7 @@ function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const isAdminIndex = location.pathname === "/admin" || location.pathname === "/admin/";
 
   useEffect(() => {
@@ -188,62 +210,85 @@ function AdminLayout() {
   return (
     <div
       ref={adminShellRef}
-      className="min-h-screen bg-[var(--gradient-soft)] [--admin-header-height:4rem]"
+      className="min-h-screen w-full bg-[var(--gradient-soft)] [--admin-header-height:4rem]"
     >
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 border-r border-border/80 bg-background/95 shadow-[var(--shadow-soft)] backdrop-blur lg:flex lg:flex-col">
-        <AdminNavigation pathname={location.pathname} />
-      </aside>
-
-      <header
-        ref={adminHeaderRef}
-        className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur lg:ml-72"
+      <div
+        className={`grid min-h-screen min-w-0 ${sidebarCollapsed ? "lg:grid-cols-[4.5rem_minmax(0,1fr)]" : "lg:grid-cols-[16rem_minmax(0,1fr)]"}`}
       >
-        <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-              <SheetTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="shrink-0 lg:hidden"
-                  aria-label="Открыть меню"
-                >
-                  <Menu className="h-5 w-5" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-[min(20rem,85vw)] p-0">
-                <SheetTitle className="sr-only">Меню админ-панели</SheetTitle>
-                <AdminNavigation
-                  pathname={location.pathname}
-                  onNavigate={() => setMobileMenuOpen(false)}
-                />
-              </SheetContent>
-            </Sheet>
-            <div className="hidden min-w-0 items-center gap-2 text-sm sm:flex">
-              <span className="shrink-0 text-muted-foreground">Админ-панель</span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="truncate font-semibold text-foreground">
-                {currentLabel ?? "Главная"}
-              </span>
-            </div>
-            <BrandLogo className="sm:hidden" subtitle="Админ-панель" admin />
-          </div>
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <NotificationBell />
-            <div className="hidden h-8 w-px bg-border sm:block" />
-            <div className="hidden items-center gap-2 text-sm font-medium sm:flex">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-soft text-primary">
-                <Users className="h-4 w-4" />
-              </span>
-              <span>Администратор</span>
-            </div>
-          </div>
-        </div>
-      </header>
-      <HolidayGarland />
+        <aside
+          className={`sticky top-0 z-40 hidden h-screen min-h-0 border-r border-border/80 bg-background/95 shadow-[var(--shadow-soft)] backdrop-blur lg:flex lg:flex-col ${sidebarCollapsed ? "w-[4.5rem]" : "w-64"}`}
+        >
+          <AdminNavigation pathname={location.pathname} collapsed={sidebarCollapsed} />
+        </aside>
 
-      <div className="w-full space-y-6 px-4 py-6 sm:px-6 md:py-8 lg:ml-72 lg:px-8">
-        <Outlet />
+        <div className="min-w-0">
+          <header
+            ref={adminHeaderRef}
+            className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur"
+          >
+            <div className="flex h-16 min-w-0 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+              <div className="flex min-w-0 items-center gap-3">
+                <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+                  <SheetTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="shrink-0 lg:hidden"
+                      aria-label="Открыть меню"
+                    >
+                      <Menu className="h-5 w-5" />
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent side="left" className="w-[min(20rem,85vw)] p-0">
+                    <SheetTitle className="sr-only">Меню админ-панели</SheetTitle>
+                    <AdminNavigation
+                      pathname={location.pathname}
+                      onNavigate={() => setMobileMenuOpen(false)}
+                    />
+                  </SheetContent>
+                </Sheet>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="hidden shrink-0 lg:inline-flex"
+                  aria-label={sidebarCollapsed ? "Развернуть меню" : "Свернуть меню"}
+                  title={sidebarCollapsed ? "Развернуть меню" : "Свернуть меню"}
+                  onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+                >
+                  {sidebarCollapsed ? (
+                    <PanelLeftOpen className="h-5 w-5" />
+                  ) : (
+                    <PanelLeftClose className="h-5 w-5" />
+                  )}
+                </Button>
+                <div className="hidden min-w-0 items-center gap-2 text-sm sm:flex">
+                  <span className="shrink-0 text-muted-foreground">Админ-панель</span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <span className="truncate font-semibold text-foreground">
+                    {currentLabel ?? "Главная"}
+                  </span>
+                </div>
+                <BrandLogo className="min-w-0 sm:hidden" subtitle="Админ-панель" admin />
+              </div>
+              <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                <NotificationBell />
+                <div className="hidden h-8 w-px bg-border sm:block" />
+                <div className="hidden items-center gap-2 text-sm font-medium sm:flex">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-soft text-primary">
+                    <Users className="h-4 w-4" />
+                  </span>
+                  <span>Администратор</span>
+                </div>
+              </div>
+            </div>
+          </header>
+          <HolidayGarland />
+
+          <main className="min-w-0 space-y-6 px-4 py-6 sm:px-6 md:py-8 lg:px-8">
+            <Outlet />
+          </main>
+        </div>
       </div>
       <AdminDiagnosticsPanel />
     </div>

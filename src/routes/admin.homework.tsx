@@ -569,7 +569,7 @@ function AdminHomework() {
 
       <section
         aria-label="Сводка по статусам домашних заданий"
-        className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4"
+        className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
