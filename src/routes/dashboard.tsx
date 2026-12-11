@@ -428,7 +428,7 @@ function Dashboard() {
       <main className="container-page space-y-6 py-6 md:py-8">
         <section
           id="top"
-          className="relative isolate min-h-[260px] overflow-hidden rounded-3xl px-6 py-6 text-primary-foreground shadow-[var(--shadow-glow)] md:min-h-[235px] md:px-10 md:py-7"
+          className="relative isolate min-h-[260px] overflow-visible rounded-3xl px-6 py-6 text-primary-foreground shadow-[var(--shadow-glow)] md:min-h-[235px] md:px-10 md:py-7"
           style={{ background: "var(--gradient-hero)" }}
         >
           <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
@@ -479,7 +479,7 @@ function Dashboard() {
             width={520}
             height={520}
             fetchPriority="high"
-            className="pointer-events-none absolute -bottom-2 right-0 z-0 h-40 w-40 object-contain sm:h-48 sm:w-48 md:right-5 md:h-[270px] md:w-[300px]"
+            className="pointer-events-none absolute bottom-0 right-0 z-0 h-40 w-40 object-contain sm:h-48 sm:w-48 md:right-5 md:h-[270px] md:w-[300px]"
           />
         </section>
 
