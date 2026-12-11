@@ -279,6 +279,10 @@ export function PublicLandingPage({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitError("");
+    if (authLoading || user) {
+      setSubmitError("У тебя уже есть аккаунт. Войди в него, чтобы продолжить обучение.");
+      return;
+    }
 
     const values: RegistrationValues = {
       firstName,
@@ -921,12 +925,18 @@ export function PublicLandingPage({
                         <RegistrationError message={submitError} />
                       </div>
                       <Button
-                        className="w-full rounded-xl font-sans text-base shadow-lg shadow-primary/20 transition-transform hover:-translate-y-0.5 sm:col-span-2"
+                        className={`w-full rounded-xl font-sans text-base transition-transform sm:col-span-2 ${user || authLoading ? "bg-muted text-muted-foreground shadow-none hover:bg-muted" : "shadow-lg shadow-primary/20 hover:-translate-y-0.5"}`}
                         size="lg"
-                        disabled={busy}
+                        disabled={busy || authLoading || Boolean(user)}
                       >
                         {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                        {busy ? "Создаём аккаунт…" : "Зарегистрироваться"}
+                        {busy
+                          ? "Создаём аккаунт…"
+                          : authLoading
+                            ? "Проверяем аккаунт…"
+                            : user
+                              ? "У тебя уже есть аккаунт"
+                              : "Зарегистрироваться"}
                       </Button>
                     </form>
                   </>
