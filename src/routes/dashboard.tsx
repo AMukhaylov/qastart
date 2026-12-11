@@ -42,7 +42,6 @@ import { CompletionConfetti } from "@/components/completion-confetti";
 import { NotificationBell } from "@/components/notification-bell";
 import { HolidayGarland } from "@/components/holiday-garland";
 import archieWelcome from "@/assets/archie-welcome-laptop.png";
-import archieAvatar from "@/assets/archie-idle-256.png";
 import mentorPhoto from "@/assets/mentor-mukhailov.jpg";
 import { ArchieChat } from "@/components/archie-chat";
 import {
@@ -428,9 +427,6 @@ function Dashboard() {
       <Dialog open={purchaseDialogOpen} onOpenChange={setPurchaseDialogOpen}>
         <DialogContent id="full-course" className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
           <DialogHeader className="pr-7 text-center sm:text-center">
-            <div className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-primary-soft text-primary">
-              <img src={archieAvatar} alt="" className="h-12 w-12 rounded-full object-cover" />
-            </div>
             <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold uppercase text-primary">
               <CheckCircle2 className="h-4 w-4" />
               {isPostTrialLesson ? "Первый урок пройден" : "Полный курс QA Start"}
@@ -476,22 +472,11 @@ function Dashboard() {
                 }).format(coursePriceKopecks / 100)}
               </div>
               <div className="mt-3 flex w-52 flex-col items-center rounded-2xl bg-white p-3 shadow-sm sm:w-56">
-                <div
-                  aria-label="Система быстрых платежей СБП"
-                  className="mb-2 flex items-center gap-1.5"
-                  title="Оплата через СБП"
-                >
-                  <svg aria-hidden="true" viewBox="0 0 32 28" className="h-6 w-7">
-                    <path d="M2 3 14 9.5 8.8 12.4 2 8.8z" fill="#F2B51D" />
-                    <path d="M2 25 14 18.5 8.8 15.6 2 19.2z" fill="#35A853" />
-                    <path d="M2 3v22l6.8-3.8V6.8z" fill="#3478D4" />
-                    <path d="m8.8 9.5 12.4 6.7-12.4 6.7v-5.8l7-3.8-7-3.8z" fill="#E95B48" />
-                    <path d="m21.2 11.8 7.5 4.4-7.5 4.3-5.8-3.1 5.8-3.2z" fill="#7957C8" />
-                  </svg>
-                  <span className="text-base font-extrabold leading-none tracking-tight text-slate-900">
-                    сбп
-                  </span>
-                </div>
+                <img
+                  src="/images/sbp.svg"
+                  alt="СБП — Система быстрых платежей"
+                  className="mb-2 h-7 w-14 object-contain"
+                />
                 <img
                   src="/images/payment-sbp-qr.png"
                   alt="Действующий QR-код оплаты QA Start по СБП"
