@@ -70,12 +70,12 @@ export const Route = createFileRoute("/api/avatar")({
             if (preset) {
               const { error: profileError } = await supabaseAdmin
                 .from("profiles")
-                .update({ avatar_url: preset.dataUrl })
+                .update({ avatar_url: preset.imageUrl })
                 .eq("id", userId);
 
               if (profileError) throw profileError;
 
-              return json({ avatar_url: preset.dataUrl });
+              return json({ avatar_url: preset.imageUrl });
             }
 
             const avatarDataUrl = typeof body?.avatarDataUrl === "string" ? body.avatarDataUrl : "";

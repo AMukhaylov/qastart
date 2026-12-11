@@ -106,7 +106,7 @@ function ProfilePage() {
   const selectedAvatar = AVATAR_PRESETS.find((preset) => preset.id === selectedAvatarId) ?? null;
 
   function openAvatarDialog() {
-    const currentPreset = AVATAR_PRESETS.find((preset) => preset.dataUrl === profile?.avatar_url);
+    const currentPreset = AVATAR_PRESETS.find((preset) => preset.imageUrl === profile?.avatar_url);
     setSelectedAvatarId(currentPreset?.id ?? null);
     setAvatarDialogOpen(true);
   }
@@ -114,7 +114,9 @@ function ProfilePage() {
   function handleAvatarDialogChange(open: boolean) {
     if (avatarSaving) return;
     if (!open) {
-      const currentPreset = AVATAR_PRESETS.find((preset) => preset.dataUrl === profile?.avatar_url);
+      const currentPreset = AVATAR_PRESETS.find(
+        (preset) => preset.imageUrl === profile?.avatar_url,
+      );
       setSelectedAvatarId(currentPreset?.id ?? null);
     }
     setAvatarDialogOpen(open);
@@ -122,7 +124,7 @@ function ProfilePage() {
 
   async function saveAvatar(preset: AvatarPreset | null) {
     if (!user || !session?.access_token || !preset) return;
-    if (profile?.avatar_url === preset.dataUrl) {
+    if (profile?.avatar_url === preset.imageUrl) {
       setAvatarDialogOpen(false);
       return;
     }
@@ -327,7 +329,7 @@ function ProfilePage() {
                   )}
                 >
                   <img
-                    src={preset.dataUrl}
+                    src={preset.imageUrl}
                     alt=""
                     className="h-full w-full rounded-full object-cover"
                     draggable={false}

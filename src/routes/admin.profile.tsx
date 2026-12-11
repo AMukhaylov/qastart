@@ -77,14 +77,14 @@ function AdminProfilePage() {
 
   function openAvatarDialog() {
     setSelectedAvatarId(
-      AVATAR_PRESETS.find((preset) => preset.dataUrl === profile?.avatar_url)?.id ?? null,
+      AVATAR_PRESETS.find((preset) => preset.imageUrl === profile?.avatar_url)?.id ?? null,
     );
     setDialogOpen(true);
   }
 
   async function savePreset(preset: AvatarPreset | null) {
     if (!user || !session?.access_token || !preset) return;
-    if (profile?.avatar_url === preset.dataUrl) {
+    if (profile?.avatar_url === preset.imageUrl) {
       setDialogOpen(false);
       return;
     }
@@ -324,7 +324,7 @@ function AdminProfilePage() {
                   )}
                 >
                   <img
-                    src={preset.dataUrl}
+                    src={preset.imageUrl}
                     alt=""
                     className="h-full w-full rounded-full object-cover"
                     draggable={false}

@@ -42,10 +42,10 @@ export const updatePresetAvatarForCurrentUser = createServerFn({ method: "POST" 
 
     const { error } = await supabaseAdmin
       .from("profiles")
-      .update({ avatar_url: preset.dataUrl })
+      .update({ avatar_url: preset.imageUrl })
       .eq("id", userId);
 
     if (error) throw error;
 
-    return { avatar_url: preset.dataUrl };
+    return { avatar_url: preset.imageUrl };
   });
