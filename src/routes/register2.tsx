@@ -460,7 +460,7 @@ export function Register2Page({
             </div>
           </div>
         </section>
-        <section id="how" className="py-16 md:py-20">
+        <section id="how" className="scroll-mt-20 py-16 md:py-20">
           <div className="container-page">
             <SectionHeading
               badge="Что внутри"
@@ -557,7 +557,7 @@ export function Register2Page({
             </div>
           </div>
         </section>
-        <section id="program" className="bg-[var(--gradient-soft)] py-20 md:py-24">
+        <section id="program" className="scroll-mt-20 bg-[var(--gradient-soft)] py-20 md:py-24">
           <div className="container-page">
             <div className="mx-auto max-w-2xl text-center">
               <div className="inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
@@ -603,7 +603,7 @@ export function Register2Page({
             </div>
           </div>
         </section>
-        <section id="mentor" className="py-20 md:py-24">
+        <section id="mentor" className="scroll-mt-20 py-20 md:py-24">
           <div className="container-page">
             <div className="mx-auto max-w-2xl text-center">
               <div className="inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
@@ -654,7 +654,7 @@ export function Register2Page({
             </div>
           </div>
         </section>
-        <section className="py-12 md:py-16">
+        <section id="free-trial" className="scroll-mt-20 py-12 md:py-16">
           <div className="container-page">
             <p className="mb-3 text-center">
               <span className="inline-flex rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">

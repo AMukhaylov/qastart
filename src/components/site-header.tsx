@@ -10,15 +10,15 @@ import { NotificationBell } from "@/components/notification-bell";
 import { HolidayGarland } from "@/components/holiday-garland";
 
 function scrollToHomeSection(event: MouseEvent<HTMLAnchorElement>, sectionId: string) {
-  if (window.location.pathname === "/register") {
-    event.preventDefault();
-    return;
-  }
   if (window.location.pathname !== "/") return;
   const section = document.getElementById(sectionId);
   if (!section) return;
   event.preventDefault();
-  section.scrollIntoView({ behavior: "smooth" });
+  const hash = `#${sectionId}`;
+  if (window.location.hash !== hash) {
+    window.history.pushState(null, "", `/${window.location.search}${hash}`);
+  }
+  section.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 export function SiteHeader({
