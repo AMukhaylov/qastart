@@ -475,7 +475,23 @@ function Dashboard() {
                   maximumFractionDigits: 0,
                 }).format(coursePriceKopecks / 100)}
               </div>
-              <div className="mt-3 rounded-2xl bg-white p-2 shadow-sm">
+              <div className="mt-3 flex w-52 flex-col items-center rounded-2xl bg-white p-3 shadow-sm sm:w-56">
+                <div
+                  aria-label="Система быстрых платежей СБП"
+                  className="mb-2 flex items-center gap-1.5"
+                  title="Оплата через СБП"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 32 28" className="h-6 w-7">
+                    <path d="M2 3 14 9.5 8.8 12.4 2 8.8z" fill="#F2B51D" />
+                    <path d="M2 25 14 18.5 8.8 15.6 2 19.2z" fill="#35A853" />
+                    <path d="M2 3v22l6.8-3.8V6.8z" fill="#3478D4" />
+                    <path d="m8.8 9.5 12.4 6.7-12.4 6.7v-5.8l7-3.8-7-3.8z" fill="#E95B48" />
+                    <path d="m21.2 11.8 7.5 4.4-7.5 4.3-5.8-3.1 5.8-3.2z" fill="#7957C8" />
+                  </svg>
+                  <span className="text-base font-extrabold leading-none tracking-tight text-slate-900">
+                    сбп
+                  </span>
+                </div>
                 <img
                   src="/images/payment-sbp-qr.png"
                   alt="Действующий QR-код оплаты QA Start по СБП"
