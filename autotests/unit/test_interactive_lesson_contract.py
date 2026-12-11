@@ -132,18 +132,15 @@ def test_admin_builder_exposes_all_block_types_and_order_controls():
     source = ADMIN.read_text(encoding="utf-8")
 
     assert "lessonBlockTypes" in source
-    assert ".filter((type) => type !== \"final_quiz\" || lessonDay === 14)" in source
-    assert ".map((type) => (" in source
     assert "createLessonBlock(type)" in source
-    assert "onUp" in source and "onDown" in source and "onDelete" in source
-    assert "onDelete={() => setBlocks((all) => all.filter" in source
-    assert 'value={positionValue}' in source
-    assert 'setPositionValue(String(index + 1))' in source
+    assert 'type === "final_quiz" && (lessonDay !== 14 || existingQuiz)' in source
+    assert 'aria-label={`Вставить блок перед ${index + 1}`}' in source
+    assert 'aria-label={`Вставить блок после ${index + 1}`}' in source
+    assert "draggable" in source and "onDrop={(event) =>" in source
+    assert "moveBlockTo" in source and "deleteBlock" in source
+    assert "Дублировать" in source and "Скрыть блок" in source
     assert 'const lineList = (label: string, key: string' in source
-    assert 'value={stringList(c, key).join("\\n")}' in source
     assert 'e.target.value.split(/\\r?\\n/)' in source
-    assert 'event.key !== "Enter"' in source
-    assert 'event.preventDefault()' in source
 
 
 def test_video_block_description_is_editable_in_admin():

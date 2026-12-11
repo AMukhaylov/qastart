@@ -3,18 +3,38 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import {
   ArrowDown,
   ArrowUp,
+  BookMarked,
   BookOpen,
+  Braces,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
+  CircleHelp,
+  ClipboardCheck,
+  Code2,
+  Copy as CopyIcon,
   Download,
   Eye,
+  EyeOff,
+  FileText,
   FileUp,
+  GripVertical,
+  Image as ImageIcon,
+  Lightbulb,
   Loader2,
+  MessageCircle,
+  MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  Search,
   Save,
+  Settings2,
+  Sparkles,
+  Table2,
   Trash2,
+  Video,
+  Workflow,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,6 +89,7 @@ import {
 } from "@/lib/lesson-package";
 import lessonGuidelines from "../../docs/LESSON_GUIDELINES.md?raw";
 import { toast } from "sonner";
+import { getSafeVideoEmbedUrl } from "@/lib/video-embed";
 
 const StateDiagramEditor = lazy(() =>
   import("@/components/state-diagram").then((module) => ({ default: module.StateDiagramEditor })),
@@ -93,6 +114,7 @@ type ImportPreview = {
   warnings: LessonPackageIssue[];
   existingLesson: Lesson | null;
 };
+type MobileEditorStep = "lessons" | "structure" | "block";
 
 function downloadFile(filename: string, body: BlobPart, type: string) {
   const url = URL.createObjectURL(new Blob([body], { type }));
@@ -203,8 +225,11 @@ function AdminLessons() {
   const [blocksLoadError, setBlocksLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [editorPreviewOpen, setEditorPreviewOpen] = useState(false);
   const [lessonListOpen, setLessonListOpen] = useState(true);
+  const [lessonSearch, setLessonSearch] = useState("");
+  const [mobileEditorStep, setMobileEditorStep] = useState<MobileEditorStep>("lessons");
   const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
   const [importIssues, setImportIssues] = useState<LessonPackageIssue[]>([]);
   const [importMode, setImportMode] = useState<"create" | "copy" | "replace">("create");
@@ -219,6 +244,23 @@ function AdminLessons() {
   useEffect(() => {
     if (isAdmin) void loadLessons();
   }, [isAdmin]);
+  useEffect(() => {
+    const syncLessonListForViewport = () => {
+      setLessonListOpen(window.innerWidth < 768 || window.innerWidth >= 1280);
+    };
+    syncLessonListForViewport();
+    window.addEventListener("resize", syncLessonListForViewport);
+    return () => window.removeEventListener("resize", syncLessonListForViewport);
+  }, []);
+  useEffect(() => {
+    if (!dirty) return;
+    const warnBeforeClose = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeClose);
+    return () => window.removeEventListener("beforeunload", warnBeforeClose);
+  }, [dirty]);
   useEffect(() => {
     if (activeId) {
       setDirty(false);
@@ -239,6 +281,15 @@ function AdminLessons() {
     editorPreviewOpen,
     activeId ? `lesson:${activeId}` : null,
   );
+
+  function selectLesson(lessonId: string) {
+    if (lessonId === activeId) return;
+    if (dirty && !window.confirm("Есть несохранённые изменения. Переключиться без сохранения?")) {
+      return;
+    }
+    setActiveId(lessonId);
+    setMobileEditorStep("structure");
+  }
 
   async function loadLessons() {
     setLoading(true);
@@ -294,6 +345,7 @@ function AdminLessons() {
   function updateLesson<K extends keyof Lesson>(key: K, value: Lesson[K]) {
     if (active) {
       setDirty(true);
+      setSaveFailed(false);
       setLessons((all) =>
         all.map((lesson) => (lesson.id === active.id ? { ...lesson, [key]: value } : lesson)),
       );
@@ -302,16 +354,6 @@ function AdminLessons() {
   function updateBlock(index: number, content: Record<string, unknown>) {
     setDirty(true);
     setBlocks((all) => all.map((block, i) => (i === index ? { ...block, content } : block)));
-  }
-  function moveBlock(index: number, direction: -1 | 1) {
-    const destination = index + direction;
-    if (destination < 0 || destination >= blocks.length) return;
-    setDirty(true);
-    setBlocks((all) => {
-      const copy = [...all];
-      [copy[index], copy[destination]] = [copy[destination], copy[index]];
-      return copy;
-    });
   }
   function moveBlockTo(index: number, position: number) {
     if (!Number.isInteger(position) || position < 1) return;
@@ -327,6 +369,12 @@ function AdminLessons() {
   }
 
   function createLesson() {
+    if (
+      dirty &&
+      !window.confirm("Есть несохранённые изменения. Создать новый урок без сохранения?")
+    ) {
+      return;
+    }
     const usedDays = new Set(lessons.map((lesson) => lesson.day_number));
     let day = 1;
     while (usedDays.has(day)) day += 1;
@@ -341,6 +389,7 @@ function AdminLessons() {
     };
     setLessons((all) => [...all, newLesson]);
     setActiveId(newLesson.id);
+    setMobileEditorStep("structure");
     setBlocks([]);
     setDirty(true);
     toast.message("Заполните урок и нажмите «Сохранить».");
@@ -501,6 +550,37 @@ function AdminLessons() {
 
   async function save() {
     if (!active) return;
+    const questionIssue = blocks.flatMap((block, index) => {
+      if (block.block_type !== "question") return [];
+      const questionNumber = index + 1;
+      const questionType = stringValue(block.content, "questionType", "single_choice");
+      const expectedOptions = questionType === "true_false" ? 2 : 4;
+      const options = stringList(block.content, "options");
+      const correctAnswers = Array.isArray(block.content.correctAnswers)
+        ? block.content.correctAnswers.filter(
+            (answer): answer is number => typeof answer === "number" && Number.isInteger(answer),
+          )
+        : [Number(block.content.correctIndex) || 0];
+      if (!stringValue(block.content, "question").trim()) {
+        return [`Вопрос в блоке ${questionNumber}: заполните текст вопроса.`];
+      }
+      if (options.length !== expectedOptions || options.some((option) => !option.trim())) {
+        return [
+          `Вопрос в блоке ${questionNumber}: заполните все ${expectedOptions} варианта ответа.`,
+        ];
+      }
+      if (
+        correctAnswers.length === 0 ||
+        correctAnswers.some((answer) => answer < 0 || answer >= expectedOptions)
+      ) {
+        return [`Вопрос в блоке ${questionNumber}: отметьте правильный ответ.`];
+      }
+      return [];
+    });
+    if (questionIssue.length > 0) {
+      toast.error(questionIssue[0]);
+      return;
+    }
     const sandboxIssues = blocks.flatMap((block, index) =>
       block.block_type === "homework" && block.content.mode === "sql_sandbox"
         ? validateSqlSandboxEditor(block.content.sandbox).map(
@@ -559,8 +639,10 @@ function AdminLessons() {
       loadedBlockIdsRef.current = new Set(blocksWithStableIds.map((block) => block.id));
       loadedBlockOrderRef.current = blocksWithStableIds.map((block) => block.id);
       setDirty(false);
+      setSaveFailed(false);
       toast.success(isNewLesson ? "Урок создан" : "Урок и его блоки сохранены");
     } catch (error) {
+      setSaveFailed(true);
       toast.error(getWriteErrorMessage(error, "сохранение"));
     } finally {
       setSaving(false);
@@ -574,21 +656,23 @@ function AdminLessons() {
       </div>
     );
   return (
-    <div className="space-y-6 overflow-x-clip">
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">Управление уроками</h1>
-        <p className="mt-1 text-muted-foreground">
-          Собирайте уроки из коротких смысловых блоков. Старые поля сохранены для совместимости.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button type="button" variant="hero" onClick={createLesson}>
-            <Plus className="h-4 w-4" /> Создать урок
-          </Button>
-          <Button type="button" variant="soft" onClick={() => importInputRef.current?.click()}>
-            <FileUp className="h-4 w-4" /> Импортировать урок
+    <div className="min-w-0 space-y-4 overflow-x-clip">
+      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">Уроки</h1>
+          <p className="mt-1 text-sm text-muted-foreground md:text-base">
+            Управление содержанием курса QA Start
+          </p>
+        </div>
+        <div className="flex min-w-0 flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={() => importInputRef.current?.click()}>
+            <FileUp className="h-4 w-4" /> Импорт
           </Button>
           <Button type="button" variant="outline" onClick={() => void downloadAiKit()}>
-            <Download className="h-4 w-4" /> Скачать спецификацию для ИИ
+            <Download className="h-4 w-4" /> Спецификация для ИИ
+          </Button>
+          <Button type="button" variant="hero" onClick={createLesson}>
+            <Plus className="h-4 w-4" /> Создать урок
           </Button>
           <input
             ref={importInputRef}
@@ -601,23 +685,49 @@ function AdminLessons() {
             }}
           />
         </div>
-      </div>
-      <div
-        className={`grid min-w-0 grid-cols-1 gap-6 ${lessonListOpen ? "lg:grid-cols-[280px_minmax(0,1fr)]" : "lg:grid-cols-[52px_minmax(0,1fr)]"}`}
+      </header>
+
+      <nav
+        className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-card p-1 md:hidden"
+        aria-label="Панели редактора"
       >
-        <aside className="h-fit min-w-0 rounded-2xl border border-border bg-card p-3 lg:sticky lg:top-32">
+        {(
+          [
+            ["lessons", "Уроки"],
+            ["structure", "Структура"],
+            ["block", "Редактор"],
+          ] as const
+        ).map(([step, label]) => (
+          <button
+            key={step}
+            type="button"
+            onClick={() => setMobileEditorStep(step)}
+            className={`rounded-lg px-2 py-2 text-sm font-semibold ${mobileEditorStep === step ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <div
+        className={`grid min-w-0 grid-cols-1 gap-3 ${lessonListOpen ? "md:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)]" : "md:grid-cols-[52px_minmax(0,1fr)] xl:grid-cols-[52px_minmax(0,1fr)]"}`}
+      >
+        <aside
+          className={`${mobileEditorStep === "lessons" ? "block" : "hidden"} min-w-0 rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-soft)] md:block`}
+        >
           <div
             className={`flex items-center ${lessonListOpen ? "justify-between" : "justify-center"}`}
           >
             {lessonListOpen && (
               <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Уроки
+                Уроки · {lessons.length}
               </span>
             )}
             <Button
               type="button"
               size="icon"
               variant="ghost"
+              className="hidden md:inline-flex"
               onClick={() => setLessonListOpen((value) => !value)}
               aria-label={lessonListOpen ? "Свернуть список уроков" : "Развернуть список уроков"}
               title={lessonListOpen ? "Свернуть список уроков" : "Развернуть список уроков"}
@@ -628,50 +738,137 @@ function AdminLessons() {
                 <PanelLeftOpen className="h-4 w-4" />
               )}
             </Button>
+            {!lessonListOpen && (
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="md:inline-flex xl:hidden"
+                onClick={() => setLessonListOpen(true)}
+                aria-label="Показать список уроков"
+                title="Показать список уроков"
+              >
+                <PanelLeftOpen className="h-4 w-4" />
+              </Button>
+            )}
           </div>
           {lessonListOpen ? (
-            <div className="mt-2 max-h-[70vh] space-y-1 overflow-y-auto">
-              {lessons.map((lesson) => (
-                <button
-                  key={lesson.id}
-                  onClick={() => setActiveId(lesson.id)}
-                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${activeId === lesson.id ? "bg-primary-soft font-semibold text-primary" : "hover:bg-muted"}`}
-                >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-background text-xs font-bold">
-                    {lesson.day_number}
-                  </span>
-                  <span className="truncate">{lesson.title}</span>
-                </button>
-              ))}
+            <div className="mt-3 space-y-2">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={lessonSearch}
+                  onChange={(event) => setLessonSearch(event.target.value)}
+                  placeholder="Поиск по урокам"
+                  aria-label="Поиск по урокам"
+                  className="pl-9"
+                />
+              </div>
+              <div className="max-h-[calc(100dvh-310px)] space-y-1 overflow-y-auto pr-1">
+                {lessons
+                  .filter((lesson) =>
+                    lesson.title
+                      .toLocaleLowerCase()
+                      .includes(lessonSearch.trim().toLocaleLowerCase()),
+                  )
+                  .map((lesson) => (
+                    <button
+                      key={lesson.id}
+                      type="button"
+                      onClick={() => selectLesson(lesson.id)}
+                      title={lesson.title}
+                      className={`flex w-full min-w-0 items-start gap-2 rounded-xl px-2 py-2 text-left text-sm transition-colors ${activeId === lesson.id ? "bg-primary-soft font-semibold text-primary" : "hover:bg-muted"}`}
+                    >
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-xs font-bold">
+                        {lesson.day_number}
+                      </span>
+                      <span className="min-w-0 whitespace-normal break-words leading-snug">
+                        {lesson.title}
+                      </span>
+                    </button>
+                  ))}
+                {lessons.length > 0 &&
+                  !lessons.some((lesson) =>
+                    lesson.title
+                      .toLocaleLowerCase()
+                      .includes(lessonSearch.trim().toLocaleLowerCase()),
+                  ) && (
+                    <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
+                      Ничего не найдено
+                    </p>
+                  )}
+              </div>
             </div>
           ) : (
-            <div className="mt-2 hidden flex-col items-center gap-2 lg:flex">
-              <span className="text-[10px] font-bold text-muted-foreground [writing-mode:vertical-rl]">
-                УРОКИ
-              </span>
-              <span className="text-xs font-bold text-primary">{active?.day_number ?? "—"}</span>
-            </div>
+            <button
+              type="button"
+              onClick={() => setLessonListOpen(true)}
+              className="mx-auto mt-3 hidden h-9 w-9 items-center justify-center rounded-lg bg-primary-soft text-sm font-bold text-primary md:flex"
+              aria-label={`Текущий урок ${active?.day_number ?? "не выбран"}. Развернуть список`}
+              title={active?.title}
+            >
+              {active?.day_number ?? "—"}
+            </button>
           )}
         </aside>
+
         {active ? (
-          <section className="min-w-0 space-y-6 rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] md:p-7">
+          <main
+            className={`${mobileEditorStep === "lessons" ? "hidden" : "block"} min-w-0 space-y-3 md:block`}
+          >
             <div
               data-testid="lesson-actions-bar"
-              className="sticky top-[calc(var(--admin-header-height)+0.75rem)] z-20 -mx-2 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/95 px-2 py-2 shadow-[var(--shadow-soft)] backdrop-blur md:-mx-3 md:px-3"
+              className="sticky top-[calc(var(--admin-header-height)+0.5rem)] z-20 flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card/95 p-3 shadow-[var(--shadow-soft)] backdrop-blur"
             >
-              <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-                <BookOpen className="h-4 w-4" /> День {active.day_number}
-              </span>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <BookOpen className="h-4 w-4 shrink-0 text-primary" />
+                <span
+                  className="min-w-0 truncate text-sm font-bold"
+                  title={`День ${active.day_number} · ${active.title}`}
+                >
+                  День {active.day_number} · {active.title}
+                </span>
+              </div>
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 text-xs ${saveFailed ? "text-destructive" : dirty ? "text-amber-700" : "text-emerald-700"}`}
+                  role="status"
+                >
+                  {saving ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : saveFailed ? (
+                    <CircleHelp className="h-3.5 w-3.5" />
+                  ) : (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  )}
+                  {saving
+                    ? "Сохранение…"
+                    : saveFailed
+                      ? "Ошибка сохранения"
+                      : dirty
+                        ? "Есть несохранённые изменения"
+                        : "Все изменения сохранены"}
+                </span>
                 {!active.id.startsWith("new-") && (
-                  <Button type="button" variant="outline" onClick={exportActiveLesson}>
-                    <Download className="h-4 w-4" /> Экспортировать урок
+                  <Button type="button" size="sm" variant="outline" onClick={exportActiveLesson}>
+                    <Download className="h-4 w-4" /> Экспорт
                   </Button>
                 )}
-                <Button type="button" variant="outline" onClick={() => setEditorPreviewOpen(true)}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setEditorPreviewOpen(true)}
+                >
                   <Eye className="h-4 w-4" /> Предпросмотр
                 </Button>
-                <Button variant="hero" onClick={save} disabled={saving || blocksLoading || !dirty}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="hero"
+                  onClick={save}
+                  disabled={saving || blocksLoading || !dirty}
+                >
                   {saving ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
@@ -681,20 +878,28 @@ function AdminLessons() {
                 </Button>
               </div>
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <Field label="Название">
-                <Input
-                  value={active.title}
-                  onChange={(event) => updateLesson("title", event.target.value)}
-                />
-              </Field>
-              <Field label="Краткое описание">
-                <Input
-                  value={active.description}
-                  onChange={(event) => updateLesson("description", event.target.value)}
-                />
-              </Field>
-            </div>
+
+            <details className="rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]">
+              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+                <Settings2 className="h-4 w-4 text-primary" /> Настройки урока
+                <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground" />
+              </summary>
+              <div className="grid gap-3 border-t border-border p-4 md:grid-cols-2">
+                <Field label="Название урока">
+                  <Input
+                    value={active.title}
+                    onChange={(event) => updateLesson("title", event.target.value)}
+                  />
+                </Field>
+                <Field label="Краткое описание">
+                  <Input
+                    value={active.description}
+                    onChange={(event) => updateLesson("description", event.target.value)}
+                  />
+                </Field>
+              </div>
+            </details>
+
             <BlockBuilder
               blocks={blocks}
               loading={blocksLoading}
@@ -702,16 +907,24 @@ function AdminLessons() {
               onRetry={() => void loadBlocks(active.id)}
               setBlocks={(updater) => {
                 setDirty(true);
+                setSaveFailed(false);
                 setBlocks(updater);
               }}
-              updateBlock={updateBlock}
-              moveBlock={moveBlock}
+              updateBlock={(index, value) => {
+                setDirty(true);
+                setSaveFailed(false);
+                updateBlock(index, value);
+              }}
               moveBlockTo={moveBlockTo}
               lessonDay={active.day_number}
+              mobileStep={mobileEditorStep}
+              onMobileStepChange={setMobileEditorStep}
             />
-          </section>
+          </main>
         ) : (
-          <div className="rounded-2xl border border-border bg-card p-12 text-center text-muted-foreground">
+          <div
+            className={`${mobileEditorStep === "lessons" ? "hidden" : "block"} rounded-2xl border border-border bg-card p-10 text-center text-muted-foreground md:block`}
+          >
             Выберите урок слева
           </div>
         )}
@@ -990,9 +1203,10 @@ function BlockBuilder({
   onRetry,
   setBlocks,
   updateBlock,
-  moveBlock,
   moveBlockTo,
   lessonDay,
+  mobileStep,
+  onMobileStepChange,
 }: {
   blocks: LessonBlockDraft[];
   loading: boolean;
@@ -1000,79 +1214,411 @@ function BlockBuilder({
   onRetry: () => void;
   setBlocks: React.Dispatch<React.SetStateAction<LessonBlockDraft[]>>;
   updateBlock: (index: number, value: Record<string, unknown>) => void;
-  moveBlock: (index: number, direction: -1 | 1) => void;
   moveBlockTo: (index: number, position: number) => void;
   lessonDay: number;
+  mobileStep: MobileEditorStep;
+  onMobileStepChange: (step: MobileEditorStep) => void;
 }) {
+  const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+  const [blockSearch, setBlockSearch] = useState("");
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [catalogSearch, setCatalogSearch] = useState("");
+  const [catalogPosition, setCatalogPosition] = useState(blocks.length);
+  const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
+  const selectedIndex = blocks.findIndex((block) => block.id === selectedBlockId);
+  const selectedBlock = selectedIndex >= 0 ? blocks[selectedIndex] : null;
+
+  useEffect(() => {
+    if (blocks.length === 0) {
+      setSelectedBlockId(null);
+      return;
+    }
+    if (!selectedBlockId || !blocks.some((block) => block.id === selectedBlockId)) {
+      setSelectedBlockId(blocks[0].id ?? null);
+    }
+  }, [blocks, selectedBlockId]);
+
+  const addBlock = (type: LessonBlockType, position = blocks.length) => {
+    const block = { ...createLessonBlock(type), id: crypto.randomUUID() };
+    setBlocks((all) => [...all.slice(0, position), block, ...all.slice(position)]);
+    setSelectedBlockId(block.id);
+    setCatalogOpen(false);
+    setCatalogSearch("");
+    onMobileStepChange("block");
+  };
+  const openCatalogAt = (position = blocks.length) => {
+    setCatalogPosition(position);
+    setCatalogOpen(true);
+  };
+  const duplicateBlock = (index: number) => {
+    const source = blocks[index];
+    const copy = { ...structuredClone(source), id: crypto.randomUUID() };
+    const position = index + 1;
+    setBlocks((all) => [...all.slice(0, position), copy, ...all.slice(position)]);
+    setSelectedBlockId(copy.id);
+  };
+  const deleteBlock = (index: number) => {
+    const next = blocks[index + 1] ?? blocks[index - 1] ?? null;
+    setBlocks((all) => all.filter((_, blockIndex) => blockIndex !== index));
+    setSelectedBlockId(next?.id ?? null);
+  };
+
   let part = 0;
   const blocksWithParts = blocks.map((block, index) => {
     if (block.block_type === "heading" && block.content.startsStep === true) part += 1;
     return { block, index, part: Math.max(part, 1) };
   });
   const totalParts = Math.max(1, part);
+  const visibleBlocks = blocksWithParts.filter(({ block, part: partNumber }) => {
+    const query = blockSearch.trim().toLocaleLowerCase();
+    if (!query) return true;
+    return `${lessonBlockLabels[block.block_type]} ${JSON.stringify(block.content)} часть ${partNumber}`
+      .toLocaleLowerCase()
+      .includes(query);
+  });
+
   return (
-    <section>
-      <div>
-        <h2 className="text-xl font-extrabold">Структура урока</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Добавляйте блоки, меняйте номер позиции или используйте стрелки. У каждого блока указана
-          часть урока.
-        </p>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {lessonBlockTypes
-          .filter((type) => type !== "final_quiz" || lessonDay === 14)
-          .map((type) => (
-            <Button
-              key={type}
-              size="sm"
-              variant="soft"
-              disabled={
-                loading ||
-                (type === "final_quiz" && blocks.some((block) => block.block_type === "final_quiz"))
-              }
-              onClick={() => setBlocks((all) => [...all, createLessonBlock(type)])}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              {lessonBlockLabels[type]}
-            </Button>
-          ))}
-      </div>
-      <div className="mt-5 space-y-4">
-        {loading ? (
-          <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground" role="status">
-            Загружаем блоки урока…
-          </p>
-        ) : loadError ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-            <p role="alert">Не удалось загрузить блоки урока.</p>
-            <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-              Загрузить ещё раз
-            </Button>
+    <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
+      <section
+        className={`${mobileStep === "structure" ? "block" : "hidden"} min-w-0 rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-soft)] md:block`}
+      >
+        <div className="flex items-start justify-between gap-2 px-1">
+          <div className="min-w-0">
+            <h2 className="text-lg font-extrabold">Структура урока</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Перетаскивайте блоки, чтобы изменить порядок.
+            </p>
           </div>
-        ) : blocks.length === 0 ? (
-          <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">
-            В этом уроке пока нет интерактивных блоков. Добавьте первый блок выше.
-          </p>
-        ) : null}
-        {blocksWithParts.map(({ block, index, part: partNumber }) => (
+          <span className="rounded-full bg-primary-soft px-2 py-1 text-xs font-bold text-primary">
+            {blocks.length}
+          </span>
+        </div>
+        <div className="relative mt-3">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={blockSearch}
+            onChange={(event) => setBlockSearch(event.target.value)}
+            placeholder="Поиск по блокам"
+            aria-label="Поиск по блокам"
+            className="pl-9"
+          />
+        </div>
+        <div className="mt-3 max-h-[calc(100dvh-390px)] min-h-40 space-y-1 overflow-y-auto pr-1">
+          {loading ? (
+            <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground" role="status">
+              Загружаем блоки урока…
+            </p>
+          ) : loadError ? (
+            <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+              <p role="alert">Не удалось загрузить блоки урока.</p>
+              <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onRetry}>
+                Загрузить ещё раз
+              </Button>
+            </div>
+          ) : blocks.length === 0 ? (
+            <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">
+              Добавьте первый блок урока.
+            </p>
+          ) : visibleBlocks.length === 0 ? (
+            <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">
+              Блоки не найдены.
+            </p>
+          ) : (
+            <>
+              {visibleBlocks.map(({ block, index, part: partNumber }, visibleIndex) => {
+                const Icon = blockTypeIcon(block.block_type);
+                const preview = getBlockSummary(block);
+                return (
+                  <div key={block.id ?? `block-${index}`}>
+                    {visibleIndex === 0 && (
+                      <button
+                        type="button"
+                        onClick={() => openCatalogAt(index)}
+                        className="group flex h-3 w-full items-center justify-center"
+                        aria-label={`Вставить блок перед ${index + 1}`}
+                      >
+                        <span className="h-px w-full bg-border group-hover:bg-primary" />
+                        <Plus className="absolute h-4 w-4 rounded-full bg-card text-primary opacity-0 group-hover:opacity-100" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      draggable
+                      onDragStart={() => setDraggingIndex(index)}
+                      onDragEnd={() => setDraggingIndex(null)}
+                      onDragOver={(event) => event.preventDefault()}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        if (draggingIndex !== null) moveBlockTo(draggingIndex, index + 1);
+                        setDraggingIndex(null);
+                      }}
+                      onClick={() => {
+                        setSelectedBlockId(block.id ?? null);
+                        onMobileStepChange("block");
+                      }}
+                      className={`flex w-full min-w-0 items-center gap-2 rounded-xl border px-2 py-2 text-left transition-colors ${selectedBlockId === block.id ? "border-primary bg-primary-soft/70 text-primary shadow-sm" : "border-border bg-background hover:bg-muted/60"} ${draggingIndex === index ? "opacity-50" : ""}`}
+                      aria-pressed={selectedBlockId === block.id}
+                      title={`${preview.title || lessonBlockLabels[block.block_type]} · ${lessonBlockLabels[block.block_type]} · часть ${partNumber} из ${totalParts}`}
+                    >
+                      <GripVertical
+                        className="h-4 w-4 shrink-0 cursor-grab text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-bold">
+                        {index + 1}
+                      </span>
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold">
+                          {preview.title || lessonBlockLabels[block.block_type]}
+                        </span>
+                        <span className="block truncate text-[11px] text-muted-foreground">
+                          {lessonBlockLabels[block.block_type]} · часть {partNumber}
+                        </span>
+                        {preview.detail && (
+                          <span className="mt-0.5 block truncate text-[11px] text-muted-foreground/80">
+                            {preview.detail}
+                          </span>
+                        )}
+                      </span>
+                      {block.content.visible === false && (
+                        <EyeOff
+                          className="h-4 w-4 shrink-0 text-muted-foreground"
+                          aria-label="Скрытый блок"
+                        />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openCatalogAt(index + 1)}
+                      className="group flex h-3 w-full items-center justify-center"
+                      aria-label={`Вставить блок после ${index + 1}`}
+                    >
+                      <span className="h-px w-full bg-border group-hover:bg-primary" />
+                      <Plus className="absolute h-4 w-4 rounded-full bg-card text-primary opacity-0 group-hover:opacity-100" />
+                    </button>
+                  </div>
+                );
+              })}
+            </>
+          )}
+        </div>
+        <Button
+          type="button"
+          variant="soft"
+          className="mt-3 w-full"
+          onClick={() => openCatalogAt()}
+          disabled={loading || loadError}
+        >
+          <Plus className="h-4 w-4" /> Добавить блок
+        </Button>
+      </section>
+
+      <section
+        className={`${mobileStep === "block" ? "block" : "hidden"} min-w-0 rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-soft)] md:block md:p-4`}
+      >
+        {selectedBlock && selectedIndex >= 0 ? (
           <BlockEditor
-            key={block.id ?? `new-${index}`}
-            block={block}
-            index={index}
+            key={selectedBlock.id ?? selectedIndex}
+            block={selectedBlock}
+            index={selectedIndex}
             total={blocks.length}
-            partNumber={partNumber}
+            partNumber={blocksWithParts[selectedIndex]?.part ?? 1}
             totalParts={totalParts}
             lessonDay={lessonDay}
-            onChange={(content) => updateBlock(index, content)}
-            onUp={() => moveBlock(index, -1)}
-            onDown={() => moveBlock(index, 1)}
-            onMoveTo={(position) => moveBlockTo(index, position)}
-            onDelete={() => setBlocks((all) => all.filter((_, itemIndex) => itemIndex !== index))}
+            onChange={(content) => updateBlock(selectedIndex, content)}
+            onMoveTo={(position) => moveBlockTo(selectedIndex, position)}
+            onDuplicate={() => duplicateBlock(selectedIndex)}
+            onDelete={() => deleteBlock(selectedIndex)}
           />
-        ))}
-      </div>
-    </section>
+        ) : (
+          <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-border p-8 text-center">
+            <BookMarked className="h-8 w-8 text-primary/70" />
+            <p className="mt-3 font-semibold">Выберите блок для редактирования</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Или добавьте новый блок в структуру урока.
+            </p>
+          </div>
+        )}
+      </section>
+
+      <BlockCatalogDialog
+        open={catalogOpen}
+        search={catalogSearch}
+        lessonDay={lessonDay}
+        blocks={blocks}
+        onSearch={setCatalogSearch}
+        onClose={() => setCatalogOpen(false)}
+        onSelect={(type) => addBlock(type, catalogPosition)}
+      />
+    </div>
+  );
+}
+
+function blockTypeIcon(type: LessonBlockType) {
+  switch (type) {
+    case "heading":
+      return FileText;
+    case "text":
+      return FileText;
+    case "definition":
+      return BookOpen;
+    case "important":
+      return Lightbulb;
+    case "guide":
+      return Sparkles;
+    case "example":
+      return BookMarked;
+    case "diagram":
+      return Workflow;
+    case "state_diagram":
+      return Workflow;
+    case "table":
+      return Table2;
+    case "image":
+      return ImageIcon;
+    case "video":
+      return Video;
+    case "question":
+      return CircleHelp;
+    case "reflection":
+      return MessageCircle;
+    case "visual_choice":
+      return ClipboardCheck;
+    case "code":
+      return Code2;
+    case "summary":
+      return CheckCircle2;
+    case "final_quiz":
+      return ClipboardCheck;
+    case "homework":
+      return Braces;
+  }
+}
+
+function getBlockSummary(block: LessonBlockDraft) {
+  const content = block.content;
+  const title =
+    block.block_type === "definition"
+      ? stringValue(content, "term")
+      : stringValue(content, "title") ||
+        stringValue(content, "question") ||
+        stringValue(content, "prompt") ||
+        stringValue(content, "term");
+  const detail =
+    block.block_type === "text"
+      ? stringValue(content, "markdown")
+      : block.block_type === "question"
+        ? stringValue(content, "question")
+        : block.block_type === "video"
+          ? stringValue(content, "url")
+          : "";
+  return { title, detail };
+}
+
+const blockCategories: Array<{ title: string; types: LessonBlockType[] }> = [
+  { title: "Теория", types: ["heading", "text", "definition", "important", "guide", "example"] },
+  {
+    title: "Визуальные материалы",
+    types: ["diagram", "state_diagram", "table", "image", "video", "code"],
+  },
+  {
+    title: "Практика и проверка знаний",
+    types: ["question", "reflection", "visual_choice", "summary", "homework", "final_quiz"],
+  },
+];
+
+function BlockCatalogDialog({
+  open,
+  search,
+  lessonDay,
+  blocks,
+  onSearch,
+  onClose,
+  onSelect,
+}: {
+  open: boolean;
+  search: string;
+  lessonDay: number;
+  blocks: LessonBlockDraft[];
+  onSearch: (value: string) => void;
+  onClose: () => void;
+  onSelect: (type: LessonBlockType) => void;
+}) {
+  const existingQuiz = blocks.some((block) => block.block_type === "final_quiz");
+  const query = search.trim().toLocaleLowerCase();
+  const hasCatalogMatches = blockCategories.some((category) =>
+    category.types.some((type) =>
+      `${lessonBlockLabels[type]} ${category.title}`.toLocaleLowerCase().includes(query),
+    ),
+  );
+  return (
+    <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
+      <DialogContent className="max-h-[88dvh] max-w-2xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Добавить блок</DialogTitle>
+          <DialogDescription>Выберите элемент и добавьте его в структуру урока.</DialogDescription>
+        </DialogHeader>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={(event) => onSearch(event.target.value)}
+            placeholder="Поиск блоков"
+            className="pl-9"
+            aria-label="Поиск блоков"
+          />
+        </div>
+        <div className="space-y-5">
+          {blockCategories.map((category) => {
+            const types = category.types.filter((type) => {
+              if (type === "final_quiz" && (lessonDay !== 14 || existingQuiz)) return false;
+              return (
+                !query ||
+                `${lessonBlockLabels[type]} ${category.title}`.toLocaleLowerCase().includes(query)
+              );
+            });
+            if (types.length === 0) return null;
+            return (
+              <section key={category.title}>
+                <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  {category.title}
+                </h3>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {types.map((type) => {
+                    const Icon = blockTypeIcon(type);
+                    const catalog = lessonBlockCatalog.find((item) => item.type === type);
+                    return (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => onSelect(type)}
+                        className="flex min-w-0 items-start gap-3 rounded-xl border border-border bg-background p-3 text-left transition-colors hover:border-primary/40 hover:bg-primary-soft/40"
+                      >
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                          <Icon className="h-4 w-4" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block font-semibold">{lessonBlockLabels[type]}</span>
+                          <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
+                            {catalog?.description}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+          {!hasCatalogMatches && query && (
+            <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">
+              Ничего не найдено
+            </p>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -1084,9 +1630,8 @@ function BlockEditor({
   totalParts,
   lessonDay,
   onChange,
-  onUp,
-  onDown,
   onMoveTo,
+  onDuplicate,
   onDelete,
 }: {
   block: LessonBlockDraft;
@@ -1096,13 +1641,11 @@ function BlockEditor({
   totalParts: number;
   lessonDay: number;
   onChange: (content: Record<string, unknown>) => void;
-  onUp: () => void;
-  onDown: () => void;
   onMoveTo: (position: number) => void;
+  onDuplicate: () => void;
   onDelete: () => void;
 }) {
   const c = block.content;
-  const [expanded, setExpanded] = useState(true);
   const [positionValue, setPositionValue] = useState(String(index + 1));
   useEffect(() => {
     setPositionValue(String(index + 1));
@@ -1633,19 +2176,55 @@ function BlockEditor({
           <p className="text-xs text-muted-foreground">
             Можно вставить ссылку плеера или полный адаптивный код Kinescope.
           </p>
+          {getSafeVideoEmbedUrl(stringValue(c, "url")) ? (
+            <div className="mt-2 aspect-video overflow-hidden rounded-xl border border-border bg-muted">
+              <iframe
+                title={stringValue(c, "title", "Предпросмотр видео")}
+                src={getSafeVideoEmbedUrl(stringValue(c, "url")) ?? undefined}
+                className="h-full w-full"
+                loading="lazy"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </div>
+          ) : stringValue(c, "url").trim() ? (
+            <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              Предпросмотр появится после ввода безопасной ссылки Kinescope или YouTube Embed.
+            </p>
+          ) : null}
         </Field>
         {simple("Описание", "description", true)}
       </>
     );
   else if (block.block_type === "question") {
     const questionType = stringValue(c, "questionType", "single_choice");
+    const multiple = questionType === "multiple_choice";
+    const options = stringList(c, "options");
+    const optionCount = questionType === "true_false" ? 2 : 4;
+    const selectedAnswers = Array.isArray(c.correctAnswers)
+      ? c.correctAnswers.filter((item): item is number => typeof item === "number")
+      : [Number(c.correctIndex) || 0];
     fields = (
       <>
         <Field label="Тип активности">
           <select
             className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
             value={questionType}
-            onChange={(e) => set("questionType", e.target.value)}
+            onChange={(e) => {
+              const nextType = e.target.value;
+              if (nextType === "multiple_choice") {
+                onChange({ ...c, questionType: nextType, correctAnswers: selectedAnswers });
+              } else {
+                const nextContent: Record<string, unknown> = {
+                  ...c,
+                  questionType: nextType,
+                  correctIndex: selectedAnswers[0] ?? 0,
+                };
+                delete nextContent.correctAnswers;
+                onChange(nextContent);
+              }
+            }}
           >
             <option value="single_choice">Один правильный ответ</option>
             <option value="multiple_choice">Несколько правильных ответов</option>
@@ -1654,41 +2233,62 @@ function BlockEditor({
           </select>
         </Field>
         {simple("Вопрос", "question", true)}
-        {lineList("4 варианта, по одному на строке", "options", 5, 4)}
-        {questionType === "multiple_choice" ? (
-          <Field label="Правильные варианты (номера через запятую)">
-            <Input
-              value={
-                Array.isArray(c.correctAnswers)
-                  ? c.correctAnswers
-                      .filter((item): item is number => typeof item === "number")
-                      .map((item) => item + 1)
-                      .join(", ")
-                  : ""
-              }
-              onChange={(e) =>
-                set(
-                  "correctAnswers",
-                  e.target.value
-                    .split(",")
-                    .map((item) => Number(item.trim()) - 1)
-                    .filter((item) => Number.isInteger(item) && item >= 0 && item < 4),
-                )
-              }
-            />
-          </Field>
-        ) : questionType === "single_choice" ? (
-          <Field label="Номер правильного варианта (1–4)">
-            <Input
-              type="number"
-              min="1"
-              max="4"
-              value={(Number(c.correctIndex) || 0) + 1}
-              onChange={(e) => set("correctIndex", Math.max(0, Number(e.target.value) - 1))}
-            />
-          </Field>
-        ) : null}
-        {simple("Объяснение", "explanation", true)}
+        <fieldset className="space-y-2">
+          <legend className="mb-2 text-sm font-medium">
+            Варианты ответа · отметьте правильный
+          </legend>
+          {Array.from({ length: optionCount }, (_, index) => {
+            const isCorrect = selectedAnswers.includes(index);
+            return (
+              <label
+                key={index}
+                className={`flex min-w-0 items-center gap-3 rounded-xl border p-2.5 transition-colors ${isCorrect ? "border-emerald-300 bg-emerald-50/80" : "border-border bg-background"}`}
+              >
+                <input
+                  type={multiple ? "checkbox" : "radio"}
+                  name={`correct-option-${block.id ?? index}`}
+                  checked={isCorrect}
+                  aria-label={`${multiple ? "Правильный вариант" : "Выбрать правильный вариант"} ${index + 1}`}
+                  onChange={() => {
+                    if (multiple) {
+                      const nextAnswers = isCorrect
+                        ? selectedAnswers.filter((answer) => answer !== index)
+                        : [...selectedAnswers, index].sort((a, b) => a - b);
+                      onChange({ ...c, correctAnswers: nextAnswers });
+                    } else {
+                      const nextContent: Record<string, unknown> = { ...c, correctIndex: index };
+                      delete nextContent.correctAnswers;
+                      onChange(nextContent);
+                    }
+                  }}
+                  className="h-4 w-4 shrink-0 accent-emerald-600"
+                />
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                  {String.fromCharCode(65 + index)}
+                </span>
+                <Input
+                  value={options[index] ?? ""}
+                  onChange={(event) => {
+                    const nextOptions = Array.from({ length: optionCount }, (_, optionIndex) =>
+                      optionIndex === index ? event.target.value : (options[optionIndex] ?? ""),
+                    );
+                    onChange({ ...c, options: nextOptions });
+                  }}
+                  placeholder={`Вариант ${index + 1}`}
+                  aria-label={`Текст варианта ${index + 1}`}
+                  className="min-w-0 bg-transparent"
+                />
+                {isCorrect && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />}
+              </label>
+            );
+          })}
+          <p className="text-xs text-muted-foreground">
+            {multiple
+              ? "Можно отметить несколько правильных ответов."
+              : "Для выбора одного ответа отметьте один вариант."}
+          </p>
+        </fieldset>
+        {simple("Объяснение правильного ответа", "explanation", true)}
       </>
     );
   } else if (block.block_type === "reflection")
@@ -1919,136 +2519,158 @@ function BlockEditor({
           ? "homework_submitted"
           : "viewed";
   return (
-    <article
-      className={`rounded-2xl border border-border bg-muted/30 p-4 ${
-        c.visible === false ? "border-dashed opacity-70" : ""
-      }`}
-    >
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Label className="sr-only" htmlFor={`block-position-${block.id ?? index}`}>
-              Номер блока
-            </Label>
-            <Input
-              id={`block-position-${block.id ?? index}`}
-              className="h-9 w-16 bg-background text-center font-bold"
-              type="number"
-              min="1"
-              max={total}
-              value={positionValue}
-              title="Номер блока: измените и нажмите Enter или перейдите к другому полю"
-              onChange={(event) => setPositionValue(event.currentTarget.value)}
-              onBlur={commitPosition}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") event.currentTarget.blur();
-              }}
-            />
-            <span className="font-bold">. {lessonBlockLabels[block.block_type]}</span>
-            <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary">
-              Часть {partNumber} из {totalParts}
-            </span>
-            {c.visible === false && (
-              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-                Скрыт у студента
+    <article className={`min-w-0 ${c.visible === false ? "opacity-80" : ""}`}>
+      <header className="mb-4 flex min-w-0 items-start justify-between gap-3 border-b border-border pb-3">
+        <div className="flex min-w-0 items-start gap-3">
+          {(() => {
+            const Icon = blockTypeIcon(block.block_type);
+            return (
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                <Icon className="h-5 w-5" />
               </span>
-            )}
+            );
+          })()}
+          <div className="min-w-0">
+            <h2 className="break-words text-base font-extrabold leading-tight sm:text-lg">
+              {getBlockSummary(block).title || lessonBlockLabels[block.block_type]}
+            </h2>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span className="rounded-full bg-primary-soft px-2 py-0.5 font-semibold text-primary">
+                {lessonBlockLabels[block.block_type]}
+              </span>
+              <span>
+                Часть {partNumber} из {totalParts}
+              </span>
+              {c.visible === false && (
+                <span className="rounded-full bg-muted px-2 py-0.5 font-semibold">
+                  Скрыт у студента
+                </span>
+              )}
+            </div>
           </div>
-          <BlockPreview block={block} />
         </div>
-        <div className="flex flex-wrap items-center gap-1">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm font-medium">
+        <div className="flex shrink-0 items-center gap-1">
+          <Label className="sr-only" htmlFor={`block-position-${block.id ?? index}`}>
+            Номер блока
+          </Label>
+          <Input
+            id={`block-position-${block.id ?? index}`}
+            className="h-9 w-14 bg-background text-center font-bold"
+            type="number"
+            min="1"
+            max={total}
+            value={positionValue}
+            title="Номер блока: измените и нажмите Enter"
+            onChange={(event) => setPositionValue(event.currentTarget.value)}
+            onBlur={commitPosition}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+            }}
+          />
+          <details className="relative">
+            <summary
+              className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-muted-foreground hover:bg-muted [&::-webkit-details-marker]:hidden"
+              aria-label="Действия с блоком"
+            >
+              <MoreHorizontal className="h-5 w-5" />
+            </summary>
+            <div className="absolute right-0 top-10 z-30 w-48 rounded-xl border border-border bg-card p-1.5 shadow-xl">
+              <button
+                type="button"
+                onClick={() => set("visible", c.visible === false)}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-muted"
+              >
+                {c.visible === false ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                {c.visible === false ? "Показать блок" : "Скрыть блок"}
+              </button>
+              <button
+                type="button"
+                onClick={onDuplicate}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-muted"
+              >
+                <CopyIcon className="h-4 w-4" />
+                Дублировать
+              </button>
+              <button
+                type="button"
+                disabled={index === 0}
+                onClick={() => onMoveTo(index)}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-muted disabled:opacity-40"
+              >
+                <ChevronUp className="h-4 w-4" />
+                Переместить выше
+              </button>
+              <button
+                type="button"
+                disabled={index === total - 1}
+                onClick={() => onMoveTo(index + 2)}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-muted disabled:opacity-40"
+              >
+                <ChevronDown className="h-4 w-4" />
+                Переместить ниже
+              </button>
+              <button
+                type="button"
+                onClick={onDelete}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-destructive hover:bg-destructive/5"
+              >
+                <Trash2 className="h-4 w-4" />
+                Удалить
+              </button>
+            </div>
+          </details>
+        </div>
+      </header>
+      <div className="space-y-4">{fields}</div>
+      <details className="mt-5 rounded-xl border border-border bg-background p-3">
+        <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
+          <Settings2 className="h-4 w-4 text-primary" /> Настройки блока
+          <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground" />
+        </summary>
+        <div className="mt-3 grid gap-3 text-sm md:grid-cols-2">
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-background p-3">
             <input
               type="checkbox"
-              checked={c.visible === false}
-              onChange={(event) => set("visible", !event.target.checked)}
-              aria-label="Скрыть блок у студента"
-              title="Блок останется в редакторе, но студенты его не увидят"
+              className="mt-0.5"
+              checked={c.required !== false}
+              onChange={(event) => set("required", event.target.checked)}
             />
-            Скрыть
+            <span>
+              <span className="block font-semibold">Обязательный блок</span>
+              <span className="text-xs text-muted-foreground">Учитывается в прогрессе урока.</span>
+            </span>
           </label>
-          <Button
-            size="sm"
-            variant="soft"
-            onClick={() => setExpanded((value) => !value)}
-            aria-expanded={expanded}
-          >
-            {expanded ? "Свернуть" : "Редактировать"}
-          </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            disabled={index === 0}
-            onClick={onUp}
-            aria-label="Поднять блок"
-          >
-            <ChevronUp className="h-4 w-4" />
-          </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            disabled={index === total - 1}
-            onClick={onDown}
-            aria-label="Опустить блок"
-          >
-            <ChevronDown className="h-4 w-4" />
-          </Button>
-          <Button size="icon" variant="ghost" onClick={onDelete} aria-label="Удалить блок">
-            <Trash2 className="h-4 w-4 text-destructive" />
-          </Button>
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-background p-3">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={c.blocksNext !== false}
+              onChange={(event) => set("blocksNext", event.target.checked)}
+            />
+            <span>
+              <span className="block font-semibold">Открывает следующий этап</span>
+              <span className="text-xs text-muted-foreground">
+                Студент завершит этот блок перед следующим.
+              </span>
+            </span>
+          </label>
+          <Field label="Условие выполнения">
+            <select
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+              value={stringValue(c, "completionCondition", defaultCondition)}
+              onChange={(event) => set("completionCondition", event.target.value)}
+            >
+              <option value="viewed">Просмотрен</option>
+              <option value="question_answered">Ответ выбран и сохранён</option>
+              <option value="question_correct">Правильный ответ (устаревшее)</option>
+              <option value="video_watched">Видео просмотрено</option>
+              <option value="task_completed">Задание выполнено</option>
+              <option value="homework_submitted">Домашнее задание отправлено</option>
+              <option value="all_sql_tasks_passed">Все SQL-задания выполнены</option>
+            </select>
+          </Field>
         </div>
-      </div>
-      {expanded && <div className="space-y-3">{fields}</div>}
-      {expanded && (
-        <details className="mt-5 rounded-xl border border-border bg-background p-3">
-          <summary className="cursor-pointer font-semibold">Настройки блока</summary>
-          <div className="mt-3 grid gap-3 text-sm md:grid-cols-2">
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-background p-3">
-              <input
-                type="checkbox"
-                className="mt-0.5"
-                checked={c.required !== false}
-                onChange={(event) => set("required", event.target.checked)}
-              />
-              <span>
-                <span className="block font-semibold">Обязательный блок</span>
-                <span className="text-xs text-muted-foreground">
-                  Учитывается в прогрессе урока.
-                </span>
-              </span>
-            </label>
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-background p-3">
-              <input
-                type="checkbox"
-                className="mt-0.5"
-                checked={c.blocksNext !== false}
-                onChange={(event) => set("blocksNext", event.target.checked)}
-              />
-              <span>
-                <span className="block font-semibold">Открывает следующий этап</span>
-                <span className="text-xs text-muted-foreground">
-                  Студент завершит этот блок перед следующим.
-                </span>
-              </span>
-            </label>
-            <Field label="Условие выполнения">
-              <select
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                value={stringValue(c, "completionCondition", defaultCondition)}
-                onChange={(event) => set("completionCondition", event.target.value)}
-              >
-                <option value="viewed">Просмотрен</option>
-                <option value="question_answered">Ответ выбран и сохранён</option>
-                <option value="question_correct">Правильный ответ (устаревшее)</option>
-                <option value="video_watched">Видео просмотрено</option>
-                <option value="task_completed">Задание выполнено</option>
-                <option value="homework_submitted">Домашнее задание отправлено</option>
-                <option value="all_sql_tasks_passed">Все SQL-задания выполнены</option>
-              </select>
-            </Field>
-          </div>
-        </details>
-      )}
+      </details>
     </article>
   );
 }
