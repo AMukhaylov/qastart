@@ -1,63 +1,138 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ExternalLink, Loader2, Mail } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ExternalLink,
+  Gift,
+  Loader2,
+  LockKeyhole,
+  LogOut,
+  Mail,
+  MessageCircle,
+  Pencil,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BrandLogo } from "@/components/brand-logo";
 import { HolidayGarland } from "@/components/holiday-garland";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { AVATAR_PRESETS, type AvatarPreset } from "@/lib/avatar-presets";
 import { cn } from "@/lib/utils";
-import { updatePresetAvatarForCurrentUser } from "@/server/profile.functions";
+import {
+  getProfileCourseAccess,
+  updatePresetAvatarForCurrentUser,
+} from "@/server/profile.functions";
 
 export const Route = createFileRoute("/profile")({ component: ProfilePage });
+
 type Profile = { full_name: string | null; avatar_url: string | null; login: string };
 
 function ProfilePage() {
-  const { user, loading, signOut } = useAuth();
+  const { user, session, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [fullCourseAccess, setFullCourseAccess] = useState<boolean | null>(null);
+  const [courseAccessError, setCourseAccessError] = useState(false);
   const [avatarSaving, setAvatarSaving] = useState(false);
+  const [avatarDialogOpen, setAvatarDialogOpen] = useState(false);
+  const [selectedAvatarId, setSelectedAvatarId] = useState<string | null>(null);
   const [recoveryEmailBusy, setRecoveryEmailBusy] = useState(false);
+
   useEffect(() => {
-    if (!loading && !user) navigate({ to: "/auth" });
+    if (!loading && !user) void navigate({ to: "/auth" });
   }, [loading, navigate, user]);
+
   useEffect(() => {
-    if (!user) return;
-    void supabase
-      .from("profiles")
-      .select("full_name,avatar_url,login")
-      .eq("id", user.id)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (error) toast.error("Не удалось загрузить профиль");
-        else setProfile(data as Profile | null);
+    if (!user || !session?.access_token) return;
+    let cancelled = false;
+    setProfileLoading(true);
+    setCourseAccessError(false);
+    void Promise.all([
+      supabase
+        .from("profiles")
+        .select("full_name,avatar_url,login")
+        .eq("id", user.id)
+        .maybeSingle(),
+      getProfileCourseAccess({ data: { accessToken: session.access_token } }),
+    ])
+      .then(([profileResult, accessResult]) => {
+        if (cancelled) return;
+        if (profileResult.error) {
+          toast.error("Не удалось загрузить профиль");
+        } else {
+          setProfile(profileResult.data as Profile | null);
+        }
+        setFullCourseAccess(accessResult.fullCourseAccess);
+        setCourseAccessError(false);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          toast.error("Не удалось загрузить данные аккаунта");
+          setCourseAccessError(true);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setProfileLoading(false);
       });
-  }, [user]);
-  const [firstName, lastName] = useMemo(
-    () => splitFullName(profile?.full_name ?? ""),
-    [profile?.full_name],
-  );
-  const initial = (profile?.full_name ?? profile?.login ?? "?")[0]?.toUpperCase();
-  const accountEmail = user?.email;
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.access_token, user]);
+
+  const fullName =
+    profile?.full_name?.trim() ||
+    (user?.user_metadata?.full_name as string | undefined)?.trim() ||
+    user?.email?.split("@")[0] ||
+    "Ученик";
+  const [firstName, lastName] = useMemo(() => splitFullName(fullName), [fullName]);
+  const initial = fullName[0]?.toUpperCase() ?? "У";
+  const accountEmail = user?.email ?? "";
   const recoveryEmail =
     accountEmail && !accountEmail.toLowerCase().endsWith("@students.startqa.local")
       ? accountEmail
       : null;
-  async function selectAvatar(preset: AvatarPreset) {
-    if (!user || profile?.avatar_url === preset.dataUrl) return;
+  const selectedAvatar = AVATAR_PRESETS.find((preset) => preset.id === selectedAvatarId) ?? null;
+
+  function openAvatarDialog() {
+    const currentPreset = AVATAR_PRESETS.find((preset) => preset.dataUrl === profile?.avatar_url);
+    setSelectedAvatarId(currentPreset?.id ?? null);
+    setAvatarDialogOpen(true);
+  }
+
+  function handleAvatarDialogChange(open: boolean) {
+    if (avatarSaving) return;
+    if (!open) {
+      const currentPreset = AVATAR_PRESETS.find((preset) => preset.dataUrl === profile?.avatar_url);
+      setSelectedAvatarId(currentPreset?.id ?? null);
+    }
+    setAvatarDialogOpen(open);
+  }
+
+  async function saveAvatar(preset: AvatarPreset | null) {
+    if (!user || !session?.access_token || !preset) return;
+    if (profile?.avatar_url === preset.dataUrl) {
+      setAvatarDialogOpen(false);
+      return;
+    }
     setAvatarSaving(true);
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error("Нужно войти заново");
       const result = await updatePresetAvatarForCurrentUser({
         data: { accessToken: session.access_token, presetId: preset.id },
       });
       setProfile((current) => (current ? { ...current, avatar_url: result.avatar_url } : current));
+      setAvatarDialogOpen(false);
       toast.success("Аватар обновлён");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Не удалось обновить аватар");
@@ -65,8 +140,12 @@ function ProfilePage() {
       setAvatarSaving(false);
     }
   }
+
   async function sendPasswordRecovery() {
-    if (!recoveryEmail) return;
+    if (!recoveryEmail) {
+      toast.error("Для аккаунта не настроена смена пароля по email. Напиши наставнику в VK.");
+      return;
+    }
     setRecoveryEmailBusy(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(recoveryEmail, {
@@ -75,130 +154,336 @@ function ProfilePage() {
       if (error) throw error;
       toast.success(`Ссылка для смены пароля отправлена на ${recoveryEmail}`);
     } catch {
-      toast.error("Не получилось отправить ссылку. Попробуй позже или напиши нам в VK.");
+      toast.error("Не получилось отправить ссылку. Попробуй позже или напиши наставнику в VK.");
     } finally {
       setRecoveryEmailBusy(false);
     }
   }
+
   if (loading || !user)
     return (
-      <>
+      <div className="min-h-screen bg-[var(--gradient-soft)]">
+        <ProfileHeader />
         <HolidayGarland />
         <div className="flex min-h-[calc(100vh-7rem)] items-center justify-center text-muted-foreground">
           Загрузка...
         </div>
-      </>
+      </div>
     );
+
   return (
-    <div className="min-h-screen bg-[var(--gradient-soft)]">
-      <header className="border-b border-border bg-background/70 backdrop-blur-md">
-        <div className="container-page flex h-16 items-center justify-between">
-          <BrandLogo />
-          <Button variant="ghost" size="sm" onClick={signOut}>
-            Выйти
-          </Button>
-        </div>
-      </header>
+    <div className="min-h-screen overflow-x-clip bg-[var(--gradient-soft)]">
+      <ProfileHeader
+        avatarUrl={profile?.avatar_url}
+        fullName={fullName}
+        initial={initial}
+        signOut={() => void signOut()}
+      />
       <HolidayGarland />
-      <main className="container-page py-8">
-        <Button asChild variant="ghost" className="mb-5 px-0">
-          <Link to="/dashboard">
-            <ArrowLeft className="h-4 w-4" /> Вернуться к урокам
-          </Link>
-        </Button>
-        <div className="grid max-w-5xl gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]">
-            <div className="flex flex-col items-center text-center">
-              <Avatar className="h-28 w-28 border border-primary/10 bg-primary-soft shadow-[var(--shadow-soft)]">
-                {profile?.avatar_url && (
-                  <AvatarImage
-                    src={profile.avatar_url}
-                    alt={profile.full_name ?? "Аватар"}
-                    className="object-cover"
-                  />
-                )}
-                <AvatarFallback className="bg-primary-soft text-4xl font-bold text-primary">
-                  {initial}
-                </AvatarFallback>
-              </Avatar>
-              <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight">Профиль</h1>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Выберите готовый аватар для личного кабинета.
-              </p>
-              <div className="mt-4 grid grid-cols-5 gap-2">
-                {AVATAR_PRESETS.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => void selectAvatar(preset)}
-                    disabled={avatarSaving}
-                    className={cn(
-                      "h-12 w-12 rounded-full border bg-background p-1 transition hover:-translate-y-0.5 hover:border-primary disabled:cursor-not-allowed disabled:opacity-70",
-                      profile?.avatar_url === preset.dataUrl
-                        ? "border-primary ring-2 ring-primary/20"
-                        : "border-border",
-                    )}
-                    title={preset.label}
-                  >
-                    <img
-                      src={preset.dataUrl}
-                      alt={preset.label}
-                      className="h-full w-full rounded-full object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-              {avatarSaving && (
-                <div className="mt-4 inline-flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Сохраняем аватар...
-                </div>
-              )}
-            </div>
-          </section>
-          <section className="h-fit rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]">
-            <h2 className="font-display text-xl font-extrabold tracking-tight">Данные аккаунта</h2>
-            <p className="mt-2 text-muted-foreground">
-              {recoveryEmail
-                ? "Для смены пароля отправим ссылку на почту, указанную при регистрации."
-                : "Для этого аккаунта восстановление по почте не настроено. Напиши нам в сообщество ВКонтакте — поможем восстановить доступ."}
-            </p>
-            <dl className="mt-5 grid gap-4 sm:grid-cols-2">
-              <DataRow label="Имя" value={firstName || "Не указано"} />
-              <DataRow label="Фамилия" value={lastName || "Не указано"} />
-              <DataRow label="Логин" value={profile?.login ?? "Загрузка..."} mono />
-              <DataRow label="Email для восстановления" value={recoveryEmail ?? "Не указан"} />
-            </dl>
-            <div className="mt-6 flex flex-wrap gap-3">
-              {recoveryEmail && (
-                <Button onClick={() => void sendPasswordRecovery()} disabled={recoveryEmailBusy}>
-                  {recoveryEmailBusy ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Mail className="h-4 w-4" />
+      <main className="container-page pb-10 pt-5 sm:pt-7">
+        <Link
+          to="/dashboard"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-base"
+        >
+          <ArrowLeft className="h-4 w-4" /> Вернуться к урокам
+        </Link>
+        <div className="mt-3">
+          <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+            Мой профиль
+          </h1>
+          <p className="mt-2 text-base text-muted-foreground sm:text-lg">
+            Управляй личными данными и настройками аккаунта
+          </p>
+        </div>
+
+        <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(300px,376px)_minmax(0,1fr)] lg:gap-6">
+          <div className="grid min-w-0 gap-4">
+            <section className="rounded-3xl border border-primary/15 bg-card/95 p-5 shadow-[var(--shadow-soft)] sm:p-6">
+              <div className="flex flex-col items-center text-center">
+                <Avatar className="h-32 w-32 border border-primary/10 bg-primary-soft shadow-[var(--shadow-soft)] sm:h-[136px] sm:w-[136px]">
+                  {profile?.avatar_url && (
+                    <AvatarImage src={profile.avatar_url} alt={fullName} className="object-cover" />
                   )}
-                  {recoveryEmailBusy ? "Отправляем…" : "Отправить ссылку для смены пароля"}
+                  <AvatarFallback className="bg-primary-soft text-4xl font-bold text-primary">
+                    {initial}
+                  </AvatarFallback>
+                </Avatar>
+                <h2 className="mt-3 max-w-full break-words font-display text-2xl font-extrabold tracking-tight">
+                  {fullName}
+                </h2>
+                <span className="mt-2 inline-flex items-center rounded-full bg-primary-soft px-4 py-1.5 text-sm font-bold text-primary">
+                  Ученик QA Start
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-5 w-full gap-2 border-primary text-primary hover:bg-primary/5"
+                  onClick={openAvatarDialog}
+                  disabled={profileLoading || avatarSaving}
+                >
+                  <Pencil className="h-4 w-4" /> Изменить аватар
                 </Button>
+              </div>
+            </section>
+
+            <section className="rounded-3xl border border-primary/15 bg-card/95 p-5 shadow-[var(--shadow-soft)] sm:p-6">
+              <h2 className="font-display text-2xl font-extrabold tracking-tight">
+                Доступ к курсу
+              </h2>
+              {fullCourseAccess === true ? (
+                <>
+                  <span className="mt-3 inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-3.5 py-2 text-sm font-bold text-emerald-700 ring-1 ring-emerald-200">
+                    <CheckCircle2 className="h-5 w-5" /> Полный доступ
+                  </span>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                    Тебе открыт полный курс QA Start. Продолжай обучение в удобном темпе.
+                  </p>
+                </>
+              ) : fullCourseAccess === false ? (
+                <>
+                  <span className="mt-3 inline-flex items-center gap-2 rounded-xl bg-primary-soft px-3.5 py-2 text-sm font-bold text-primary">
+                    <Gift className="h-5 w-5" /> Бесплатный доступ
+                  </span>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                    Познакомься с курсом бесплатно
+                  </p>
+                  <Button asChild variant="hero" className="mt-4 w-full">
+                    <Link to="/dashboard">Подробнее о курсе</Link>
+                  </Button>
+                </>
+              ) : null}
+              {fullCourseAccess === null && (
+                <span className="mt-3 block text-xs text-muted-foreground">
+                  {courseAccessError
+                    ? "Не удалось проверить статус доступа"
+                    : "Проверяем статус доступа…"}
+                </span>
               )}
-              <Button asChild variant="outline">
-                <a href="https://vk.ru/qa_school" target="_blank" rel="noopener noreferrer">
-                  Написать в сообщество VK <ExternalLink className="h-4 w-4" />
-                </a>
-              </Button>
-            </div>
-          </section>
+            </section>
+          </div>
+
+          <div className="grid min-w-0 gap-4">
+            <section className="rounded-3xl border border-primary/15 bg-card/95 p-5 shadow-[var(--shadow-soft)] sm:p-6">
+              <h2 className="font-display text-2xl font-extrabold tracking-tight">Личные данные</h2>
+              <dl className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
+                <DataRow label="Имя" value={firstName || "Не указано"} />
+                <DataRow label="Фамилия" value={lastName || "Не указана"} />
+                <DataRow
+                  label="Логин"
+                  value={profile?.login ?? (profileLoading ? "Загрузка…" : "Не указан")}
+                  mono
+                />
+                <DataRow label="Электронная почта" value={accountEmail || "Не указана"} />
+              </dl>
+            </section>
+
+            <ActionCard
+              icon={<LockKeyhole className="h-6 w-6" />}
+              title="Безопасность"
+              description={
+                recoveryEmail
+                  ? "Для смены пароля отправим ссылку на твою почту"
+                  : "Для аккаунта не настроена смена пароля по email. Напиши наставнику в VK."
+              }
+              buttonLabel={recoveryEmailBusy ? "Отправляем…" : "Сменить пароль"}
+              buttonIcon={recoveryEmailBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              onClick={() => void sendPasswordRecovery()}
+              disabled={recoveryEmailBusy}
+            />
+
+            <ActionCard
+              icon={<MessageCircle className="h-6 w-6" />}
+              title="Поддержка"
+              description="Есть вопросы? Напиши наставнику"
+              buttonLabel="Написать в VK"
+              buttonIcon={<ExternalLink className="h-4 w-4" />}
+              link="https://vk.ru/qa_school"
+              outline
+            />
+          </div>
         </div>
       </main>
+
+      <Dialog open={avatarDialogOpen} onOpenChange={handleAvatarDialogChange}>
+        <DialogContent className="max-h-[min(90vh,760px)] w-[calc(100vw-2rem)] overflow-y-auto p-5 sm:max-w-lg sm:p-6">
+          <DialogHeader>
+            <DialogTitle>Изменить аватар</DialogTitle>
+            <DialogDescription>Выбери аватар и сохрани изменения.</DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-5 gap-2.5 py-1 sm:grid-cols-6 sm:gap-3">
+            {AVATAR_PRESETS.map((preset) => {
+              const isSelected = selectedAvatarId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-label={preset.label}
+                  aria-pressed={isSelected}
+                  onClick={() => setSelectedAvatarId(preset.id)}
+                  disabled={avatarSaving}
+                  className={cn(
+                    "mx-auto flex h-12 w-12 items-center justify-center rounded-full border bg-background p-1 transition hover:-translate-y-0.5 hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-70 sm:h-14 sm:w-14",
+                    isSelected ? "border-primary ring-2 ring-primary/25" : "border-border",
+                  )}
+                >
+                  <img
+                    src={preset.dataUrl}
+                    alt=""
+                    className="h-full w-full rounded-full object-cover"
+                    draggable={false}
+                  />
+                </button>
+              );
+            })}
+          </div>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleAvatarDialogChange(false)}
+              disabled={avatarSaving}
+            >
+              Отмена
+            </Button>
+            <Button
+              type="button"
+              variant="hero"
+              onClick={() => void saveAvatar(selectedAvatar)}
+              disabled={!selectedAvatar || avatarSaving}
+            >
+              {avatarSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+              Сохранить
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
+function ProfileHeader({
+  avatarUrl,
+  fullName,
+  initial,
+  signOut,
+}: {
+  avatarUrl?: string | null;
+  fullName?: string;
+  initial?: string;
+  signOut?: () => void;
+}) {
+  return (
+    <header className="sticky top-0 z-40 border-b border-border/50 bg-background/70 backdrop-blur-xl">
+      <div className="container-page flex h-16 items-center justify-between gap-4">
+        <BrandLogo />
+        <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+          <Avatar className="h-9 w-9 border border-primary/10 bg-primary-soft">
+            {avatarUrl && (
+              <AvatarImage src={avatarUrl} alt={fullName ?? "Аватар"} className="object-cover" />
+            )}
+            <AvatarFallback className="bg-primary-soft text-sm font-semibold text-primary">
+              {initial ?? "У"}
+            </AvatarFallback>
+          </Avatar>
+          <span className="hidden h-8 w-px bg-border sm:block" aria-hidden="true" />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={signOut}
+            className="gap-2 px-2 sm:px-3"
+          >
+            <LogOut className="h-4 w-4" /> <span>Выйти</span>
+          </Button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
 function DataRow({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
   return (
-    <div>
+    <div className="min-w-0 rounded-2xl border border-primary/10 bg-background/55 px-4 py-3">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className={cn("mt-1 text-lg font-semibold", mono && "font-mono")}>{value}</dd>
+      <dd
+        className={cn(
+          "mt-1 break-words text-base font-semibold leading-snug sm:text-lg",
+          mono && "font-mono text-sm sm:text-base",
+        )}
+      >
+        {value}
+      </dd>
     </div>
   );
 }
+
+function ActionCard({
+  icon,
+  title,
+  description,
+  buttonLabel,
+  buttonIcon,
+  onClick,
+  link,
+  disabled,
+  outline = false,
+}: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+  buttonLabel: string;
+  buttonIcon?: ReactNode;
+  onClick?: () => void;
+  link?: string;
+  disabled?: boolean;
+  outline?: boolean;
+}) {
+  return (
+    <section className="flex min-w-0 flex-col gap-4 rounded-3xl border border-primary/15 bg-card/95 p-5 shadow-[var(--shadow-soft)] sm:flex-row sm:items-center sm:justify-between sm:p-6">
+      <div className="flex min-w-0 items-center gap-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary sm:h-14 sm:w-14">
+          {icon}
+        </div>
+        <div className="min-w-0">
+          <h2 className="font-display text-xl font-extrabold tracking-tight sm:text-2xl">
+            {title}
+          </h2>
+          <p className="mt-1 break-words text-sm leading-relaxed text-muted-foreground sm:text-base">
+            {description}
+          </p>
+        </div>
+      </div>
+      {link ? (
+        <Button
+          asChild
+          variant={outline ? "outline" : "hero"}
+          className={cn(
+            "w-full shrink-0 gap-2 sm:w-auto",
+            outline && "border-primary text-primary",
+          )}
+        >
+          <a href={link} target="_blank" rel="noopener noreferrer">
+            {buttonIcon} {buttonLabel}
+          </a>
+        </Button>
+      ) : (
+        <Button
+          type="button"
+          variant={outline ? "outline" : "hero"}
+          className={cn(
+            "w-full shrink-0 gap-2 sm:w-auto",
+            outline && "border-primary text-primary",
+          )}
+          onClick={onClick}
+          disabled={disabled}
+        >
+          {buttonIcon} {buttonLabel}
+        </Button>
+      )}
+    </section>
+  );
+}
+
 function splitFullName(value: string) {
   const parts = value.trim().split(/\s+/).filter(Boolean);
   return [parts[0] ?? "", parts.slice(1).join(" ")];
