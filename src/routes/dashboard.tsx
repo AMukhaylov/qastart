@@ -538,21 +538,19 @@ function Dashboard() {
             </div>
           )}
           <div className="space-y-2">
-            <Button
-              className="w-full"
-              size="lg"
-              disabled={paymentSubmitting || paymentRequestPending}
-              onClick={() => void submitPaymentRequest()}
-            >
-              {paymentSubmitting
-                ? "Отправляем…"
-                : paymentRequestPending
-                  ? "Заявка отправлена"
-                  : "Я оплатил"}
-            </Button>
+            {!paymentRequestPending && (
+              <Button
+                className="w-full"
+                size="lg"
+                disabled={paymentSubmitting}
+                onClick={() => void submitPaymentRequest()}
+              >
+                {paymentSubmitting ? "Отправляем…" : "Я оплатил"}
+              </Button>
+            )}
             <DialogClose asChild>
               <Button type="button" variant="ghost" className="w-full text-primary">
-                Продолжу позже
+                {paymentRequestPending ? "Вернуться в личный кабинет" : "Продолжу позже"}
               </Button>
             </DialogClose>
           </div>
