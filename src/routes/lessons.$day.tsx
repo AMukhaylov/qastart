@@ -198,6 +198,7 @@ function LessonPage() {
   const pendingBlockIdsRef = useRef(new Set<string>());
   const progressSyncInFlightRef = useRef(false);
   const sqlHomeworkCompletionAttemptsRef = useRef(new Set<string>());
+  const lessonCompletionInFlightRef = useRef(false);
   const canPreviewAllLessons = isAdmin || lessonAdminAccess;
 
   const leaveFinalQuiz = (destination: "dashboard" | number) => {
@@ -546,23 +547,48 @@ function LessonPage() {
   }, [blocks, lesson, session?.access_token, user]);
 
   async function completeLesson() {
-    if (!lesson || !user || lesson.day_number === 14 || completed) return;
+    if (
+      !lesson ||
+      !user ||
+      lesson.day_number === 14 ||
+      completed ||
+      lessonCompletionInFlightRef.current
+    )
+      return;
+    lessonCompletionInFlightRef.current = true;
     setCompletingLesson(true);
     if (!session?.access_token) {
+      lessonCompletionInFlightRef.current = false;
       setCompletingLesson(false);
       toast.error("Не удалось подтвердить сессию. Войди заново");
       return;
     }
-    let result: Awaited<ReturnType<typeof completeLessonForCurrentUser>>;
+    let result: Awaited<ReturnType<typeof completeLessonForCurrentUser>> | undefined;
     try {
-      result = await completeLessonForCurrentUser({
-        data: { accessToken: session.access_token, lessonId: lesson.id },
-      });
+      let lastError: unknown;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          result = await completeLessonForCurrentUser({
+            data: { accessToken: session.access_token, lessonId: lesson.id },
+          });
+          lastError = undefined;
+          break;
+        } catch (error) {
+          lastError = error;
+          if (attempt < 2) {
+            await new Promise((resolve) => window.setTimeout(resolve, 500 * (attempt + 1)));
+          }
+        }
+      }
+      if (lastError !== undefined) throw lastError;
+      if (!result) throw new Error("Lesson completion returned no result");
     } catch {
+      lessonCompletionInFlightRef.current = false;
       setCompletingLesson(false);
       toast.error("Не удалось завершить урок. Попробуйте ещё раз.");
       return;
     }
+    lessonCompletionInFlightRef.current = false;
     setCompletingLesson(false);
     if (!result.completed) {
       if (result.requirementsIncomplete) {
