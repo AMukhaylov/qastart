@@ -32,6 +32,7 @@ import {
   ChevronDown,
   Home,
   Hourglass,
+  Infinity as InfinityIcon,
   MessageCircle,
   Copy,
 } from "lucide-react";
@@ -453,6 +454,7 @@ function Dashboard() {
                 { icon: ClipboardCheck, label: "9 домашних заданий с персональной проверкой" },
                 { icon: MessageCircle, label: "Поддержка наставника и Арчи" },
                 { icon: Award, label: "Сертификат после успешного прохождения" },
+                { icon: InfinityIcon, label: "Бессрочный доступ к материалам курса" },
               ].map(({ icon: Icon, label }) => (
                 <li
                   key={label}
