@@ -7,8 +7,10 @@ import {
   Bot,
   CalendarDays,
   ChevronRight,
+  ChevronDown,
   CircleDollarSign,
   ClipboardCheck,
+  UserRound,
   LogOut,
   Menu,
   MessageSquareText,
@@ -17,6 +19,7 @@ import {
   UserRoundPlus,
   Users,
 } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BrandLogo } from "@/components/brand-logo";
 import { useAuth } from "@/hooks/use-auth";
 import { AdminDiagnosticsPanel } from "@/components/admin-diagnostics-panel";
@@ -24,6 +27,16 @@ import { NotificationBell } from "@/components/notification-bell";
 import { HolidayGarland } from "@/components/holiday-garland";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { supabase } from "@/integrations/supabase/client";
+import { AdminProfileContext, type AdminProfile } from "@/lib/admin-profile-context";
 
 export const Route = createFileRoute("/admin")({
   component: AdminLayout,
@@ -145,12 +158,43 @@ function AdminNavigation({
 function AdminLayout() {
   const adminShellRef = useRef<HTMLDivElement | null>(null);
   const adminHeaderRef = useRef<HTMLElement | null>(null);
-  const { user, loading, rolesLoading, isAdmin } = useAuth();
+  const { user, loading, rolesLoading, isAdmin, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [adminProfile, setAdminProfile] = useState<AdminProfile | null>(null);
+  const userId = user?.id;
   const isAdminIndex = location.pathname === "/admin" || location.pathname === "/admin/";
+  const adminName =
+    adminProfile?.full_name?.trim() ||
+    (user?.user_metadata?.full_name as string | undefined)?.trim() ||
+    "Артур Мухайлов";
+  const adminInitials = adminName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+
+  useEffect(() => {
+    if (!userId) {
+      setAdminProfile(null);
+      return;
+    }
+    let active = true;
+    void supabase
+      .from("profiles")
+      .select("full_name,avatar_url,login")
+      .eq("id", userId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active) setAdminProfile((data as AdminProfile | null) ?? null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   useEffect(() => {
     if (loading || rolesLoading) return;
@@ -201,11 +245,13 @@ function AdminLayout() {
     );
   }
 
-  const currentLabel = navigationGroups.reduce<string | undefined>(
-    (label, group) =>
-      label ?? group.items.find((item) => location.pathname.startsWith(item.to))?.label,
-    undefined,
-  );
+  const currentLabel = location.pathname.startsWith("/admin/profile")
+    ? "Мой профиль"
+    : navigationGroups.reduce<string | undefined>(
+        (label, group) =>
+          label ?? group.items.find((item) => location.pathname.startsWith(item.to))?.label,
+        undefined,
+      );
 
   return (
     <div
@@ -274,20 +320,60 @@ function AdminLayout() {
               <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                 <NotificationBell />
                 <div className="hidden h-8 w-px bg-border sm:block" />
-                <div className="hidden items-center gap-2 text-sm font-medium sm:flex">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-soft text-primary">
-                    <Users className="h-4 w-4" />
-                  </span>
-                  <span>Администратор</span>
-                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className="flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-1.5 text-left text-sm font-medium transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:gap-2.5 sm:pr-2"
+                      aria-label="Меню администратора"
+                    >
+                      <Avatar className="h-9 w-9 border border-primary/10 bg-primary-soft">
+                        <AvatarImage
+                          src={adminProfile?.avatar_url ?? "/mentor-mukhailov.jpg"}
+                          alt={adminName}
+                          className="object-cover"
+                        />
+                        <AvatarFallback className="bg-primary-soft text-primary">
+                          {adminInitials || <UserRound className="h-4 w-4" />}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="hidden max-w-36 truncate md:inline">{adminName}</span>
+                      <ChevronDown className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuLabel className="truncate">{adminName}</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link to="/admin/profile">
+                        <UserRound className="h-4 w-4" />
+                        Мой профиль
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/dashboard">
+                        <ArrowLeft className="h-4 w-4" />В кабинет ученика
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => void signOut()}>
+                      <LogOut className="h-4 w-4" />
+                      Выйти
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
           </header>
           <HolidayGarland />
 
-          <main className="min-w-0 space-y-6 px-4 py-6 sm:px-6 md:py-8 lg:px-8">
-            <Outlet />
-          </main>
+          <AdminProfileContext.Provider
+            value={{ profile: adminProfile, setProfile: setAdminProfile }}
+          >
+            <main className="min-w-0 space-y-6 px-4 py-6 sm:px-6 md:py-8 lg:px-8">
+              <Outlet />
+            </main>
+          </AdminProfileContext.Provider>
         </div>
       </div>
       <AdminDiagnosticsPanel />
