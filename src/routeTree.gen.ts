@@ -19,7 +19,6 @@ import { Route as OfferRouteImport } from './routes/offer'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RegisterRouteImport } from './routes/register'
-import { Route as Register2RouteImport } from './routes/register2'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
@@ -85,11 +84,6 @@ const ProfileRoute = ProfileRouteImport.update({
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const Register2Route = Register2RouteImport.update({
-  id: '/register2',
-  path: '/register2',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -184,7 +178,6 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
-  '/register2': typeof Register2Route
   '/reset-password': typeof ResetPasswordRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/applications': typeof AdminApplicationsRoute
@@ -212,7 +205,6 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
-  '/register2': typeof Register2Route
   '/reset-password': typeof ResetPasswordRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/applications': typeof AdminApplicationsRoute
@@ -242,7 +234,6 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
-  '/register2': typeof Register2Route
   '/reset-password': typeof ResetPasswordRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/applications': typeof AdminApplicationsRoute
@@ -273,7 +264,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/profile'
     | '/register'
-    | '/register2'
     | '/reset-password'
     | '/admin/analytics'
     | '/admin/applications'
@@ -301,7 +291,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/profile'
     | '/register'
-    | '/register2'
     | '/reset-password'
     | '/admin/analytics'
     | '/admin/applications'
@@ -330,7 +319,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/profile'
     | '/register'
-    | '/register2'
     | '/reset-password'
     | '/admin/analytics'
     | '/admin/applications'
@@ -360,7 +348,6 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   RegisterRoute: typeof RegisterRoute
-  Register2Route: typeof Register2Route
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiAvatarRoute: typeof ApiAvatarRoute
   CertificatesCodeRoute: typeof CertificatesCodeRoute
@@ -437,13 +424,6 @@ declare module '@tanstack/react-router' {
       path: '/register'
       fullPath: '/register'
       preLoaderRoute: typeof RegisterRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/register2': {
-      id: '/register2'
-      path: '/register2'
-      fullPath: '/register2'
-      preLoaderRoute: typeof Register2RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -604,7 +584,6 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   RegisterRoute: RegisterRoute,
-  Register2Route: Register2Route,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiAvatarRoute: ApiAvatarRoute,
   CertificatesCodeRoute: CertificatesCodeRoute,

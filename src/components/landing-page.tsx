@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import {
   ArrowLeft,
@@ -47,12 +47,6 @@ import { getPublicCourseOffer } from "@/server/commerce.functions";
 import { registerStudent } from "@/server/self-registration.functions";
 import archiePortrait from "@/assets/archie-study-transparent.png";
 import mentorPhoto from "@/assets/mentor-mukhailov.jpg";
-
-export const Route = createFileRoute("/register2")({ component: Register2Route });
-
-function Register2Route() {
-  return <Register2Page />;
-}
 
 function RegistrationError({ message }: { message?: string }) {
   if (!message) return null;
@@ -202,7 +196,7 @@ const COURSE_PROGRAM = [
   },
 ];
 
-export function Register2Page({
+export function PublicLandingPage({
   redirectAuthenticated = true,
 }: { redirectAuthenticated?: boolean } = {}) {
   const navigate = useNavigate();

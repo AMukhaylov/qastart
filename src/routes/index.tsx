@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Register2Page } from "@/routes/register2";
+import { PublicLandingPage } from "@/components/landing-page";
 
 export const Route = createFileRoute("/")({
   component: LandingPage,
 });
 
 function LandingPage() {
-  return <Register2Page redirectAuthenticated={false} />;
+  return <PublicLandingPage redirectAuthenticated={false} />;
 }
