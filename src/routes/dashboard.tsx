@@ -476,7 +476,10 @@ function Dashboard() {
               <p className="mt-2 text-xs text-muted-foreground">
                 Отсканируй QR-код в приложении банка
               </p>
-              <div className="mt-3 flex w-full items-center justify-between gap-2 rounded-xl border border-primary/10 bg-white px-3 py-2 text-left text-xs">
+              <p className="mt-2 text-xs font-medium text-foreground">
+                Укажи это сообщение при переводе
+              </p>
+              <div className="mt-2 flex w-full items-center justify-between gap-2 rounded-xl border border-primary/10 bg-white px-3 py-2 text-left text-xs">
                 <span className="min-w-0 break-words">Оплата QA Start, {name}</span>
                 <Button
                   type="button"
