@@ -315,6 +315,16 @@ function Dashboard() {
   }, [user?.id, location.pathname]);
 
   useEffect(() => {
+    if (dataLoading || location.pathname !== "/dashboard") return;
+    const openPurchaseDialogFromHash = () => {
+      if (window.location.hash === "#full-course") setPurchaseDialogOpen(true);
+    };
+    openPurchaseDialogFromHash();
+    window.addEventListener("hashchange", openPurchaseDialogFromHash);
+    return () => window.removeEventListener("hashchange", openPurchaseDialogFromHash);
+  }, [dataLoading, location.pathname]);
+
+  useEffect(() => {
     if (loading || dataLoading || !user || isAdmin || autoPurchaseShownRef.current) return;
     if (enrollment.kind !== "trial" || enrollment.status !== "trial") return;
     const firstLessonId = lessons.find((lesson) => lesson.day_number === 1)?.id;
