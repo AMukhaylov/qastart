@@ -32,7 +32,9 @@ import {
   Home,
   Hourglass,
   MessageCircle,
+  Copy,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BrandLogo } from "@/components/brand-logo";
@@ -40,15 +42,16 @@ import { CompletionConfetti } from "@/components/completion-confetti";
 import { NotificationBell } from "@/components/notification-bell";
 import { HolidayGarland } from "@/components/holiday-garland";
 import archieWelcome from "@/assets/archie-welcome-laptop.png";
+import archieAvatar from "@/assets/archie-idle-256.png";
 import mentorPhoto from "@/assets/mentor-mukhailov.jpg";
 import { ArchieChat } from "@/components/archie-chat";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -60,6 +63,7 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { ensureCurrentUserCertificate } from "@/server/certificates.functions";
 import { getStudentDashboardData } from "@/server/dashboard.functions";
+import { submitStudentPaymentRequest } from "@/server/student-payment.functions";
 import { applyFinalQuizCompletion } from "@/lib/course-completion";
 import { getAcceptedSqlHomeworkLessonIds } from "@/lib/homework-status";
 import { listPublishedMeetings } from "@/server/meetings.functions";
@@ -180,6 +184,10 @@ function Dashboard() {
     accessUntil: string | null;
   }>({ kind: null, status: null, accessUntil: null });
   const [coursePriceKopecks, setCoursePriceKopecks] = useState(500000);
+  const [purchaseDialogOpen, setPurchaseDialogOpen] = useState(false);
+  const [paymentRequestPending, setPaymentRequestPending] = useState(false);
+  const [paymentSubmitting, setPaymentSubmitting] = useState(false);
+  const autoPurchaseShownRef = useRef(false);
   const [dataLoading, setDataLoading] = useState(true);
   const loadedUserIdRef = useRef<string | null>(null);
 
@@ -286,6 +294,10 @@ function Dashboard() {
           accessUntil: dashboardData.accessUntil ?? null,
         });
         setCoursePriceKopecks(dashboardData.coursePriceKopecks ?? 500000);
+        setPaymentRequestPending(
+          (dashboardData.paymentRequest as { status?: string } | null)?.status ===
+            "awaiting_confirmation",
+        );
         loadedUserIdRef.current = user.id;
       } finally {
         if (!cancelled) setDataLoading(false);
@@ -297,6 +309,32 @@ function Dashboard() {
     // Refreshing a Supabase token must not remount the student's dashboard.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, location.pathname]);
+
+  useEffect(() => {
+    if (loading || dataLoading || !user || isAdmin || autoPurchaseShownRef.current) return;
+    if (enrollment.kind !== "trial" || enrollment.status !== "trial") return;
+    const firstLessonId = lessons.find((lesson) => lesson.day_number === 1)?.id;
+    if (!firstLessonId || !completedIds.has(firstLessonId)) return;
+
+    const storageKey = `startqa:first-lesson-purchase-shown:${user.id}`;
+    try {
+      if (window.localStorage.getItem(storageKey) === "1") return;
+      window.localStorage.setItem(storageKey, "1");
+    } catch {
+      // Keep the one-time behavior for this mount if browser storage is unavailable.
+    }
+    autoPurchaseShownRef.current = true;
+    setPurchaseDialogOpen(true);
+  }, [
+    completedIds,
+    dataLoading,
+    enrollment.kind,
+    enrollment.status,
+    isAdmin,
+    lessons,
+    loading,
+    user,
+  ]);
 
   if (loading || !user || dataLoading) {
     return (
@@ -311,11 +349,14 @@ function Dashboard() {
 
   const name =
     profile?.full_name ?? (user.user_metadata?.full_name as string | undefined) ?? "друг";
+  const firstName = name.trim().split(/\s+/)[0] || name;
   const totalDays = lessons.length || 14;
   const completedCount = completedIds.size;
   const progressPct = totalDays ? Math.round((completedCount / totalDays) * 100) : 0;
   const isCourseCompleted = completedCount >= totalDays;
   const isTrialEnrollment = enrollment.kind === "trial" && enrollment.status === "trial";
+  const firstLesson = lessons.find((lesson) => lesson.day_number === 1);
+  const hasCompletedFirstLesson = Boolean(firstLesson && completedIds.has(firstLesson.id));
   const hasFullCourseAccess =
     (["individual", "group"].includes(enrollment.kind ?? "") &&
       enrollment.status === "pending_start") ||
@@ -328,6 +369,17 @@ function Dashboard() {
   const nextLesson =
     lessons.find((l) => l.day_number <= availableDay && !completedIds.has(l.id)) ??
     (isCourseCompleted ? lessons[0] : null);
+  const isPostTrialLesson =
+    isTrialEnrollment &&
+    !isAdmin &&
+    hasCompletedFirstLesson &&
+    !hasFullCourseAccess &&
+    !isCourseCompleted;
+  const nextLessonCard =
+    nextLesson ??
+    (isPostTrialLesson
+      ? (lessons.find((lesson) => lesson.day_number > availableDay) ?? null)
+      : null);
   const archieLesson = nextLesson ?? lessons[0] ?? null;
   const pendingHomeworkCount = Object.values(homeworkStatusByLessonId).filter(
     (status) => status === "pending",
@@ -336,9 +388,139 @@ function Dashboard() {
   const nextOpeningAt =
     courseStartAt && nextOpeningDay ? lessonOpensAt(courseStartAt, nextOpeningDay) : null;
 
+  async function submitPaymentRequest() {
+    if (!session?.access_token || paymentSubmitting || paymentRequestPending) return;
+    setPaymentSubmitting(true);
+    try {
+      await submitStudentPaymentRequest({ data: { accessToken: session.access_token } });
+      setPaymentRequestPending(true);
+      setPurchaseDialogOpen(false);
+      toast.success("Заявка отправлена. Наставник проверит оплату.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Не удалось отправить заявку");
+    } finally {
+      setPaymentSubmitting(false);
+    }
+  }
+
+  async function copyPaymentMemo() {
+    const memo = `Оплата QA Start, ${name}`;
+    try {
+      await navigator.clipboard.writeText(memo);
+      toast.success("Комментарий к платежу скопирован");
+    } catch {
+      toast.error("Не удалось скопировать комментарий");
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[var(--gradient-soft)] text-foreground">
       <CompletionConfetti enabled={isCourseCompleted} storageKey={user.id} />
+      <Dialog open={purchaseDialogOpen} onOpenChange={setPurchaseDialogOpen}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
+          <DialogHeader className="pr-7 text-center sm:text-center">
+            <div className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-primary-soft text-primary">
+              <img src={archieAvatar} alt="" className="h-12 w-12 rounded-full object-cover" />
+            </div>
+            <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold uppercase text-primary">
+              <CheckCircle2 className="h-4 w-4" />
+              {isPostTrialLesson ? "Первый урок пройден" : "Полный курс QA Start"}
+            </div>
+            <DialogTitle className="pt-1 text-2xl font-extrabold sm:text-3xl">
+              {isPostTrialLesson ? `Отличное начало, ${firstName}!` : "Продолжи обучение"}
+            </DialogTitle>
+            <DialogDescription className="text-sm sm:text-base">
+              {isPostTrialLesson
+                ? "Ты сделал первый шаг в профессию QA-инженера. Продолжим?"
+                : "Открой все уроки и практику курса QA Start."}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-3 md:grid-cols-2">
+            <ul className="grid content-start gap-2 rounded-2xl border border-primary/15 bg-card p-3 sm:p-4">
+              {[
+                { icon: BookOpen, label: "Все 14 уроков и практические задания" },
+                { icon: Users, label: "2 личные консультации по 60 минут с QA-инженером" },
+                { icon: ClipboardCheck, label: "9 домашних заданий с персональной проверкой" },
+                { icon: MessageCircle, label: "Поддержка наставника и Арчи" },
+                { icon: Award, label: "Сертификат после успешного прохождения" },
+              ].map(({ icon: Icon, label }) => (
+                <li
+                  key={label}
+                  className="flex items-center gap-3 rounded-xl bg-primary/[0.04] p-3"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span className="text-sm font-semibold leading-snug">{label}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="flex flex-col items-center rounded-2xl bg-primary/[0.06] p-4 text-center sm:p-5">
+              <div className="font-semibold">Полный курс QA Start</div>
+              <div className="mt-1 text-3xl font-extrabold text-primary">
+                {new Intl.NumberFormat("ru-RU", {
+                  style: "currency",
+                  currency: "RUB",
+                  maximumFractionDigits: 0,
+                }).format(coursePriceKopecks / 100)}
+              </div>
+              <div className="mt-3 rounded-2xl bg-white p-2 shadow-sm">
+                <img
+                  src="/images/payment-sbp-qr.png"
+                  alt="Действующий QR-код оплаты QA Start по СБП"
+                  className="h-40 w-40 object-contain sm:h-44 sm:w-44"
+                />
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Отсканируй QR-код в приложении банка
+              </p>
+              <div className="mt-3 flex w-full items-center justify-between gap-2 rounded-xl border border-primary/10 bg-white px-3 py-2 text-left text-xs">
+                <span className="min-w-0 break-words">Оплата QA Start, {name}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 shrink-0"
+                  aria-label="Скопировать комментарий к платежу"
+                  onClick={() => void copyPaymentMemo()}
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {paymentRequestPending && (
+            <div className="rounded-xl bg-emerald-50 px-4 py-3 text-center text-sm font-semibold text-emerald-800">
+              <CheckCircle2 className="mr-2 inline h-4 w-4" /> Ожидаем подтверждения оплаты
+            </div>
+          )}
+          <div className="space-y-2">
+            <Button
+              className="w-full"
+              size="lg"
+              disabled={paymentSubmitting || paymentRequestPending}
+              onClick={() => void submitPaymentRequest()}
+            >
+              {paymentSubmitting
+                ? "Отправляем…"
+                : paymentRequestPending
+                  ? "Оплата на проверке"
+                  : "Я оплатил"}
+            </Button>
+            <DialogClose asChild>
+              <Button type="button" variant="ghost" className="w-full text-primary">
+                Продолжу позже
+              </Button>
+            </DialogClose>
+          </div>
+          <p className="border-t border-border pt-3 text-center text-xs text-muted-foreground">
+            Доступ откроется после подтверждения оплаты администратором.
+          </p>
+        </DialogContent>
+      </Dialog>
       <header className="sticky top-0 z-40 border-b border-primary/10 bg-background/85 shadow-[0_4px_18px_-14px_rgba(29,35,90,0.28)] backdrop-blur-xl">
         <div className="container-page flex min-h-[68px] items-center justify-between gap-4 py-2">
           <BrandLogo className="shrink-0" />
@@ -442,28 +624,44 @@ function Dashboard() {
           <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
           <div className="relative z-10 max-w-3xl pb-24 md:w-[68%] md:pb-0">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider">
-              <Flame className="h-3.5 w-3.5" />
+              {isPostTrialLesson ? (
+                <CheckCircle2 className="h-3.5 w-3.5" />
+              ) : (
+                <Flame className="h-3.5 w-3.5" />
+              )}
               {isCourseCompleted
                 ? "Курс завершён"
-                : currentDay
-                  ? `День ${currentDay} из ${totalDays}`
-                  : "Ожидание начала"}
+                : isPostTrialLesson
+                  ? "Первый урок пройден"
+                  : currentDay
+                    ? `День ${currentDay} из ${totalDays}`
+                    : "Ожидание начала"}
             </div>
             <h1 className="mt-3 text-3xl font-extrabold tracking-tight md:text-4xl">
-              {isCourseCompleted ? `Поздравляем, ${name}` : `Привет, ${name} 👋`}
+              {isCourseCompleted
+                ? `Поздравляем, ${name}`
+                : isPostTrialLesson
+                  ? `Отличное начало, ${firstName}!`
+                  : `Привет, ${name} 👋`}
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/90 md:text-base">
               {isCourseCompleted
                 ? "Ты успешно завершил(а) курс. Материалы останутся в кабинете навсегда: возвращайся к урокам и повторяй темы в своём темпе."
-                : currentDay === 0
-                  ? courseStartAt
-                    ? `Первый урок откроется ${formatCourseDate(courseStartAt)}.`
-                    : "Дату начала обучения назначит администратор."
-                  : "Каждый день помогает лучше понимать QA и увереннее разбираться в материалах курса."}
+                : isPostTrialLesson
+                  ? "Ты сделал первый шаг в профессию QA-инженера. Впереди ещё много интересного!"
+                  : currentDay === 0
+                    ? courseStartAt
+                      ? `Первый урок откроется ${formatCourseDate(courseStartAt)}.`
+                      : "Дату начала обучения назначит администратор."
+                    : "Каждый день помогает лучше понимать QA и увереннее разбираться в материалах курса."}
             </p>
             <div className="mt-4 max-w-xl">
               <div className="mb-2 flex justify-between text-sm text-white/90">
-                <span>Прогресс курса</span>
+                <span>
+                  {isPostTrialLesson
+                    ? `${completedCount} из ${totalDays} уроков`
+                    : "Прогресс курса"}
+                </span>
                 <span className="font-bold">{progressPct}%</span>
               </div>
               <div
@@ -499,28 +697,34 @@ function Dashboard() {
               <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 {isCourseCompleted
                   ? "Материалы курса"
-                  : completedCount === 0
-                    ? "Первый урок"
-                    : "Следующий урок"}
+                  : isPostTrialLesson
+                    ? "Следующий урок"
+                    : completedCount === 0
+                      ? "Первый урок"
+                      : "Следующий урок"}
               </div>
-              {!isCourseCompleted && nextLesson && (
-                <span className="text-sm font-bold text-primary">День {nextLesson.day_number}</span>
+              {!isCourseCompleted && nextLessonCard && (
+                <span className="text-sm font-bold text-primary">
+                  День {nextLessonCard.day_number}
+                </span>
               )}
             </div>
             <div className="mt-3">
               <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">
                 {isCourseCompleted
                   ? "Выбери урок для повторения"
-                  : (nextLesson?.title ?? "Новый урок скоро откроется")}
+                  : (nextLessonCard?.title ?? "Новый урок скоро откроется")}
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
                 {isCourseCompleted
                   ? "Все темы курса доступны для повторения в своём темпе."
-                  : (nextLesson?.description ??
-                    (nextOpeningAt ? `Урок откроется ${formatCourseDate(nextOpeningAt)}.` : ""))}
+                  : isPostTrialLesson && nextLessonCard && nextLessonCard.day_number > availableDay
+                    ? "Роли в команде, взаимодействие участников и место QA."
+                    : (nextLessonCard?.description ??
+                      (nextOpeningAt ? `Урок откроется ${formatCourseDate(nextOpeningAt)}.` : ""))}
               </p>
             </div>
-            {(isCourseCompleted || nextLesson) && (
+            {(isCourseCompleted || nextLessonCard) && (
               <div className="mt-5">
                 {isCourseCompleted ? (
                   <Button asChild variant="hero">
@@ -528,9 +732,20 @@ function Dashboard() {
                       <BookOpen className="h-4 w-4" /> Перейти к урокам
                     </a>
                   </Button>
+                ) : nextLessonCard &&
+                  nextLessonCard.day_number > availableDay &&
+                  isPostTrialLesson ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-sm font-semibold text-primary">
+                      <Lock className="h-4 w-4" /> Доступен в полном курсе
+                    </span>
+                    <Button variant="hero" onClick={() => setPurchaseDialogOpen(true)}>
+                      Открыть полный курс <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </div>
                 ) : (
                   <Button asChild variant="hero">
-                    <Link to="/lessons/$day" params={{ day: String(nextLesson!.day_number) }}>
+                    <Link to="/lessons/$day" params={{ day: String(nextLessonCard!.day_number) }}>
                       <PlayCircle className="h-4 w-4" />{" "}
                       {completedCount === 0 ? "Начать урок" : "Продолжить"}
                     </Link>
@@ -544,10 +759,10 @@ function Dashboard() {
             <aside className="flex min-h-[188px] flex-col justify-between rounded-3xl bg-gradient-to-br from-primary to-primary-glow p-5 text-white shadow-[var(--shadow-glow)] sm:p-6">
               <div>
                 <div className="flex items-center gap-2 text-lg font-extrabold">
-                  <QrCode className="h-5 w-5" /> Полный курс
+                  <QrCode className="h-5 w-5" /> Продолжи обучение
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-white/90">
-                  Хочешь пройти весь курс? Оплати его по QR-коду.
+                  Ещё 13 уроков и практика, проверка заданий и 2 личные консультации по 60 минут.
                 </p>
               </div>
               <div>
@@ -561,43 +776,12 @@ function Dashboard() {
                     }).format(coursePriceKopecks / 100)}
                   </strong>
                 </div>
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <Button className="w-full bg-white text-primary hover:bg-white/90">
-                      Получить полный доступ
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
-                    <DialogHeader>
-                      <DialogTitle>Оплата полного курса</DialogTitle>
-                      <DialogDescription>
-                        После подтверждения оплаты чек придёт на эл. почту, указанную при
-                        регистрации, и курс будет полностью открыт.
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="flex flex-col items-center rounded-2xl bg-primary/5 p-4">
-                      <strong className="text-xl">
-                        {new Intl.NumberFormat("ru-RU", {
-                          style: "currency",
-                          currency: "RUB",
-                          maximumFractionDigits: 0,
-                        }).format(coursePriceKopecks / 100)}
-                      </strong>
-                      <div className="mt-3 rounded-2xl bg-white p-3 shadow-sm">
-                        <img
-                          src="/images/payment-sbp-qr.png"
-                          alt="QR-код для оплаты полного курса QA Start"
-                          className="h-56 w-56 object-contain"
-                        />
-                      </div>
-                      <p className="mt-3 text-center text-sm leading-relaxed text-muted-foreground">
-                        В приложении банка укажи комментарий:{" "}
-                        <strong className="text-foreground">Оплата за курс QA Start, {name}</strong>
-                        .
-                      </p>
-                    </div>
-                  </DialogContent>
-                </Dialog>
+                <Button
+                  className="w-full bg-white text-primary hover:bg-white/90"
+                  onClick={() => setPurchaseDialogOpen(true)}
+                >
+                  {paymentRequestPending ? "Оплата на проверке" : "Открыть полный курс"}
+                </Button>
               </div>
             </aside>
           ) : isCourseCompleted ? (
@@ -761,6 +945,7 @@ function Dashboard() {
                   const isDone = completedIds.has(l.id);
                   const homeworkStatus = homeworkStatusByLessonId[l.id];
                   const isLocked = l.day_number > availableDay;
+                  const isTrialPaywallLesson = isLocked && isPostTrialLesson;
                   const homeworkSnapshot = homeworkSnapshots.find(
                     (snapshot) => snapshot.lessonId === l.id,
                   );
@@ -881,15 +1066,29 @@ function Dashboard() {
                             {homeworkLabel}
                           </p>
                         )}
-                        {isLocked && courseStartAt && (
+                        {isTrialPaywallLesson ? (
+                          <p className="mt-1 text-[11px] font-semibold text-primary">
+                            Доступен в полном курсе
+                          </p>
+                        ) : isLocked && courseStartAt ? (
                           <p className="mt-1 text-[11px] text-muted-foreground">
                             Откроется {formatCourseDate(lessonOpensAt(courseStartAt, l.day_number))}
                           </p>
-                        )}
+                        ) : null}
                       </div>
                     </div>
                   );
-                  return isLocked ? (
+                  return isTrialPaywallLesson ? (
+                    <button
+                      key={l.id}
+                      type="button"
+                      aria-label={`Открыть полный курс: ${l.title}`}
+                      onClick={() => setPurchaseDialogOpen(true)}
+                      className="w-full rounded-2xl border border-primary/15 bg-muted/35 p-3.5 text-left transition hover:border-primary/40 hover:bg-primary/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    >
+                      {cardContent}
+                    </button>
+                  ) : isLocked ? (
                     <div
                       key={l.id}
                       className="rounded-2xl border border-border/80 bg-muted/35 p-3.5"
@@ -920,6 +1119,7 @@ function Dashboard() {
                 lessonId={archieLesson.id}
                 studentId={user.id}
                 lessonCompleted={completedIds.has(archieLesson.id)}
+                lessonDay={archieLesson.day_number}
                 progressSignature={`${completedCount}:${currentDay}:${hwApproved}`}
                 embedded
               />

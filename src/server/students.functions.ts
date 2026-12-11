@@ -445,6 +445,18 @@ export const setAdminStudentFullPayment = createServerFn({ method: "POST" })
       { p_actor_id: actorId, p_student_id: data.userId, p_paid: data.paid },
     );
     if (error) throw error;
+    if (data.paid) {
+      const { error: requestError } = await (supabaseAdmin as any)
+        .from("course_payment_requests")
+        .update({
+          status: "confirmed",
+          reviewed_at: new Date().toISOString(),
+          reviewed_by: actorId,
+        })
+        .eq("user_id", data.userId)
+        .eq("status", "awaiting_confirmation");
+      if (requestError) throw requestError;
+    }
     return result;
   });
 

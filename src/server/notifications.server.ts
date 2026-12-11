@@ -7,7 +7,8 @@ type NotificationType =
   | "homework_mentor_comment"
   | "homework_submitted"
   | "homework_resubmitted"
-  | "course_application_submitted";
+  | "course_application_submitted"
+  | "course_payment_reported";
 
 type NotificationInput = {
   recipientUserId: string;
@@ -164,6 +165,44 @@ export async function notifyAdminsCourseApplication(application: { id: string; n
           targetType: "course_application",
           targetId: application.id,
           applicantName: application.name,
+        },
+      }),
+    ),
+  );
+}
+
+export async function notifyAdminsStudentPaymentReported(input: {
+  requestId: string;
+  userId: string;
+  studentName: string;
+  priceKopecks: number;
+}) {
+  const { data: admins, error } = await supabaseAdmin
+    .from("user_roles")
+    .select("user_id")
+    .eq("role", "admin");
+  if (error) throw error;
+
+  const price = new Intl.NumberFormat("ru-RU", {
+    style: "currency",
+    currency: "RUB",
+    maximumFractionDigits: 0,
+  }).format(input.priceKopecks / 100);
+
+  await Promise.all(
+    (admins ?? []).map((admin) =>
+      createNotification({
+        recipientUserId: admin.user_id,
+        type: "course_payment_reported",
+        title: "Студент сообщил об оплате",
+        body: `${input.studentName} · ${price}. Проверьте оплату и отметьте её в разделе студентов.`,
+        link: "/admin/students",
+        eventKey: `course-payment:${input.requestId}:reported:${admin.user_id}`,
+        metadata: {
+          targetType: "student_payment_request",
+          targetId: input.requestId,
+          studentId: input.userId,
+          studentName: input.studentName,
         },
       }),
     ),

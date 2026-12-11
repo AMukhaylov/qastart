@@ -157,6 +157,7 @@ export function ArchieChat({
   studentId,
   progressSignature,
   lessonCompleted,
+  lessonDay,
   embedded = false,
 }: {
   accessToken: string;
@@ -164,6 +165,7 @@ export function ArchieChat({
   studentId: string;
   progressSignature: string;
   lessonCompleted: boolean;
+  lessonDay?: number;
   embedded?: boolean;
 }) {
   const [panelOpen, setPanelOpen] = useState(embedded);
@@ -669,7 +671,9 @@ export function ArchieChat({
               {mode === "course-complete"
                 ? "Курс уже завершён. Спасибо, что учился вместе со мной!"
                 : mode === "lesson-complete"
-                  ? "Этот урок уже завершён. Открой следующий доступный урок, чтобы продолжить общение."
+                  ? lessonDay === 1
+                    ? "Отличная работа! 🎉 Первый урок уже позади. Впереди тест-кейсы, баг-репорты, Postman, API, SQL и много практики. Продолжим?"
+                    : "Этот урок уже завершён. Открой следующий доступный урок, чтобы продолжить общение."
                   : "Чат Арчи временно недоступен на этом этапе. Продолжай изучать материал урока."}
             </div>
           )}

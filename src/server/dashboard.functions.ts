@@ -22,6 +22,7 @@ export const getStudentDashboardData = createServerFn({ method: "POST" })
       { data: certificate, error: certificateError },
       { data: profile, error: profileError },
       { data: passedFinalQuizAttempts, error: passedFinalQuizError },
+      { data: paymentRequests, error: paymentRequestsError },
     ] = await Promise.all([
       supabaseAdmin
         .from("lessons")
@@ -60,6 +61,15 @@ export const getStudentDashboardData = createServerFn({ method: "POST" })
         .select("lesson_id")
         .eq("user_id", userId)
         .eq("passed", true),
+      // The generated Supabase client types predate the additive commerce tables.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (supabaseAdmin as never as { from: (name: string) => any })
+        .from("course_payment_requests")
+        .select("id,status,created_at")
+        .eq("user_id", userId)
+        .eq("status", "awaiting_confirmation")
+        .order("created_at", { ascending: false })
+        .limit(1),
     ]);
     for (const error of [
       lessonsError,
@@ -70,6 +80,7 @@ export const getStudentDashboardData = createServerFn({ method: "POST" })
       certificateError,
       profileError,
       passedFinalQuizError,
+      paymentRequestsError,
     ]) {
       if (error) throw error;
     }
@@ -122,5 +133,6 @@ export const getStudentDashboardData = createServerFn({ method: "POST" })
       sqlSandboxAttempts: sqlSandboxAttempts ?? [],
       certificate: certificate ?? null,
       profile: profile ?? null,
+      paymentRequest: paymentRequests?.[0] ?? null,
     };
   });
