@@ -67,7 +67,7 @@ export const getStudentDashboardData = createServerFn({ method: "POST" })
         .from("course_payment_requests")
         .select("id,status,created_at")
         .eq("user_id", userId)
-        .in("status", ["awaiting_confirmation", "rejected"])
+        .in("status", ["awaiting_confirmation", "confirmed", "rejected"])
         .order("created_at", { ascending: false })
         .limit(1),
     ]);

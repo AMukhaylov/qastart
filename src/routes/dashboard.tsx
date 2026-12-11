@@ -9,6 +9,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock3,
+  XCircle,
   Lock,
   Award,
   ExternalLink,
@@ -185,6 +186,7 @@ function Dashboard() {
   const [coursePriceKopecks, setCoursePriceKopecks] = useState(500000);
   const [purchaseDialogOpen, setPurchaseDialogOpen] = useState(false);
   const [paymentRequestPending, setPaymentRequestPending] = useState(false);
+  const [paymentRequestConfirmed, setPaymentRequestConfirmed] = useState(false);
   const [paymentRequestRejected, setPaymentRequestRejected] = useState(false);
   const [paymentSubmitting, setPaymentSubmitting] = useState(false);
   const autoPurchaseShownRef = useRef(false);
@@ -297,6 +299,7 @@ function Dashboard() {
         const paymentRequestStatus = (dashboardData.paymentRequest as { status?: string } | null)
           ?.status;
         setPaymentRequestPending(paymentRequestStatus === "awaiting_confirmation");
+        setPaymentRequestConfirmed(paymentRequestStatus === "confirmed");
         setPaymentRequestRejected(paymentRequestStatus === "rejected");
         loadedUserIdRef.current = user.id;
       } finally {
@@ -401,6 +404,7 @@ function Dashboard() {
     try {
       await submitStudentPaymentRequest({ data: { accessToken: session.access_token } });
       setPaymentRequestPending(true);
+      setPaymentRequestConfirmed(false);
       setPaymentRequestRejected(false);
       setPurchaseDialogOpen(false);
       toast.success("Заявка отправлена. Наставник проверит оплату.");
@@ -507,14 +511,18 @@ function Dashboard() {
           </div>
 
           {paymentRequestPending && (
-            <div className="rounded-xl bg-emerald-50 px-4 py-3 text-center text-sm font-semibold text-emerald-800">
-              <CheckCircle2 className="mr-2 inline h-4 w-4" /> Ожидаем подтверждения оплаты
+            <div className="flex items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-amber-900">
+              <Clock3 className="h-4 w-4 shrink-0" /> Оплата ожидает подтверждения
+            </div>
+          )}
+          {paymentRequestConfirmed && (
+            <div className="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-semibold text-emerald-800">
+              <CheckCircle2 className="h-4 w-4 shrink-0" /> Оплата подтверждена
             </div>
           )}
           {paymentRequestRejected && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-amber-900">
-              Оплата не подтверждена. Перевод пока не найден. Проверь оплату и нажми «Я оплатил» ещё
-              раз после перевода.
+            <div className="flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-center text-sm font-semibold text-rose-800">
+              <XCircle className="h-4 w-4 shrink-0" /> Оплата не подтверждена. Перевод не найден.
             </div>
           )}
           <div className="space-y-2">
@@ -527,7 +535,7 @@ function Dashboard() {
               {paymentSubmitting
                 ? "Отправляем…"
                 : paymentRequestPending
-                  ? "Оплата на проверке"
+                  ? "Заявка отправлена"
                   : "Я оплатил"}
             </Button>
             <DialogClose asChild>
@@ -536,9 +544,11 @@ function Dashboard() {
               </Button>
             </DialogClose>
           </div>
-          <p className="border-t border-border pt-3 text-center text-xs text-muted-foreground">
-            Доступ откроется после подтверждения оплаты администратором.
-          </p>
+          {!paymentRequestPending && !paymentRequestConfirmed && !paymentRequestRejected && (
+            <p className="border-t border-border pt-3 text-center text-xs text-muted-foreground">
+              Доступ откроется после подтверждения оплаты администратором.
+            </p>
+          )}
         </DialogContent>
       </Dialog>
       <header className="sticky top-0 z-40 border-b border-primary/10 bg-background/85 shadow-[0_4px_18px_-14px_rgba(29,35,90,0.28)] backdrop-blur-xl">
