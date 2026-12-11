@@ -30,7 +30,6 @@ import {
   Target,
   ChevronDown,
   Home,
-  ClipboardList,
   Hourglass,
   MessageCircle,
 } from "lucide-react";
@@ -333,21 +332,6 @@ function Dashboard() {
   const pendingHomeworkCount = Object.values(homeworkStatusByLessonId).filter(
     (status) => status === "pending",
   ).length;
-  const homeworkNavLesson =
-    lessons.find(
-      (lesson) =>
-        lesson.day_number <= availableDay &&
-        (homeworkStatusByLessonId[lesson.id] === "pending" ||
-          homeworkStatusByLessonId[lesson.id] === "rejected"),
-    ) ??
-    lessons.find(
-      (lesson) =>
-        lesson.day_number <= availableDay &&
-        homeworkSnapshots.some((snapshot) => snapshot.lessonId === lesson.id && snapshot.assigned),
-    ) ??
-    nextLesson ??
-    lessons[0] ??
-    null;
   const nextOpeningDay = availableDay < totalDays ? availableDay + 1 : null;
   const nextOpeningAt =
     courseStartAt && nextOpeningDay ? lessonOpensAt(courseStartAt, nextOpeningDay) : null;
@@ -372,23 +356,6 @@ function Dashboard() {
             >
               <BookOpen className="h-4 w-4" /> Мои уроки
             </a>
-            {homeworkNavLesson ? (
-              <Link
-                to="/lessons/$day"
-                params={{ day: String(homeworkNavLesson.day_number) }}
-                search={{ focus: "homework" }}
-                className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-muted-foreground transition hover:bg-primary/5 hover:text-primary"
-              >
-                <ClipboardList className="h-4 w-4" /> Домашние задания
-              </Link>
-            ) : (
-              <a
-                href="#homework-summary"
-                className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-muted-foreground transition hover:bg-primary/5 hover:text-primary"
-              >
-                <ClipboardList className="h-4 w-4" /> Домашние задания
-              </a>
-            )}
             <a
               href="#mentor-card"
               className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-muted-foreground transition hover:bg-primary/5 hover:text-primary"
@@ -456,23 +423,6 @@ function Dashboard() {
           >
             <BookOpen className="h-4 w-4" /> Мои уроки
           </a>
-          {homeworkNavLesson ? (
-            <Link
-              to="/lessons/$day"
-              params={{ day: String(homeworkNavLesson.day_number) }}
-              search={{ focus: "homework" }}
-              className="inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-primary/5 hover:text-primary"
-            >
-              <ClipboardList className="h-4 w-4" /> Домашние задания
-            </Link>
-          ) : (
-            <a
-              href="#homework-summary"
-              className="inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-primary/5 hover:text-primary"
-            >
-              <ClipboardList className="h-4 w-4" /> Домашние задания
-            </a>
-          )}
           <a
             href="#mentor-card"
             className="inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-primary/5 hover:text-primary"
