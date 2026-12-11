@@ -45,6 +45,8 @@ try {
     --exclude=".env" `
     --exclude=".env.*" `
     --exclude=".deploy" `
+    --exclude=".carousel-import" `
+    --exclude="Исходные изображения карусели.zip" `
     -czf $archive .
   if ($LASTEXITCODE -ne 0) {
     throw "tar failed with exit code $LASTEXITCODE"
