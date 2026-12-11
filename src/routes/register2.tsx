@@ -48,7 +48,11 @@ import { registerStudent } from "@/server/self-registration.functions";
 import archiePortrait from "@/assets/archie-study-transparent.png";
 import mentorPhoto from "@/assets/mentor-mukhailov.jpg";
 
-export const Route = createFileRoute("/register2")({ component: Register2Page });
+export const Route = createFileRoute("/register2")({ component: Register2Route });
+
+function Register2Route() {
+  return <Register2Page />;
+}
 
 function RegistrationError({ message }: { message?: string }) {
   if (!message) return null;
@@ -198,7 +202,9 @@ const COURSE_PROGRAM = [
   },
 ];
 
-function Register2Page() {
+export function Register2Page({
+  redirectAuthenticated = true,
+}: { redirectAuthenticated?: boolean } = {}) {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const [offer, setOffer] = useState<Awaited<ReturnType<typeof getPublicCourseOffer>> | null>(null);
@@ -218,8 +224,9 @@ function Register2Page() {
   const swipeStart = useRef<{ pointerId: number; x: number } | null>(null);
 
   useEffect(() => {
-    if (!authLoading && user) void navigate({ to: "/dashboard", replace: true });
-  }, [authLoading, navigate, user]);
+    if (redirectAuthenticated && !authLoading && user)
+      void navigate({ to: "/dashboard", replace: true });
+  }, [authLoading, navigate, redirectAuthenticated, user]);
 
   function handleCarouselPointerDown(event: PointerEvent<HTMLElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
