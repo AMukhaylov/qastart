@@ -129,15 +129,6 @@ function AdminNavigation({
         ))}
       </nav>
       <div className={`space-y-1 border-t border-border ${collapsed ? "p-2" : "p-3"}`}>
-        <Link
-          to="/dashboard"
-          onClick={onNavigate}
-          title={collapsed ? "В кабинет" : undefined}
-          className={`flex min-h-11 items-center gap-3 rounded-xl text-sm font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground ${collapsed ? "justify-center px-2" : "px-3"}`}
-        >
-          <ArrowLeft className="h-5 w-5 shrink-0" />
-          <span className={collapsed ? "sr-only" : ""}>В кабинет</span>
-        </Link>
         <button
           type="button"
           onClick={() => {
