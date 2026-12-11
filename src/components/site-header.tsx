@@ -95,8 +95,8 @@ export function SiteHeader({
                 Наставник
               </a>
               <a
-                href="/#free-trial"
-                onClick={(event) => scrollToHomeSection(event, "free-trial")}
+                href="/#register"
+                onClick={(event) => scrollToHomeSection(event, "register")}
                 className="shrink-0 transition-colors hover:text-foreground"
               >
                 Попробовать бесплатно
@@ -107,8 +107,8 @@ export function SiteHeader({
           <div className="flex items-center gap-2">
             {!user && showPublicNavigation && !showLoginButton && (
               <a
-                href="/#free-trial"
-                onClick={(event) => scrollToHomeSection(event, "free-trial")}
+                href="/#register"
+                onClick={(event) => scrollToHomeSection(event, "register")}
                 className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground md:hidden"
               >
                 Попробовать бесплатно

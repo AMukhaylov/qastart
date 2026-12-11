@@ -648,7 +648,7 @@ export function PublicLandingPage({
             </div>
           </div>
         </section>
-        <section id="free-trial" className="scroll-mt-20 py-12 md:py-16">
+        <section id="register" className="scroll-mt-20 py-12 md:py-16">
           <div className="container-page">
             <p className="mb-3 text-center">
               <span className="inline-flex rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
