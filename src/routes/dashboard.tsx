@@ -483,10 +483,9 @@ function Dashboard() {
                   className="h-40 w-40 object-contain sm:h-44 sm:w-44"
                 />
               </div>
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p className="mt-2 text-center text-xs leading-relaxed text-muted-foreground">
                 Отсканируй QR-код в приложении банка
-              </p>
-              <p className="mt-2 text-xs font-medium text-foreground">
+                <br />
                 Укажи это сообщение при переводе
               </p>
               <div className="mt-2 flex w-full items-center justify-between gap-2 rounded-xl border border-primary/10 bg-white px-3 py-2 text-left text-xs">
