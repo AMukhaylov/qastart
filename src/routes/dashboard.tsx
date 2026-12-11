@@ -41,6 +41,7 @@ import { CompletionConfetti } from "@/components/completion-confetti";
 import { NotificationBell } from "@/components/notification-bell";
 import { HolidayGarland } from "@/components/holiday-garland";
 import archieWelcome from "@/assets/archie-welcome-laptop.png";
+import mentorPhoto from "@/assets/mentor-mukhailov.jpg";
 import { ArchieChat } from "@/components/archie-chat";
 import {
   Dialog,
@@ -845,9 +846,11 @@ function Dashboard() {
               className="rounded-3xl border border-primary/15 bg-card p-5 shadow-[var(--shadow-soft)] sm:p-6"
             >
               <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
-                  <Users className="h-6 w-6" />
-                </div>
+                <img
+                  src={mentorPhoto}
+                  alt="Артур Михайлов, наставник"
+                  className="h-12 w-12 shrink-0 rounded-full object-cover object-[center_30%] ring-1 ring-primary/10"
+                />
                 <h2 className="text-lg font-extrabold">Наставник</h2>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
