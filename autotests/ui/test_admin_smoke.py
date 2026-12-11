@@ -30,6 +30,18 @@ def test_admin_students_page_has_no_viewport_horizontal_overflow(admin_page):
 
 @pytest.mark.authenticated
 @pytest.mark.admin
+def test_admin_archived_flows_have_search_date_filter_and_bulk_selection(admin_page):
+    admin_page.goto("/admin/students", wait_until="domcontentloaded")
+    admin_page.get_by_role("button", name="Архив", exact=False).click()
+    admin_page.get_by_role("button", name="Архивные потоки", exact=True).click()
+
+    expect(admin_page.get_by_placeholder("Название или описание")).to_be_visible()
+    expect(admin_page.get_by_label("Период архивации")).to_be_visible()
+    expect(admin_page.get_by_label("Выбрать все архивные потоки")).to_be_visible()
+
+
+@pytest.mark.authenticated
+@pytest.mark.admin
 def test_admin_analytics_tables_can_be_hidden_independently(admin_page):
     admin_page.goto("/admin/analytics", wait_until="domcontentloaded")
 

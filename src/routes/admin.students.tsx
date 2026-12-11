@@ -164,6 +164,10 @@ function AdminStudents() {
   const [activeTab, setActiveTab] = useState<"students" | "flows" | "archive">("students");
   const [archiveView, setArchiveView] = useState<"students" | "flows">("students");
   const [search, setSearch] = useState("");
+  const [archiveSort, setArchiveSort] = useState<"newest" | "oldest">("newest");
+  const [archiveDateFilter, setArchiveDateFilter] = useState<"all" | "recent" | "older">("all");
+  const [archivedFlowSearch, setArchivedFlowSearch] = useState("");
+  const [selectedArchivedFlowIds, setSelectedArchivedFlowIds] = useState<string[]>([]);
   const [statusFilter, setStatusFilter] = useState("all");
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [accessFilter, setAccessFilter] = useState("all");
@@ -463,6 +467,28 @@ function AdminStudents() {
       setSaving(false);
     }
   }
+  async function restoreStudentGroups(ids: string[]) {
+    if (!session?.access_token || !ids.length) return;
+    setSaving(true);
+    try {
+      const results = await Promise.allSettled(
+        ids.map((id) =>
+          restoreAdminStudentGroup({ data: { accessToken: session.access_token!, id } }),
+        ),
+      );
+      setSelectedArchivedFlowIds([]);
+      await load(false);
+      const restored = results.filter((result) => result.status === "fulfilled").length;
+      const failed = ids.length - restored;
+      if (failed) toast.error(`Восстановлено потоков: ${restored}. Не удалось: ${failed}.`);
+      else toast.success(`Восстановлено потоков: ${restored}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Не удалось восстановить потоки");
+      await load(false);
+    } finally {
+      setSaving(false);
+    }
+  }
   async function updatePayment(row: Row, paid: boolean) {
     if (!session?.access_token) return;
     const prompt = paid
@@ -607,22 +633,60 @@ function AdminStudents() {
   }
   const activeRows = rows.filter((row) => !row.archived_at);
   const archivedRows = rows.filter((row) => Boolean(row.archived_at));
-  const visibleRows = (activeTab === "archive" ? archivedRows : activeRows).filter((row) => {
-    const query = search.trim().toLocaleLowerCase();
-    const nameMatches =
-      !query || `${row.full_name ?? ""} ${row.login}`.toLocaleLowerCase().includes(query);
-    const flowMatches =
-      groupFilter === "all" ||
-      (groupFilter === "none"
-        ? row.groups.length === 0
-        : row.groups.some((group) => group.id === groupFilter));
-    const status = row.blocked || row.access_blocked ? "blocked" : row.courseStatus;
-    const statusMatches = statusFilter === "all" || status === statusFilter;
-    const paymentMatches =
-      paymentFilter === "all" || (paymentFilter === "paid" ? row.is_paid : !row.is_paid);
-    const accessMatches = accessFilter === "all" || row.access_kind === accessFilter;
-    return nameMatches && flowMatches && statusMatches && paymentMatches && accessMatches;
-  });
+  const matchesArchiveDate = (archivedAt: string | null) => {
+    if (archiveDateFilter === "all") return true;
+    const archivedTime = Date.parse(archivedAt ?? "");
+    if (!Number.isFinite(archivedTime)) return false;
+    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    return archiveDateFilter === "recent"
+      ? archivedTime >= thirtyDaysAgo
+      : archivedTime < thirtyDaysAgo;
+  };
+  const visibleRows = (activeTab === "archive" ? archivedRows : activeRows)
+    .filter((row) => {
+      const query = search.trim().toLocaleLowerCase();
+      const nameMatches =
+        !query || `${row.full_name ?? ""} ${row.login}`.toLocaleLowerCase().includes(query);
+      const flowMatches =
+        groupFilter === "all" ||
+        (groupFilter === "none"
+          ? row.groups.length === 0
+          : row.groups.some((group) => group.id === groupFilter));
+      const status = row.blocked || row.access_blocked ? "blocked" : row.courseStatus;
+      const statusMatches = statusFilter === "all" || status === statusFilter;
+      const paymentMatches =
+        paymentFilter === "all" || (paymentFilter === "paid" ? row.is_paid : !row.is_paid);
+      const accessMatches = accessFilter === "all" || row.access_kind === accessFilter;
+      const archiveDateMatches = activeTab !== "archive" || matchesArchiveDate(row.archived_at);
+      return (
+        nameMatches &&
+        flowMatches &&
+        statusMatches &&
+        paymentMatches &&
+        accessMatches &&
+        archiveDateMatches
+      );
+    })
+    .sort((a, b) => {
+      if (activeTab !== "archive") return 0;
+      const direction = archiveSort === "newest" ? -1 : 1;
+      return direction * (Date.parse(a.archived_at ?? "") - Date.parse(b.archived_at ?? ""));
+    });
+  const visibleArchivedFlows = groups
+    .filter((group) => Boolean(group.archived_at))
+    .filter((group) => matchesArchiveDate(group.archived_at))
+    .filter((group) => {
+      const query = archivedFlowSearch.trim().toLocaleLowerCase();
+      return (
+        !query || `${group.name} ${group.description ?? ""}`.toLocaleLowerCase().includes(query)
+      );
+    })
+    .sort((a, b) => {
+      const direction = archiveSort === "newest" ? -1 : 1;
+      return direction * (Date.parse(a.archived_at ?? "") - Date.parse(b.archived_at ?? ""));
+    });
+  const visibleGroups =
+    activeTab === "archive" ? visibleArchivedFlows : groups.filter((group) => !group.archived_at);
   const statCards: Array<[string, number, LucideIcon, string]> = [
     ["Всего студентов", activeRows.length, UsersRound, "text-violet-600 bg-violet-50"],
     [
@@ -637,12 +701,7 @@ function AdminStudents() {
       BookOpen,
       "text-blue-600 bg-blue-50",
     ],
-    [
-      "В архиве",
-      archivedRows.length + groups.filter((group) => Boolean(group.archived_at)).length,
-      Archive,
-      "text-slate-600 bg-slate-100",
-    ],
+    ["В архиве", archivedRows.length, Archive, "text-slate-600 bg-slate-100"],
   ];
   if (!isAdmin) return null;
   return (
@@ -679,6 +738,7 @@ function AdminStudents() {
             onClick={() => {
               setActiveTab(id);
               setSelectedIds([]);
+              setSelectedArchivedFlowIds([]);
               setShowGroups(id === "flows");
             }}
             className={`rounded-t-xl px-4 py-2.5 text-sm font-semibold ${activeTab === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
@@ -796,6 +856,7 @@ function AdminStudents() {
               onClick={() => {
                 setArchiveView(id);
                 setSelectedIds([]);
+                setSelectedArchivedFlowIds([]);
               }}
             >
               {label}
@@ -924,124 +985,211 @@ function AdminStudents() {
               </Button>
             </div>
           )}
+          {activeTab === "archive" && (
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="min-w-52 flex-1 space-y-1 text-sm font-medium">
+                Поиск по архивным потокам
+                <input
+                  value={archivedFlowSearch}
+                  onChange={(event) => setArchivedFlowSearch(event.target.value)}
+                  className="h-10 w-full rounded-md border border-input bg-background px-3"
+                  placeholder="Название или описание"
+                />
+              </label>
+              <label className="space-y-1 text-sm font-medium">
+                Сортировка по дате архивации
+                <select
+                  value={archiveSort}
+                  onChange={(event) => setArchiveSort(event.target.value as typeof archiveSort)}
+                  className="h-10 rounded-md border border-input bg-background px-3"
+                >
+                  <option value="newest">Сначала новые</option>
+                  <option value="oldest">Сначала старые</option>
+                </select>
+              </label>
+              <label className="space-y-1 text-sm font-medium">
+                Период архивации
+                <select
+                  value={archiveDateFilter}
+                  onChange={(event) =>
+                    setArchiveDateFilter(event.target.value as typeof archiveDateFilter)
+                  }
+                  className="h-10 rounded-md border border-input bg-background px-3"
+                >
+                  <option value="all">За всё время</option>
+                  <option value="recent">Последние 30 дней</option>
+                  <option value="older">Старше 30 дней</option>
+                </select>
+              </label>
+              <label className="flex h-10 items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  aria-label="Выбрать все архивные потоки"
+                  checked={
+                    visibleArchivedFlows.length > 0 &&
+                    visibleArchivedFlows.every((group) =>
+                      selectedArchivedFlowIds.includes(group.id),
+                    )
+                  }
+                  onChange={(event) =>
+                    setSelectedArchivedFlowIds(
+                      event.target.checked ? visibleArchivedFlows.map((group) => group.id) : [],
+                    )
+                  }
+                />
+                Выбрать все ({visibleArchivedFlows.length})
+              </label>
+            </div>
+          )}
+          {activeTab === "archive" && selectedArchivedFlowIds.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-primary-soft p-3">
+              <span className="font-semibold">
+                Выбрано потоков: {selectedArchivedFlowIds.length}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={saving}
+                onClick={() => void restoreStudentGroups(selectedArchivedFlowIds)}
+              >
+                <RotateCcw className="mr-1 h-4 w-4" /> Восстановить выбранные потоки
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setSelectedArchivedFlowIds([])}>
+                Снять выбор
+              </Button>
+            </div>
+          )}
           <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {groups
-              .filter((group) => Boolean(group.archived_at) === (activeTab === "archive"))
-              .map((group) => (
-                <div key={group.id} className="rounded-xl border border-border p-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      {(() => {
-                        const flowStudents = rows.filter((row) =>
-                          row.groups.some((item) => item.id === group.id),
-                        );
-                        const starts = flowStudents
-                          .map((row) => row.course_start_at)
-                          .filter((value): value is string => Boolean(value))
-                          .sort();
-                        return (
-                          <div className="mb-1 text-xs text-muted-foreground">
-                            Начало: {starts[0] ? courseDate(starts[0]) : "не задано"} ·{" "}
-                            {group.archived_at ? "В архиве" : "Активен"}
-                          </div>
-                        );
-                      })()}
-                      <div className="font-semibold">{group.name}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {group.description || "Без описания"} · {group.studentIds.length} студентов
-                        ·{" "}
-                        {
-                          rows.filter(
-                            (row) => row.groups.some((item) => item.id === group.id) && row.is_paid,
-                          ).length
-                        }{" "}
-                        оплатили
-                      </div>
+            {visibleGroups.map((group) => (
+              <div key={group.id} className="rounded-xl border border-border p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    {(() => {
+                      const flowStudents = rows.filter((row) =>
+                        row.groups.some((item) => item.id === group.id),
+                      );
+                      const starts = flowStudents
+                        .map((row) => row.course_start_at)
+                        .filter((value): value is string => Boolean(value))
+                        .sort();
+                      return (
+                        <div className="mb-1 text-xs text-muted-foreground">
+                          {group.archived_at
+                            ? `Архивирован: ${formatCourseDateTime(group.archived_at)} · `
+                            : ""}
+                          Начало: {starts[0] ? courseDate(starts[0]) : "не задано"} ·{" "}
+                          {group.archived_at ? "В архиве" : "Активен"}
+                        </div>
+                      );
+                    })()}
+                    <div className="font-semibold">{group.name}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {group.description || "Без описания"} · {group.studentIds.length} студентов ·{" "}
+                      {
+                        rows.filter(
+                          (row) => row.groups.some((item) => item.id === group.id) && row.is_paid,
+                        ).length
+                      }{" "}
+                      оплатили
                     </div>
-                    <div className="flex gap-1">
-                      {!group.archived_at && (
-                        <Button variant="ghost" size="sm" onClick={() => openGroupEditor(group)}>
-                          Изменить
-                        </Button>
-                      )}
-                      {group.archived_at ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={async () => {
-                            if (!session?.access_token) return;
-                            await restoreAdminStudentGroup({
-                              data: { accessToken: session.access_token, id: group.id },
-                            });
-                            await load(false);
-                            toast.success("Поток и его студенты восстановлены");
-                          }}
-                        >
-                          Восстановить
-                        </Button>
-                      ) : (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={async () => {
-                            if (
-                              !session?.access_token ||
-                              !window.confirm(
-                                `Архивировать поток «${group.name}» и ${group.studentIds.filter((id) => !rows.find((r) => r.id === id)?.archived_at).length} активных студентов?`,
-                              )
-                            )
-                              return;
-                            await archiveAdminStudentGroup({
-                              data: { accessToken: session.access_token, id: group.id },
-                            });
-                            await load(false);
-                            toast.success("Поток перемещён в архив");
-                          }}
-                        >
-                          В архив
-                        </Button>
-                      )}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-end gap-1">
+                    {activeTab === "archive" && (
+                      <input
+                        type="checkbox"
+                        aria-label={`Выбрать поток ${group.name}`}
+                        checked={selectedArchivedFlowIds.includes(group.id)}
+                        onChange={(event) =>
+                          setSelectedArchivedFlowIds((current) =>
+                            event.target.checked
+                              ? [...current, group.id]
+                              : current.filter((id) => id !== group.id),
+                          )
+                        }
+                      />
+                    )}
+                    {!group.archived_at && (
+                      <Button variant="ghost" size="sm" onClick={() => openGroupEditor(group)}>
+                        Изменить
+                      </Button>
+                    )}
+                    {group.archived_at ? (
                       <Button
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
-                        className="text-destructive"
+                        disabled={saving}
+                        onClick={() => void restoreStudentGroups([group.id])}
+                      >
+                        Восстановить
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="sm"
                         onClick={async () => {
                           if (
                             !session?.access_token ||
                             !window.confirm(
-                              "Удалить поток без возможности восстановления? История курса сохраняется.",
+                              `Архивировать поток «${group.name}» и ${group.studentIds.filter((id) => !rows.find((r) => r.id === id)?.archived_at).length} активных студентов?`,
                             )
                           )
                             return;
-                          await deleteAdminStudentGroup({
+                          await archiveAdminStudentGroup({
                             data: { accessToken: session.access_token, id: group.id },
                           });
-                          void load(false);
+                          await load(false);
+                          toast.success("Поток перемещён в архив");
                         }}
                       >
-                        Удалить поток
+                        В архив
                       </Button>
-                    </div>
-                  </div>
-                  <div className="mt-3 flex max-h-32 flex-wrap gap-1 overflow-auto">
-                    {group.studentIds.length ? (
-                      group.studentIds.map((studentId) => {
-                        const row = rows.find((item) => item.id === studentId);
-                        return (
-                          <span
-                            key={studentId}
-                            className="rounded-full border border-primary bg-primary-soft px-2 py-1 text-xs text-primary"
-                          >
-                            {row?.full_name ?? row?.login ?? "Студент"}
-                          </span>
-                        );
-                      })
-                    ) : (
-                      <span className="text-xs text-muted-foreground">Поток пока пустой</span>
                     )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive"
+                      onClick={async () => {
+                        if (
+                          !session?.access_token ||
+                          !window.confirm(
+                            "Удалить поток без возможности восстановления? История курса сохраняется.",
+                          )
+                        )
+                          return;
+                        await deleteAdminStudentGroup({
+                          data: { accessToken: session.access_token, id: group.id },
+                        });
+                        void load(false);
+                      }}
+                    >
+                      Удалить поток
+                    </Button>
                   </div>
                 </div>
-              ))}
+                <div className="mt-3 flex max-h-32 flex-wrap gap-1 overflow-auto">
+                  {group.studentIds.length ? (
+                    group.studentIds.map((studentId) => {
+                      const row = rows.find((item) => item.id === studentId);
+                      return (
+                        <span
+                          key={studentId}
+                          className="rounded-full border border-primary bg-primary-soft px-2 py-1 text-xs text-primary"
+                        >
+                          {row?.full_name ?? row?.login ?? "Студент"}
+                        </span>
+                      );
+                    })
+                  ) : (
+                    <span className="text-xs text-muted-foreground">Поток пока пустой</span>
+                  )}
+                </div>
+              </div>
+            ))}
+            {activeTab === "archive" && visibleArchivedFlows.length === 0 && (
+              <p className="py-8 text-center text-sm text-muted-foreground md:col-span-2">
+                Архивные потоки не найдены
+              </p>
+            )}
           </div>
         </section>
       )}
@@ -1384,6 +1532,31 @@ function AdminStudents() {
                 <option value="trial">Пробный доступ</option>
                 <option value="none">Нет доступа</option>
               </select>
+              {activeTab === "archive" && archiveView === "students" && (
+                <>
+                  <select
+                    aria-label="Сортировка студентов по дате архивации"
+                    value={archiveSort}
+                    onChange={(event) => setArchiveSort(event.target.value as typeof archiveSort)}
+                    className="h-10 min-w-0 rounded-xl border border-input bg-card px-3 text-sm"
+                  >
+                    <option value="newest">Сначала новые</option>
+                    <option value="oldest">Сначала старые</option>
+                  </select>
+                  <select
+                    aria-label="Фильтр студентов по дате архивации"
+                    value={archiveDateFilter}
+                    onChange={(event) =>
+                      setArchiveDateFilter(event.target.value as typeof archiveDateFilter)
+                    }
+                    className="h-10 min-w-0 rounded-xl border border-input bg-card px-3 text-sm"
+                  >
+                    <option value="all">Все даты</option>
+                    <option value="recent">Последние 30 дней</option>
+                    <option value="older">Старше 30 дней</option>
+                  </select>
+                </>
+              )}
             </div>
           )}
           {selectedIds.length > 0 &&

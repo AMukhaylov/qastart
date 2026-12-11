@@ -533,7 +533,7 @@ export function AdminSqlSandboxEditor({
               </p>
             </div>
             <div className="space-y-2">
-              <Label>Стартовый SQL для ученика (необязательно)</Label>
+              <Label>Стартовый SQL для студента (необязательно)</Label>
               <Textarea
                 rows={3}
                 spellCheck={false}
@@ -571,7 +571,7 @@ export function AdminSqlSandboxEditor({
                 placeholder="SELECT id, status FROM orders WHERE id = 123"
               />
               <p className="text-xs text-muted-foreground">
-                Ученику этот запрос не показывается. После INSERT / UPDATE / DELETE без RETURNING
+                Студенту этот запрос не показывается. После INSERT / UPDATE / DELETE без RETURNING
                 одиночный SELECT выполнится в той же учебной SQLite-базе; результат сверяется с
                 ожидаемыми столбцами и строками.
               </p>
