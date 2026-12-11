@@ -33,7 +33,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import guideSheet from "@/assets/lesson-guide-sheet.jpg";
-import pendingArtwork from "@/assets/lesson-guide-pending.webp";
+import pendingArtwork from "@/assets/lesson-guide-pending.jpg";
 import {
   lessonGuideArtworkPosition,
   lessonGuideVariantLabels,
