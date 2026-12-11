@@ -28,6 +28,7 @@ import {
   Unlock,
   UserRound,
   UsersRound,
+  XCircle,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -69,6 +70,7 @@ import {
   archiveAdminStudents,
   restoreAdminStudents,
   setAdminStudentFullPayment,
+  rejectAdminStudentPaymentRequest,
 } from "@/server/students.functions";
 import {
   deleteAdminCertificate,
@@ -112,6 +114,7 @@ type Row = {
   access_kind: "paid" | "free_full" | "trial" | "none";
   paid_amount_kopecks: number | null;
   paid_at: string | null;
+  paymentRequest: { id: string; status: string; created_at: string } | null;
 };
 type Certificate = {
   id: string;
@@ -231,6 +234,7 @@ function AdminStudents() {
               access_kind: student.access_kind ?? "none",
               paid_amount_kopecks: student.paid_amount_kopecks ?? null,
               paid_at: student.paid_at ?? null,
+              paymentRequest: student.paymentRequest ?? null,
             };
           }),
         );
@@ -356,6 +360,7 @@ function AdminStudents() {
       access_kind: "none",
       paid_amount_kopecks: null,
       paid_at: null,
+      paymentRequest: null,
     });
   }
   async function grantQuizAttempt(row: Row) {
@@ -508,6 +513,33 @@ function AdminStudents() {
       await load(false);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Не удалось обновить оплату и доступ");
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function rejectPaymentRequest(row: Row) {
+    if (!session?.access_token || !row.paymentRequest) return;
+    if (
+      !window.confirm(
+        `Не подтверждать сообщение об оплате от ${row.full_name ?? row.login}? Студент получит уведомление и сможет отправить сообщение повторно. Отметка об оплате и доступ не изменятся.`,
+      )
+    )
+      return;
+    setSaving(true);
+    try {
+      await rejectAdminStudentPaymentRequest({
+        data: {
+          accessToken: session.access_token,
+          requestId: row.paymentRequest.id,
+          userId: row.id,
+        },
+      });
+      toast.success("Сообщение об оплате отклонено, студент уведомлён");
+      await load(false);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Не удалось отклонить сообщение об оплате",
+      );
     } finally {
       setSaving(false);
     }
@@ -1761,6 +1793,23 @@ function AdminStudents() {
                                       ? "Пробный доступ"
                                       : "Нет доступа"}
                             </span>
+                            {row.paymentRequest?.status === "awaiting_confirmation" && (
+                              <div className="space-y-1">
+                                <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                                  Оплата на проверке
+                                </span>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className="flex h-7 gap-1 px-2 text-xs text-destructive"
+                                  disabled={saving}
+                                  onClick={() => void rejectPaymentRequest(row)}
+                                >
+                                  <XCircle className="h-3.5 w-3.5" /> Отклонить
+                                </Button>
+                              </div>
+                            )}
                           </div>
                         </td>
                         <td className="px-3 py-3">

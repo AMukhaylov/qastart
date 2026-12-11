@@ -8,7 +8,8 @@ type NotificationType =
   | "homework_submitted"
   | "homework_resubmitted"
   | "course_application_submitted"
-  | "course_payment_reported";
+  | "course_payment_reported"
+  | "course_payment_rejected";
 
 type NotificationInput = {
   recipientUserId: string;
@@ -207,6 +208,21 @@ export async function notifyAdminsStudentPaymentReported(input: {
       }),
     ),
   );
+}
+
+export async function notifyStudentPaymentRejected(input: { requestId: string; userId: string }) {
+  await createNotification({
+    recipientUserId: input.userId,
+    type: "course_payment_rejected",
+    title: "Оплата курса не подтверждена",
+    body: "Перевод пока не найден. Проверь оплату и отправь сообщение об оплате ещё раз.",
+    link: "/dashboard#full-course",
+    eventKey: `course-payment:${input.requestId}:rejected:${input.userId}`,
+    metadata: {
+      targetType: "student_payment_request",
+      targetId: input.requestId,
+    },
+  });
 }
 
 export async function notifyStudentMentorComment(context: HomeworkContext, messageId: string) {

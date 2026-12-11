@@ -186,6 +186,7 @@ function Dashboard() {
   const [coursePriceKopecks, setCoursePriceKopecks] = useState(500000);
   const [purchaseDialogOpen, setPurchaseDialogOpen] = useState(false);
   const [paymentRequestPending, setPaymentRequestPending] = useState(false);
+  const [paymentRequestRejected, setPaymentRequestRejected] = useState(false);
   const [paymentSubmitting, setPaymentSubmitting] = useState(false);
   const autoPurchaseShownRef = useRef(false);
   const [dataLoading, setDataLoading] = useState(true);
@@ -294,10 +295,10 @@ function Dashboard() {
           accessUntil: dashboardData.accessUntil ?? null,
         });
         setCoursePriceKopecks(dashboardData.coursePriceKopecks ?? 500000);
-        setPaymentRequestPending(
-          (dashboardData.paymentRequest as { status?: string } | null)?.status ===
-            "awaiting_confirmation",
-        );
+        const paymentRequestStatus = (dashboardData.paymentRequest as { status?: string } | null)
+          ?.status;
+        setPaymentRequestPending(paymentRequestStatus === "awaiting_confirmation");
+        setPaymentRequestRejected(paymentRequestStatus === "rejected");
         loadedUserIdRef.current = user.id;
       } finally {
         if (!cancelled) setDataLoading(false);
@@ -316,6 +317,12 @@ function Dashboard() {
     const firstLessonId = lessons.find((lesson) => lesson.day_number === 1)?.id;
     if (!firstLessonId || !completedIds.has(firstLessonId)) return;
 
+    if (paymentRequestRejected) {
+      autoPurchaseShownRef.current = true;
+      setPurchaseDialogOpen(true);
+      return;
+    }
+
     const storageKey = `startqa:first-lesson-purchase-shown:${user.id}`;
     try {
       if (window.localStorage.getItem(storageKey) === "1") return;
@@ -333,6 +340,7 @@ function Dashboard() {
     isAdmin,
     lessons,
     loading,
+    paymentRequestRejected,
     user,
   ]);
 
@@ -394,6 +402,7 @@ function Dashboard() {
     try {
       await submitStudentPaymentRequest({ data: { accessToken: session.access_token } });
       setPaymentRequestPending(true);
+      setPaymentRequestRejected(false);
       setPurchaseDialogOpen(false);
       toast.success("Заявка отправлена. Наставник проверит оплату.");
     } catch (error) {
@@ -417,7 +426,7 @@ function Dashboard() {
     <div className="min-h-screen bg-[var(--gradient-soft)] text-foreground">
       <CompletionConfetti enabled={isCourseCompleted} storageKey={user.id} />
       <Dialog open={purchaseDialogOpen} onOpenChange={setPurchaseDialogOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
+        <DialogContent id="full-course" className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
           <DialogHeader className="pr-7 text-center sm:text-center">
             <div className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-primary-soft text-primary">
               <img src={archieAvatar} alt="" className="h-12 w-12 rounded-full object-cover" />
@@ -498,6 +507,12 @@ function Dashboard() {
           {paymentRequestPending && (
             <div className="rounded-xl bg-emerald-50 px-4 py-3 text-center text-sm font-semibold text-emerald-800">
               <CheckCircle2 className="mr-2 inline h-4 w-4" /> Ожидаем подтверждения оплаты
+            </div>
+          )}
+          {paymentRequestRejected && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-amber-900">
+              Оплата не подтверждена. Перевод пока не найден. Проверь оплату и нажми «Я оплатил» ещё
+              раз после перевода.
             </div>
           )}
           <div className="space-y-2">
@@ -783,7 +798,11 @@ function Dashboard() {
                   className="w-full bg-white text-primary hover:bg-white/90"
                   onClick={() => setPurchaseDialogOpen(true)}
                 >
-                  {paymentRequestPending ? "Оплата на проверке" : "Открыть полный курс"}
+                  {paymentRequestPending
+                    ? "Оплата на проверке"
+                    : paymentRequestRejected
+                      ? "Повторно сообщить об оплате"
+                      : "Открыть полный курс"}
                 </Button>
               </div>
             </aside>

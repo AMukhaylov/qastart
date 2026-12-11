@@ -9,6 +9,7 @@ import {
 } from "./admin-auth.server";
 import { courseDate, courseDay, courseStartFromDate } from "@/lib/course-schedule";
 import { buildHomeworkSnapshots, countHomeworkTimings } from "@/lib/course-homework";
+import { notifyStudentPaymentRejected } from "./notifications.server";
 
 const adminAccessInput = z.object({ accessToken: z.string().min(20) });
 const studentIdInput = adminAccessInput.extend({ userId: z.string().uuid() });
@@ -177,6 +178,7 @@ export const listAdminStudentsOverview = createServerFn({ method: "POST" })
       { data: quizAttempts, error: quizAttemptsError },
       { data: certificates, error: certificatesError },
       { data: quizSettings, error: quizSettingsError },
+      { data: paymentRequests, error: paymentRequestsError },
     ] = await Promise.all([
       (supabaseAdmin as any)
         .from("profiles")
@@ -221,6 +223,11 @@ export const listAdminStudentsOverview = createServerFn({ method: "POST" })
         .select("max_attempts")
         .eq("id", true)
         .maybeSingle(),
+      (supabaseAdmin as any)
+        .from("course_payment_requests")
+        .select("id,user_id,status,created_at")
+        .eq("status", "awaiting_confirmation")
+        .order("created_at", { ascending: false }),
     ]);
     for (const error of [
       profilesError,
@@ -237,6 +244,7 @@ export const listAdminStudentsOverview = createServerFn({ method: "POST" })
       quizAttemptsError,
       certificatesError,
       quizSettingsError,
+      paymentRequestsError,
     ]) {
       if (error) throw error;
     }
@@ -254,6 +262,12 @@ export const listAdminStudentsOverview = createServerFn({ method: "POST" })
       const current = paidOrdersByUser.get(order.user_id) ?? [];
       current.push(order);
       paidOrdersByUser.set(order.user_id, current);
+    }
+    const pendingPaymentByUser = new Map<string, any>();
+    for (const request of paymentRequests ?? []) {
+      if (!pendingPaymentByUser.has(request.user_id)) {
+        pendingPaymentByUser.set(request.user_id, request);
+      }
     }
     const completed = new Map<string, number>();
     (progress ?? []).forEach((item) =>
@@ -370,6 +384,7 @@ export const listAdminStudentsOverview = createServerFn({ method: "POST" })
                 : "none") as "paid" | "free_full" | "trial" | "none",
           paid_amount_kopecks: activePaidOrder?.total_kopecks ?? null,
           paid_at: activePaidOrder?.paid_at ?? null,
+          paymentRequest: pendingPaymentByUser.get(user.id) ?? null,
           enrollment,
           currentDay,
           currentAvailableLesson: currentDay ? Math.min(currentDay, 14) : 0,
@@ -411,6 +426,10 @@ const studentIdsInput = adminAccessInput.extend({
   studentIds: z.array(z.string().uuid()).min(1).max(1000),
 });
 const fullPaymentInput = studentIdInput.extend({ paid: z.boolean() });
+const rejectPaymentRequestInput = adminAccessInput.extend({
+  requestId: z.string().uuid(),
+  userId: z.string().uuid(),
+});
 
 export const archiveAdminStudents = createServerFn({ method: "POST" })
   .inputValidator((data) => studentIdsInput.parse(data))
@@ -458,6 +477,29 @@ export const setAdminStudentFullPayment = createServerFn({ method: "POST" })
       if (requestError) throw requestError;
     }
     return result;
+  });
+
+export const rejectAdminStudentPaymentRequest = createServerFn({ method: "POST" })
+  .inputValidator((data) => rejectPaymentRequestInput.parse(data))
+  .handler(async ({ data }) => {
+    const actorId = await assertAdmin(data.accessToken);
+    const db = supabaseAdmin as never as { from: (name: string) => any };
+    const { data: request, error } = await db
+      .from("course_payment_requests")
+      .update({
+        status: "rejected",
+        reviewed_at: new Date().toISOString(),
+        reviewed_by: actorId,
+      })
+      .eq("id", data.requestId)
+      .eq("user_id", data.userId)
+      .eq("status", "awaiting_confirmation")
+      .select("id,user_id")
+      .maybeSingle();
+    if (error) throw error;
+    if (!request) throw new Error("Заявка уже обработана или не найдена");
+    await notifyStudentPaymentRejected({ requestId: request.id, userId: request.user_id });
+    return { rejected: true };
   });
 
 export const createAdminStudent = createServerFn({ method: "POST" })

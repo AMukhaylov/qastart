@@ -61,6 +61,8 @@ test("order totals use kopecks and reject impossible discounts", () => {
 test("payment transitions prevent self approval and repeated confirmation", () => {
   assert.equal(canTransitionPayment("awaiting_payment", "awaiting_confirmation"), true);
   assert.equal(canTransitionPayment("awaiting_payment", "paid"), false);
+  assert.equal(canTransitionPayment("awaiting_confirmation", "rejected"), true);
+  assert.equal(canTransitionPayment("rejected", "awaiting_confirmation"), true);
   assert.equal(canTransitionPayment("paid", "paid"), false);
 });
 
