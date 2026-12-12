@@ -2,8 +2,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { LegalPage, LegalSection } from "@/components/legal-page";
+import { publicSeo } from "@/lib/seo";
 
 export const Route = createFileRoute("/offer")({
+  head: () =>
+    publicSeo({
+      title: "Публичная оферта онлайн-курса QA Start",
+      description:
+        "Условия обучения на онлайн-курсе QA Start по тестированию программного обеспечения.",
+      path: "/offer",
+    }),
   component: OfferPage,
 });
 

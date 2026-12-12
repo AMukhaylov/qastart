@@ -3,8 +3,16 @@ import { Mail, MessageCircle, ShieldCheck } from "lucide-react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { LegalPage } from "@/components/legal-page";
+import { publicSeo } from "@/lib/seo";
 
 export const Route = createFileRoute("/contacts")({
+  head: () =>
+    publicSeo({
+      title: "Контакты QA Start — поддержка курса по тестированию",
+      description:
+        "Как связаться с поддержкой QA Start по вопросам обучения, оплаты и доступа к курсу.",
+      path: "/contacts",
+    }),
   component: ContactsPage,
 });
 

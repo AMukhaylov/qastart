@@ -2,8 +2,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { LegalPage, LegalSection } from "@/components/legal-page";
+import { publicSeo } from "@/lib/seo";
 
 export const Route = createFileRoute("/privacy")({
+  head: () =>
+    publicSeo({
+      title: "Политика конфиденциальности | QA Start",
+      description:
+        "Как QA Start обрабатывает и защищает данные пользователей курса по тестированию.",
+      path: "/privacy",
+    }),
   component: PrivacyPage,
 });
 

@@ -1,3 +1,7 @@
+import json
+import re
+from xml.etree import ElementTree
+
 import pytest
 
 
@@ -51,6 +55,61 @@ def test_production_compresses_html_for_faster_page_loads(http, settings):
 
     assert response.status_code == 200
     assert "gzip" in response.headers.get("content-encoding", "").lower()
+
+
+def test_public_seo_pages_have_unique_indexable_canonicals(http, settings):
+    expected_pages = {
+        "/": "Онлайн-курс QA с нуля",
+        "/offer": "Публичная оферта онлайн-курса QA Start",
+        "/privacy": "Политика конфиденциальности | QA Start",
+        "/contacts": "Контакты QA Start",
+    }
+
+    for path, title_prefix in expected_pages.items():
+        response = http.get(settings.url(path), timeout=20)
+        assert response.status_code == 200
+        assert f"<link rel=\"canonical\" href=\"https://startqa.ru{path}" in response.text
+        assert 'name="robots" content="index,follow"' in response.text
+        assert re.search(r"<title>[^<]*" + re.escape(title_prefix), response.text)
+        if path == "/":
+            schema = re.search(
+                r'<script type="application/ld\+json">(.*?)</script>', response.text, re.DOTALL
+            )
+            assert schema
+            website = json.loads(schema.group(1))
+            assert website["@type"] == "WebSite"
+            assert website["name"] == "QA Start"
+            assert website["url"] == "https://startqa.ru/"
+
+
+def test_private_pages_are_not_indexed_and_have_no_homepage_canonical(http, settings):
+    for path in ["/auth", "/admin/login", "/dashboard", "/lessons/1"]:
+        response = http.get(settings.url(path), timeout=20)
+        assert response.status_code == 200
+        assert 'name="robots" content="noindex,follow"' in response.text
+        assert 'rel="canonical"' not in response.text
+
+
+def test_robots_and_sitemap_publish_only_canonical_public_pages(http, settings):
+    robots = http.get(settings.url("/robots.txt"), timeout=20)
+    sitemap = http.get(settings.url("/sitemap.xml"), timeout=20)
+
+    assert robots.status_code == 200
+    assert "Sitemap: https://startqa.ru/sitemap.xml" in robots.text
+    assert sitemap.status_code == 200
+    sitemap_xml = ElementTree.fromstring(sitemap.content)
+    namespace = {"sitemap": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    urls = {
+        element.text
+        for element in sitemap_xml.findall("sitemap:url/sitemap:loc", namespace)
+        if element.text
+    }
+    assert urls == {
+        "https://startqa.ru/",
+        "https://startqa.ru/offer",
+        "https://startqa.ru/privacy",
+        "https://startqa.ru/contacts",
+    }
 
 
 def test_avatar_endpoint_requires_authentication(http, settings):

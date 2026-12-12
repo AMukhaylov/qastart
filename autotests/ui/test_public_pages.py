@@ -39,11 +39,16 @@ def test_homepage_has_course_program_and_vk_contact(page, browser_supabase_confi
     assert actual_titles == PROGRAM_TITLES
 
 
-def test_hidden_application_version_is_present(page):
-    page.goto(f"/?qa_regression={time.time_ns()}", wait_until="domcontentloaded")
-    version = page.locator('meta[name="app-version"]').get_attribute("content")
+def test_homepage_has_current_search_metadata(page):
+    response = page.goto(f"/?qa_regression={time.time_ns()}", wait_until="domcontentloaded")
 
-    assert version and re.fullmatch(r"v\d+\.\d+\.\d+", version)
+    assert response and response.status == 200
+    expect(page).to_have_title(re.compile("Онлайн-курс QA с нуля"))
+    expect(page.locator('meta[name="description"]')).to_have_attribute(
+        "content", re.compile("Курс тестировщика для начинающих")
+    )
+    expect(page.locator('meta[name="robots"]')).to_have_attribute("content", "index,follow")
+    expect(page.locator('link[rel="canonical"]')).to_have_attribute("href", "https://startqa.ru/")
 
 
 def test_homepage_is_usable_on_mobile(page, browser_supabase_config):

@@ -55,44 +55,13 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "QA Start — тест-драйв профессии за 14 дней вместо долгого и дорогого обучения." },
+      { title: "QA Start — онлайн-курс по тестированию ПО с нуля" },
       {
         name: "description",
         content:
-          "Интерактивный курс по тестированию для начинающих: 14 уроков, практика, домашние задания, поддержка наставника и итоговый сертификат.",
+          "Онлайн-курс QA Start: основы тестирования ПО, практика, домашние задания и поддержка наставника.",
       },
-      { name: "author", content: "QA школа" },
-      { name: "app-version", content: "v0.5.105" },
-      {
-        property: "og:title",
-        content: "QA Start — тест-драйв профессии за 14 дней вместо долгого и дорогого обучения.",
-      },
-      {
-        property: "og:description",
-        content:
-          "Начни путь в QA: 14 интерактивных уроков с практикой, домашними заданиями и поддержкой наставника.",
-      },
-      { property: "og:image", content: "https://startqa.ru/og-image.png?v=2" },
-      { property: "og:image:secure_url", content: "https://startqa.ru/og-image.png?v=2" },
-      { property: "og:image:type", content: "image/png" },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "Логотип QA Start — курс QA с нуля" },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://startqa.ru/" },
-      { property: "og:site_name", content: "QA Start" },
-      { name: "twitter:card", content: "summary_large_image" },
-      {
-        name: "twitter:title",
-        content: "QA Start — тест-драйв профессии за 14 дней вместо долгого и дорогого обучения.",
-      },
-      {
-        name: "twitter:description",
-        content:
-          "Начни путь в QA: 14 интерактивных уроков с практикой, домашними заданиями и поддержкой наставника.",
-      },
-      { name: "twitter:image", content: "https://startqa.ru/og-image.png?v=2" },
-      { name: "twitter:image:alt", content: "Логотип QA Start — курс QA с нуля" },
+      { name: "robots", content: "noindex,follow" },
     ],
     links: [
       {
@@ -110,10 +79,6 @@ export const Route = createRootRoute({
         rel: "apple-touch-icon",
         href: "/favicon.png?v=12",
         sizes: "1280x1280",
-      },
-      {
-        rel: "canonical",
-        href: "https://startqa.ru/",
       },
       {
         rel: "stylesheet",
