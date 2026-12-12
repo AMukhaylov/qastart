@@ -49,7 +49,8 @@ test("recording links are validated server-side and replace the live-meeting act
     new URL("../../src/routes/dashboard.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(server, /recordingUrl:[\s\S]*?refine\(isHttpsUrl/);
+  assert.match(server, /const httpsUrl = z[\s\S]*?\.refine\(/);
+  assert.match(server, /recordingUrl: httpsUrl\.default\(""\)/);
   assert.match(server, /recording_url: data\.recordingUrl/);
   assert.match(dashboard, /meeting\.recording_url \?\s*\([\s\S]*?Посмотреть запись/);
   assert.match(dashboard, /Подключиться к встрече/);

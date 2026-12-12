@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 
-const REMINDER_MINUTES = [60, 15];
+const REMINDER_MINUTES = [1440, 60];
 const REMINDER_CATCH_UP_MS = 12 * 60 * 1000;
 const CHECK_INTERVAL_MS = 30 * 1000;
 const NETWORK_RETRY_DELAYS_MS = [1_000, 2_500];
@@ -140,10 +140,11 @@ async function getMeetingRecipients(client, meetingId, activeStudentIds) {
 }
 
 async function sendReminder(client, meeting, studentId, minutes) {
+  const label = minutes === 1440 ? "через 24 часа" : "через час";
   const notification = {
     recipient_user_id: studentId,
     type: "meeting_reminder",
-    title: minutes === 60 ? "Встреча начнётся через час" : "Встреча начнётся через 15 минут",
+    title: `Встреча начнётся ${label}`,
     body: `${meeting.title}. ${formatMoscowStart(meeting.starts_at)} по Москве.`,
     link: "/dashboard",
     metadata: { targetType: "meeting", targetId: meeting.id, reminderMinutes: minutes },
@@ -158,14 +159,35 @@ async function sendReminder(client, meeting, studentId, minutes) {
   if (data?.length) await sendPushForNotification(client, studentId, notification);
 }
 
+async function sendConsultationReminder(client, booking, slot, recipientId, minutes) {
+  const label = minutes === 1440 ? "через 24 часа" : "через час";
+  const notification = {
+    recipient_user_id: recipientId,
+    type: "meeting_reminder",
+    title: `Консультация начнётся ${label}`,
+    body: `${booking.student_name || "Встреча с наставником"}. ${formatMoscowStart(slot.starts_at)} по Москве.`,
+    link: "/dashboard#mentor-card",
+    metadata: { targetType: "consultation", targetId: booking.id, reminderMinutes: minutes },
+    event_key: `consultation:${booking.id}:reminder:${minutes}:${recipientId}`,
+  };
+  const { data, error } = await client
+    .from("notifications")
+    .upsert(notification, { onConflict: "event_key", ignoreDuplicates: true })
+    .select("id");
+  if (error) throw error;
+  if (data?.length) await sendPushForNotification(client, recipientId, notification);
+}
+
 export async function runMeetingReminderCheck(now = new Date()) {
   const client = getAdminClient();
   const from = new Date(now.getTime() - REMINDER_CATCH_UP_MS).toISOString();
   const to = new Date(now.getTime() + 60 * 60 * 1000).toISOString();
   const { data: meetings, error } = await client
     .from("course_meetings")
-    .select("id,title,starts_at")
+    .select("id,title,starts_at,status,archived_at")
     .eq("is_published", true)
+    .eq("status", "scheduled")
+    .is("archived_at", null)
     .not("starts_at", "is", null)
     .gte("starts_at", from)
     .lte("starts_at", to);
@@ -181,6 +203,53 @@ export async function runMeetingReminderCheck(now = new Date()) {
     for (const minutes of dueReminders) {
       for (const studentId of recipients) {
         await sendReminder(client, meeting, studentId, minutes);
+        delivered += 1;
+      }
+    }
+  }
+
+  const { data: bookings, error: bookingsError } = await client
+    .from("individual_consultations")
+    .select("id,student_id,slot_id,status")
+    .eq("status", "booked");
+  if (bookingsError) throw bookingsError;
+  const slotIds = [...new Set((bookings ?? []).map((booking) => booking.slot_id))];
+  if (!slotIds.length) return delivered;
+  const { data: slots, error: slotsError } = await client
+    .from("consultation_slots")
+    .select("id,starts_at,ends_at")
+    .in("id", slotIds)
+    .gte("starts_at", from)
+    .lte("starts_at", to);
+  if (slotsError) throw slotsError;
+  const slotById = new Map((slots ?? []).map((slot) => [slot.id, slot]));
+  const [{ data: admins, error: adminsError }, { data: profiles, error: profilesError }] =
+    await Promise.all([
+      client.from("user_roles").select("user_id").eq("role", "admin"),
+      client.from("profiles").select("id,full_name"),
+    ]);
+  if (adminsError) throw adminsError;
+  if (profilesError) throw profilesError;
+  const adminIds = [...new Set((admins ?? []).map((row) => row.user_id))];
+  const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+  for (const booking of bookings ?? []) {
+    const slot = slotById.get(booking.slot_id);
+    if (!slot) continue;
+    const dueReminders = getDueMeetingReminders(slot.starts_at, now.getTime());
+    for (const minutes of dueReminders) {
+      const recipients = [...new Set([booking.student_id, ...adminIds])];
+      for (const recipientId of recipients) {
+        await sendConsultationReminder(
+          client,
+          {
+            ...booking,
+            student_name:
+              profileById.get(booking.student_id)?.full_name ?? "Консультация с наставником",
+          },
+          slot,
+          recipientId,
+          minutes,
+        );
         delivered += 1;
       }
     }

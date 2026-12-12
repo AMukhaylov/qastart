@@ -11,7 +11,11 @@ type NotificationType =
   | "course_payment_reported"
   | "course_payment_rejected"
   | "student_registered"
-  | "course_payment_confirmed";
+  | "course_payment_confirmed"
+  | "meeting_booked"
+  | "meeting_changed"
+  | "meeting_cancelled"
+  | "meeting_link_added";
 
 type NotificationInput = {
   recipientUserId: string;

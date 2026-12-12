@@ -9,7 +9,7 @@ import {
   type ArchieProviderId,
 } from "@/lib/archie";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import type { Json } from "@/integrations/supabase/types";
+import type { Json, TablesInsert } from "@/integrations/supabase/types";
 import { decryptProviderKey, encryptProviderKey, maskProviderKey } from "./archie-crypto.server";
 
 export const DEFAULT_ARCHIE_FIRST_LESSON_GREETINGS = [
@@ -195,7 +195,7 @@ export async function saveArchieSettings(
   };
   const { data, error } = await supabaseAdmin
     .from("archie_settings")
-    .upsert(next)
+    .upsert(next as unknown as TablesInsert<"archie_settings">)
     .select("*")
     .single();
   if (error) throw error;

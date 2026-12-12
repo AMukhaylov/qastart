@@ -70,6 +70,7 @@ import { applyFinalQuizCompletion } from "@/lib/course-completion";
 import { getAcceptedSqlHomeworkLessonIds } from "@/lib/homework-status";
 import { openCoursePaymentEventName } from "@/lib/notification-navigation";
 import { listPublishedMeetings } from "@/server/meetings.functions";
+import { StudentMeetingPortal } from "@/components/student-meeting-portal";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatCourseDate, lessonOpensAt } from "@/lib/course-schedule";
 import { formatMoscowDateTime } from "@/lib/moscow-time";
@@ -1249,6 +1250,7 @@ function Dashboard() {
                 Опытный QA-специалист поддержит на курсе, ответит на вопросы и поможет, если что-то
                 не получается.
               </p>
+              {session?.access_token && <StudentMeetingPortal accessToken={session.access_token} />}
               <Button
                 asChild
                 variant="outline"
