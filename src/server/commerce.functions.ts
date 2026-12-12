@@ -43,7 +43,13 @@ export const getAdminCommerceData = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const roles = await getRolesForAccessToken(data.accessToken);
     if (!roles.includes("admin")) throw new Error("Недостаточно прав");
-    const [{ data: settings, error }, { data: orders, error: ordersError }] = await Promise.all([
+    const [
+      { data: settings, error },
+      { data: orders, error: ordersError, count: orderCount },
+      { count: awaitingCount, error: awaitingCountError },
+      { count: paidCount, error: paidCountError },
+      { data: lessons, error: lessonsError },
+    ] = await Promise.all([
       (supabaseAdmin as never as { from: (name: string) => any })
         .from("commerce_settings")
         .select("*")
@@ -52,15 +58,56 @@ export const getAdminCommerceData = createServerFn({ method: "POST" })
       (supabaseAdmin as never as { from: (name: string) => any })
         .from("course_orders")
         .select(
-          "id,order_number,user_id,status,format,price_kopecks,discount_kopecks,total_kopecks,payment_details,created_at,reported_at,paid_at,reviewed_by,admin_recorded,access_revoked_at",
+          "id,order_number,user_id,status,format,price_kopecks,discount_kopecks,total_kopecks,payment_details,admin_comment,bank_reference,created_at,reported_at,paid_at,reviewed_by,admin_recorded,access_revoked_at,access_revoked_by",
+          { count: "exact" },
         )
         .order("created_at", { ascending: false })
-        .limit(200),
+        .order("id", { ascending: true })
+        .range(0, 999),
+      (supabaseAdmin as never as { from: (name: string) => any })
+        .from("course_orders")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "awaiting_confirmation"),
+      (supabaseAdmin as never as { from: (name: string) => any })
+        .from("course_orders")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "paid"),
+      supabaseAdmin.from("lessons").select("day_number").order("day_number"),
     ]);
     if (error) throw error;
     if (ordersError) throw ordersError;
+    if (awaitingCountError) throw awaitingCountError;
+    if (paidCountError) throw paidCountError;
+    if (lessonsError) throw lessonsError;
+    const allOrders = [...(orders ?? [])];
+    for (let offset = allOrders.length; offset < (orderCount ?? allOrders.length); offset += 1000) {
+      const { data: nextOrders, error: nextOrdersError } = await (
+        supabaseAdmin as never as { from: (name: string) => any }
+      )
+        .from("course_orders")
+        .select(
+          "id,order_number,user_id,status,format,price_kopecks,discount_kopecks,total_kopecks,payment_details,admin_comment,bank_reference,created_at,reported_at,paid_at,reviewed_by,admin_recorded,access_revoked_at,access_revoked_by",
+        )
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(offset, offset + 999);
+      if (nextOrdersError) throw nextOrdersError;
+      if (!nextOrders?.length) break;
+      allOrders.push(...nextOrders);
+    }
     const userIds: string[] = Array.from(
-      new Set<string>((orders ?? []).map((order: { user_id: string }) => String(order.user_id))),
+      new Set<string>(
+        allOrders.flatMap(
+          (order: {
+            user_id: string;
+            reviewed_by: string | null;
+            access_revoked_by: string | null;
+          }) =>
+            [order.user_id, order.reviewed_by, order.access_revoked_by].filter((id): id is string =>
+              Boolean(id),
+            ),
+        ),
+      ),
     );
     const { data: profiles, error: profilesError } = userIds.length
       ? await supabaseAdmin.from("profiles").select("id,full_name,login").in("id", userIds)
@@ -69,10 +116,26 @@ export const getAdminCommerceData = createServerFn({ method: "POST" })
     const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
     return {
       settings,
-      orders: (orders ?? []).map((order: { user_id: string }) => ({
-        ...order,
-        student: profileById.get(order.user_id) ?? null,
-      })),
+      counts: {
+        total: orderCount ?? allOrders.length,
+        awaitingConfirmation: awaitingCount ?? 0,
+        paid: paidCount ?? 0,
+      },
+      lessonDays: [...new Set((lessons ?? []).map((lesson) => lesson.day_number))],
+      orders: allOrders.map(
+        (order: {
+          user_id: string;
+          reviewed_by: string | null;
+          access_revoked_by: string | null;
+        }) => ({
+          ...order,
+          student: profileById.get(order.user_id) ?? null,
+          reviewer: order.reviewed_by ? (profileById.get(order.reviewed_by) ?? null) : null,
+          accessRevoker: order.access_revoked_by
+            ? (profileById.get(order.access_revoked_by) ?? null)
+            : null,
+        }),
+      ),
     };
   });
 
