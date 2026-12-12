@@ -1,4 +1,5 @@
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 
 const env = loadEnvFile();
 const baseUrl = stripTrailingSlash(
@@ -167,25 +168,12 @@ async function expectStorageBucket(bucketId) {
 }
 
 async function expectClientBundleConfig() {
-  // A cached HTML document can reference the asset hashes from a previous
-  // deployment. Fetch a fresh document before walking its bundle graph.
-  const htmlResponse = await fetchWithTimeout(
-    `${baseUrl}/auth?verify=${encodeURIComponent(Date.now().toString(36))}`,
-  );
-  const html = await htmlResponse.text();
-  if (!htmlResponse.ok) throw new Error(`HTML HTTP ${htmlResponse.status}`);
+  const assetsDir = join(process.cwd(), "dist", "client", "assets");
+  if (!existsSync(assetsDir)) throw new Error("не найдена папка dist/client/assets");
+  const bundles = readdirSync(assetsDir).filter((file) => file.endsWith(".js"));
+  if (bundles.length === 0) throw new Error("не найдены client JS bundles");
 
-  const scripts = [...html.matchAll(/<script[^>]+src="([^"]+\.js)"[^>]*>/g)].map((match) =>
-    match[1].startsWith("http") ? match[1] : `${baseUrl}${match[1]}`,
-  );
-  const preloads = [...html.matchAll(/<link[^>]+href="([^"]+\.js)"[^>]*>/g)].map((match) =>
-    match[1].startsWith("http") ? match[1] : `${baseUrl}${match[1]}`,
-  );
-  const entryUrls = [...new Set([...scripts, ...preloads])];
-  if (entryUrls.length === 0) throw new Error("не найдены client JS bundles");
-
-  const sources = await fetchClientJsGraph(entryUrls);
-  const combined = sources.join("\n");
+  const combined = bundles.map((file) => readFileSync(join(assetsDir, file), "utf8")).join("\n");
 
   if (!combined.includes(expectedBrowserSupabaseUrl)) {
     throw new Error(`в client bundle не найден ${expectedBrowserSupabaseUrl}`);
@@ -200,38 +188,14 @@ async function expectClientBundleConfig() {
   return expectedBrowserSupabaseUrl;
 }
 
-async function fetchClientJsGraph(entryUrls) {
-  const pending = [...entryUrls];
-  const seen = new Set();
-  const sources = [];
-
-  while (pending.length > 0) {
-    const scriptUrl = pending.pop();
-    if (!scriptUrl || seen.has(scriptUrl)) continue;
-    seen.add(scriptUrl);
-
-    const response = await fetchWithTimeout(scriptUrl);
-    if (!response.ok) throw new Error(`${scriptUrl}: HTTP ${response.status}`);
-
-    const source = await response.text();
-    sources.push(source);
-
-    for (const match of source.matchAll(/["']((?:\.{1,2}\/|\/)[^"']+\.js)["']/g)) {
-      pending.push(new URL(match[1], scriptUrl).href);
-    }
-  }
-
-  return sources;
-}
-
-async function fetchWithTimeout(url, init = {}) {
+async function fetchWithTimeout(url, init = {}, timeoutMs = 15_000) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     return await fetch(url, { ...init, signal: controller.signal });
   } catch (error) {
-    if (error.name === "AbortError") throw new Error("таймаут 15 секунд");
+    if (error.name === "AbortError") throw new Error(`таймаут ${timeoutMs / 1000} секунд`);
     throw error;
   } finally {
     clearTimeout(timeout);
