@@ -27,6 +27,19 @@ test("application workflow allows only the configured statuses", () => {
   assert.deepEqual(APPLICATION_STATUSES, ["new", "contacted", "confirmed", "declined"]);
 });
 
+test("the retired applications section is removed from navigation and redirects old links", () => {
+  const admin = readFileSync(new URL("../../src/routes/admin.tsx", import.meta.url), "utf8");
+  const retiredRoute = readFileSync(
+    new URL("../../src/routes/admin.applications.tsx", import.meta.url),
+    "utf8",
+  );
+  const prodSmoke = readFileSync(new URL("../../scripts/prod-smoke.mjs", import.meta.url), "utf8");
+
+  assert.doesNotMatch(admin, /to: "\/admin\/applications"/);
+  assert.match(retiredRoute, /beforeLoad:[\s\S]*?throw redirect\(\{ to: "\/admin\/students" \}\)/);
+  assert.match(prodSmoke, /expectRedirect\("\/admin\/applications", "\/admin\/students"\)/);
+});
+
 test("application data and status mutation are inaccessible to public Supabase roles", () => {
   const migration = readFileSync(
     new URL("../../supabase/migrations/20261116165438_qastart_applications.sql", import.meta.url),

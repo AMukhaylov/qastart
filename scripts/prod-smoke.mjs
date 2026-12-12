@@ -26,6 +26,7 @@ const checks = [
   ["Главная", () => expectHtml("/")],
   ["Вход", () => expectHtml("/auth")],
   ["Админ-вход", () => expectHtml("/admin/login")],
+  ["Удалённый раздел заявок", () => expectRedirect("/admin/applications", "/admin/students")],
   ["Удалённый OAuth callback", () => expectStatus("/auth/callback", 404)],
   ["Удалённые приглашения", () => expectStatus("/admin/invites", 404)],
   ["Политика", () => expectHtml("/privacy")],
@@ -100,6 +101,21 @@ async function expectStatus(path, expectedStatus) {
   }
 
   return `HTTP ${response.status}`;
+}
+
+async function expectRedirect(path, expectedPath) {
+  const response = await fetchWithTimeout(`${baseUrl}${path}`, { redirect: "manual" });
+  await response.arrayBuffer();
+  const locationHeader = response.headers.get("location");
+  const location = locationHeader ? new URL(locationHeader, baseUrl) : null;
+
+  if (![301, 302, 303, 307, 308].includes(response.status) || location?.pathname !== expectedPath) {
+    throw new Error(
+      `ожидался redirect на ${expectedPath}, получен HTTP ${response.status} ${location?.pathname ?? ""}`,
+    );
+  }
+
+  return `HTTP ${response.status} → ${location.pathname}`;
 }
 
 async function expectSupabase(path, okStatuses) {

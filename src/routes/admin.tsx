@@ -16,7 +16,6 @@ import {
   MessageSquareText,
   PanelLeftClose,
   PanelLeftOpen,
-  UserRoundPlus,
   Users,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -62,10 +61,7 @@ const navigationGroups = [
   },
   {
     label: "Управление",
-    items: [
-      { to: "/admin/applications", label: "Заявки", icon: UserRoundPlus },
-      { to: "/admin/commerce", label: "Оплаты и курс", icon: CircleDollarSign },
-    ],
+    items: [{ to: "/admin/commerce", label: "Оплаты и курс", icon: CircleDollarSign }],
   },
 ] as const;
 

@@ -4,6 +4,8 @@
 
 **Админка Арчи 0.5.187 (2026-12-12):** TS unit — 119 passed; Python unit/contracts — 83 passed; lint/typecheck/build — passed. Авторизованные admin UI сценарии вкладок, черновиков и приветствий добавлены, но пропущены без тестовой admin-учётной записи.
 
+**Админка 0.5.188 (2026-12-12):** устаревшие заявки скрыты из навигации; ссылка со старого URL перенаправляет на студентов. Данные и политика хранения не затрагиваются. Проверка маршрута — `autotests/unit/application-validation.test.ts`.
+
 **0.5.3 homework acceptance metric (2026-10-12):** dashboard now displays accepted homeworks / total course homeworks, with submitted count below. Contract verifies the distinct accepted and sent values. 37 Python contract + 75 TypeScript unit passed; lint/typecheck/build passed.
 
 **0.5.2 dashboard fix (2026-10-12):** обновлён dashboard contract: denominator отображает все домашние задания курса, а выданные/неотправленные задания показываются отдельно. Проверки: 37 Python contract + 75 TypeScript unit passed; lint/typecheck/build passed.
@@ -42,6 +44,7 @@
 | Archie AI security / rate limits | API mode recheck, old history bypass, atomic reservation; 12-way concurrent cap=3 | Контракт: да; staging integration не запускался | Static + opt-in concurrent API integration | `test_archie_security_contract.py`, `test_archie_atomic_rate_limit.py`, `autotests/api/test_archie_rate_limit_concurrency.py` |
 | Cross-user IDOR | Student A attempts to read/update Student B profile | Реальный staging прогон не запускался; доступен opt-in API тест | API integration with two student tokens | `autotests/api/test_cross_user_rls.py` |
 | Admin Archie | Пять вкладок, предупреждение о черновике, редактор сообщений, статистика, подключение и тестовый чат | Частично | UI smoke с admin credentials + static/security contracts | `autotests/ui/test_admin_smoke.py`, `test_archie_security_contract.py` |
+| Admin applications | Устаревший раздел удалён из навигации; старые ссылки ведут к списку студентов | Да | Static route contract + production smoke | `autotests/unit/application-validation.test.ts`, `scripts/prod-smoke.mjs` |
 | Admin students / avatar | Student list and avatar flow | Частично | UI + source contract | `test_admin_smoke.py`, `test_admin_student_avatars.py` |
 | Groups / meetings | Admin views and RLS policy shape | Частично | UI + static SQL | `test_admin_groups_meetings.py`, `test_groups_meetings_rls.py` |
 | Admin lesson editor/import | Preview, export/import format, lesson switch, mobile toolbar | Частично | UI + unit; save-to-DB flow incomplete | `test_admin_smoke.py`, `lesson-package.test.ts` |
