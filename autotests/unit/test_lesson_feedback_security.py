@@ -107,13 +107,25 @@ def test_feedback_skip_is_opt_in_by_group_and_not_writable_from_student_client()
     assert "validateLessonRequirements(userId, lesson.id, lessonBlocks)" in SERVER
     assert 'data?.status === "approved"' in SERVER
     admin_page = (ROOT / "src/routes/admin.feedback.tsx").read_text(encoding="utf-8")
-    assert 'aria-label={`Обязательный итоговый опрос для потока ${selectedGroup.name}`}' in admin_page
-    assert 'aria-label={`Разрешить пропуск опроса потока ${selectedGroup.name}`}' in admin_page
-    assert 'setSelectedGroupId((current)' in admin_page
-    assert "Поток 0 настраивается здесь так же, как любой другой поток." in admin_page
-    assert "Ученики без группы — текущий нулевой поток" not in admin_page
-    assert 'href="/admin/students"' in admin_page
-    assert "Разрешить явно пропустить обязательный опрос урока" in admin_page
+    assert 'aria-label={`${title} для потока ${selectedGroup.name}`}' in admin_page
+    assert '(key === "allow_feedback_skip" && !groupDraft.lesson_feedback_required)' in admin_page
+    assert "Поток 0 настраивается наравне с остальными." in admin_page
+    assert "Сохранить настройки потока" in admin_page
+    assert "saveAdminFeedbackGroupSettings" in admin_page
+
+
+def test_admin_feedback_group_settings_are_validated_and_admin_only():
+    handler = SERVER.split("export const saveAdminFeedbackGroupSettings", 1)[1].split(
+        "export const saveAdminFeedbackDefaults", 1
+    )[0]
+    assert "groupId: z.string().uuid()" in handler
+    assert "lessonRequired: z.boolean()" in handler
+    assert "allowSkip: z.boolean()" in handler
+    assert "courseRequired: z.boolean()" in handler
+    assert "await requireAdmin(data.accessToken)" in handler
+    assert "lesson_feedback_required: data.lessonRequired" in handler
+    assert "allow_feedback_skip: data.allowSkip" in handler
+    assert "course_feedback_required: data.courseRequired" in handler
 
 
 def test_course_survey_policy_is_per_cohort_and_submission_is_server_gated():

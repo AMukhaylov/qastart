@@ -416,6 +416,7 @@ export const getAdminFeedbackData = createServerFn({ method: "POST" })
       profiles,
       studentRoles,
       groups,
+      groupStudents,
       courseFeedback,
       courseTemplate,
     ] = await Promise.all([
@@ -440,8 +441,11 @@ export const getAdminFeedbackData = createServerFn({ method: "POST" })
       supabaseAdmin.from("user_roles").select("user_id").eq("role", "student"),
       supabaseAdmin
         .from("student_groups")
-        .select("id,name,allow_feedback_skip,lesson_feedback_required,course_feedback_required")
+        .select(
+          "id,name,archived_at,allow_feedback_skip,lesson_feedback_required,course_feedback_required",
+        )
         .order("name"),
+      supabaseAdmin.from("group_students").select("group_id,student_id"),
       supabaseAdmin
         .from("course_feedback")
         .select("id,user_id,answers,status,created_at")
@@ -458,6 +462,7 @@ export const getAdminFeedbackData = createServerFn({ method: "POST" })
       profiles,
       studentRoles,
       groups,
+      groupStudents,
       courseFeedback,
       courseTemplate,
     ])
@@ -471,9 +476,37 @@ export const getAdminFeedbackData = createServerFn({ method: "POST" })
       profiles: profiles.data ?? [],
       studentCount: new Set((studentRoles.data ?? []).map((row) => row.user_id)).size,
       groups: groups.data ?? [],
+      groupStudents: groupStudents.data ?? [],
+      studentIds: [...new Set((studentRoles.data ?? []).map((row) => row.user_id))],
       courseFeedback: courseFeedback.data ?? [],
       courseFeedbackQuestions: courseTemplate.data?.questions ?? [],
     };
+  });
+
+export const saveAdminFeedbackGroupSettings = createServerFn({ method: "POST" })
+  .inputValidator((data) =>
+    z
+      .object({
+        accessToken: access,
+        groupId: z.string().uuid(),
+        lessonRequired: z.boolean(),
+        allowSkip: z.boolean(),
+        courseRequired: z.boolean(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
+    await requireAdmin(data.accessToken);
+    const { error } = await supabaseAdmin
+      .from("student_groups")
+      .update({
+        lesson_feedback_required: data.lessonRequired,
+        allow_feedback_skip: data.allowSkip,
+        course_feedback_required: data.courseRequired,
+      })
+      .eq("id", data.groupId);
+    if (error) throw error;
+    return { saved: true };
   });
 
 export const saveAdminFeedbackDefaults = createServerFn({ method: "POST" })
