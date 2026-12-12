@@ -11,6 +11,7 @@ import requests
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(ROOT / ".env")
 load_dotenv(ROOT / ".env.autotests")
 
 
@@ -76,6 +77,16 @@ def settings() -> TestSettings:
         allow_mutation=_as_bool(os.getenv("QA_ALLOW_MUTATION")),
         run_prod_mutation=_as_bool(os.getenv("QA_RUN_PROD_MUTATION")),
     )
+
+
+@pytest.fixture
+def browser_supabase_config(settings: TestSettings) -> None:
+    if settings.is_production:
+        return
+    has_url = os.getenv("VITE_SUPABASE_URL") or os.getenv("SUPABASE_URL")
+    has_key = os.getenv("VITE_SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_PUBLISHABLE_KEY")
+    if not has_url or not has_key:
+        pytest.skip("Set local Supabase URL and publishable key to run hydrated browser flows.")
 
 
 @pytest.fixture(scope="session")

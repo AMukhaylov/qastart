@@ -86,9 +86,10 @@ def test_archie_main_settings_have_an_independent_save_action():
 
 def test_completed_lessons_still_mount_archie_for_pending_one_time_achievements():
     route = (ROOT / "src/routes/lessons.$day.tsx").read_text(encoding="utf-8")
-    render_gate = route.split("<ArchieChat", 1)[0].rsplit("{!isAdmin", 1)[-1]
+    render_gate = route.split("      {!canPreviewAllLessons", 1)[1].split("<ArchieChat", 1)[0]
 
     assert "!completed" not in render_gate
+    assert "lesson.day_number <= availableDay" in render_gate
     assert "studentId={user.id}" in route
     assert "lessonCompleted={completed}" in route
 

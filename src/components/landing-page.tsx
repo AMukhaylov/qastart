@@ -46,7 +46,7 @@ import {
 import { getPublicCourseOffer } from "@/server/commerce.functions";
 import { registerStudent } from "@/server/self-registration.functions";
 import { trackVkGoal } from "@/lib/vk-pixel";
-import archiePortrait from "@/assets/archie-study-transparent.png";
+import archiePortrait from "@/assets/archie-study-transparent.webp";
 import mentorPhoto from "@/assets/mentor-mukhailov.jpg";
 
 function RegistrationError({ message }: { message?: string }) {
@@ -62,50 +62,50 @@ const REGISTRATION_BENEFITS = [
   {
     title: "14 интерактивных уроков.",
     description: "Познакомься с профессией тестировщика через теорию и практические задания.",
-    image: "/images/register-benefits/lessons.png",
+    image: "/images/register-benefits/lessons.webp",
     alt: "Арчи проходит уроки курса и следит за прогрессом",
   },
   {
     title: "Наставник всегда рядом.",
     description: "Получай поддержку практикующего QA-инженера на протяжении обучения.",
-    image: "/images/register-benefits/mentor.png",
+    image: "/images/register-benefits/mentor.webp",
     alt: "Арчи общается с наставником по видеосвязи",
   },
   {
     title: "Персональная проверка заданий.",
     description:
       "Я лично проверю твои работы, объясню ошибки и помогу разобраться в сложных моментах.",
-    image: "/images/register-benefits/homework-review.png",
+    image: "/images/register-benefits/homework-review.webp",
     alt: "Наставник разбирает с Арчи проверенное задание",
   },
   {
     title: "Две индивидуальные консультации.",
     description: "Две личные онлайн-встречи по 60 минут, посвящённые твоим вопросам и развитию.",
-    image: "/images/register-benefits/consultations.png",
+    image: "/images/register-benefits/consultations.webp",
     alt: "Арчи участвует в онлайн-консультациях и планирует время встречи",
   },
   {
     title: "Твой ИИ-помощник Арчи.",
     description: "Поможет разобраться в теории и сложных терминах во время изучения уроков.",
-    image: "/images/register-benefits/archie-assistant.png",
+    image: "/images/register-benefits/archie-assistant.webp",
     alt: "Арчи помогает ученику в диалоге во время обучения",
   },
   {
     title: "Практические тренажёры.",
     description: "Пробуй инструменты тестировщика и закрепляй знания на практике.",
-    image: "/images/register-benefits/practice-lab.png",
+    image: "/images/register-benefits/practice-lab.webp",
     alt: "Арчи исследует интерфейс и находит ошибки в учебной лаборатории",
   },
   {
     title: "Сертификат об обучении.",
     description: "Получи сертификат после успешного прохождения курса.",
-    image: "/images/register-benefits/certificate.png",
+    image: "/images/register-benefits/certificate.webp",
     alt: "Арчи отмечает успешное выполнение заданий и получение сертификата",
   },
   {
     title: "Твоя дорожная карта в IT.",
     description: "Узнай, что изучать дальше и как продолжить развитие в профессии тестировщика.",
-    image: "/images/register-benefits/roadmap.png",
+    image: "/images/register-benefits/roadmap.webp",
     alt: "Арчи строит карьерный маршрут к цели в QA",
   },
 ];

@@ -217,7 +217,7 @@ def test_sql_sandbox_attempts_are_owner_scoped_and_user_sql_is_only_saved_as_dat
     assert "onAttemptSaved\n        ? await onAttemptSaved(task.id, query)" in student_ui
     assert "database.exec(sql)" not in worker
     assert "Проверочный SQL (только для наставника/админа" in admin_ui
-    assert "Ученику этот запрос не показывается" in admin_ui
+    assert "Студенту этот запрос не показывается" in admin_ui
     assert "verificationQuery" not in student_ui
 
 
@@ -453,7 +453,7 @@ def test_lesson_loading_overlaps_schedule_and_content_reads_and_does_not_wait_fo
     assert "if (!access.allowed)" in lesson
     assert "lessonLoadRequestRef" in page
     assert "void loadMessages(currentSubmission, requestId)" in page
-    assert "Не удалось получить список учеников" in (ROOT / "src/routes/admin.students.tsx").read_text(
+    assert "Не удалось получить список студентов" in (ROOT / "src/routes/admin.students.tsx").read_text(
         encoding="utf-8"
     )
 
@@ -462,7 +462,8 @@ def test_dashboard_uses_semantic_homework_status_colors_and_reset_migration_clea
     source = DASHBOARD.read_text(encoding="utf-8")
     reset_sql = RESET_PROGRESS.read_text(encoding="utf-8")
 
-    assert 'CheckCircle2 className="h-4 w-4 text-emerald-600"' in source
+    assert 'iconClassName="text-emerald-600"' in source
+    assert 'className="inline-flex text-emerald-600' in source
     assert "text-blue-600" in source
     for table in (
         "certificates",
@@ -482,7 +483,8 @@ def test_dashboard_refreshes_progress_when_returning_from_a_lesson():
     assert 'if (location.pathname !== "/dashboard") return;' in source
     assert 'label="ДЗ принято"' in source
     assert 'value={`${hwApproved} / ${homeworkSnapshots.length}`}' in source
-    assert 'Отправлено: {homeworkCounts.submitted}' in source
+    assert 'label="ДЗ на проверке"' in source
+    assert 'aria-label="ДЗ на проверке"' in source
     assert "getStudentDashboardData" in source
     dashboard_server = (ROOT / "src/server/dashboard.functions.ts").read_text(encoding="utf-8")
     assert '.from("lesson_blocks")' in dashboard_server
@@ -533,8 +535,10 @@ def test_notifications_are_always_available_and_can_be_cleared():
     assert '.delete()' in source
     assert "clearNotifications" in source
     assert "Очистить" in source
-    assert "Включить уведомления" not in source
-    assert "Уведомления включены" not in source
+    assert 'pushEnabled ? "Push-уведомления включены" : "Включить уведомления в фоне"' in source
+    assert 'Notification.permission === "granted"' in source
+    assert 'navigator.serviceWorker.register("/notification-sw.js")' in source
+    assert 'supabase.from("web_push_subscriptions").upsert(' in source
     assert "Очистить уведомления" in source
     assert 'Notification.permission === "granted"' in source
     assert 'for delete' in migration

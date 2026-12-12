@@ -67,3 +67,33 @@ def test_avatar_upload_requires_authentication(http, settings):
     )
 
     assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    "path,media_type,signature",
+    [
+        ("/favicon.png?v=12", "image/png", b"\x89PNG\r\n\x1a\n"),
+        ("/images/holiday-garland-transparent.webp", "image/webp", b"RIFF"),
+        *[
+            (f"/images/register-benefits/{name}.webp", "image/webp", b"RIFF")
+            for name in (
+                "archie-assistant",
+                "certificate",
+                "consultations",
+                "homework-review",
+                "lessons",
+                "mentor",
+                "practice-lab",
+                "roadmap",
+            )
+        ],
+    ],
+)
+def test_public_brand_and_landing_images_load_as_valid_image_files(http, settings, path, media_type, signature):
+    response = http.get(settings.url(path), timeout=20)
+
+    assert response.status_code == 200
+    assert response.headers.get("content-type", "").lower().startswith(media_type)
+    assert response.content.startswith(signature)
+    if media_type == "image/webp":
+        assert response.content[8:12] == b"WEBP"

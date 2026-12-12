@@ -1,5 +1,14 @@
 # Предрелизный регресс QA START
 
+## Аудит релиза 0.5.186 — 2026-12-12
+
+- Полный безопасный локальный прогон: **110 passed, 28 skipped, 4 deselected**. Пропуски требуют production Nginx/Supabase конфигурации либо авторизованных тестовых учётных данных; mutation-сценарии против production намеренно не запускались.
+- TS unit: **119 passed**; Python unit/contracts: **83 passed**; lint, typecheck и production build: **passed**.
+- Полный безопасный прогон против production: **118 passed, 20 skipped, 4 deselected**. Production UI главной, входа/регистрации и валидации: **8 passed**; HTTP/API, включая 10 изображений и доступы без авторизации: **27 passed**. Smoke скрипт deployment также прошёл страницы, Auth/REST/CORS и Storage.
+- Исправлены устаревшие контракты, следовавшие прошлым DOM-копирайту/структуре; добавлена проверка favicon/WebP response и формата.
+- Роут-аудит: маршруты используются навигацией, auth/recovery callbacks либо redirect; безопасных кандидатов на удаление не найдено, ничего не удалено.
+- Не выполнен production student/admin E2E без отдельных тестовых учётных данных (20 пропусков именно этих сценариев). Mutation-тесты deselected, чтобы не менять production данные. Производственные DB-схема/данные не менялись.
+
 ## Homework acceptance metric 0.5.3 — 2026-10-12
 
 - Dashboard metric теперь использует число принятых ДЗ (`hwApproved`) и показывает его из общего количества заданий курса; под карточкой отображается число отправленных.

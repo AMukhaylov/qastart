@@ -1,5 +1,7 @@
 # Матрица автопокрытия QA START
 
+**Аудит 0.5.186 (2026-12-12):** локально — 110 passed, 28 skipped, 4 deselected; против production — 118 passed, 20 skipped, 4 deselected. TS unit — 119 passed; Python unit/contracts — 83 passed; lint/typecheck/build — passed. Production public UI — 8 passed; public HTTP/API (с asset signatures) — 27 passed. Авторизованные student/admin flows пропущены без тестовых учётных записей; mutation-тесты не запускались против production.
+
 **0.5.3 homework acceptance metric (2026-10-12):** dashboard now displays accepted homeworks / total course homeworks, with submitted count below. Contract verifies the distinct accepted and sent values. 37 Python contract + 75 TypeScript unit passed; lint/typecheck/build passed.
 
 **0.5.2 dashboard fix (2026-10-12):** обновлён dashboard contract: denominator отображает все домашние задания курса, а выданные/неотправленные задания показываются отдельно. Проверки: 37 Python contract + 75 TypeScript unit passed; lint/typecheck/build passed.

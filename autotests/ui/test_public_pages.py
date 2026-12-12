@@ -22,18 +22,21 @@ PROGRAM_TITLES = [
 ]
 
 
-def test_homepage_has_course_program_and_vk_contact(page):
+def test_homepage_has_course_program_and_vk_contact(page, browser_supabase_config):
     response = page.goto(f"/?qa_regression={time.time_ns()}", wait_until="domcontentloaded")
 
     assert response and response.status == 200
     expect(page).to_have_title(re.compile("QA Start"))
-    expect(page.get_by_role("link", name="Войти в кабинет", exact=True)).to_be_visible()
-    vk_link = page.get_by_role("link", name="Записаться на курс", exact=True)
+    expect(page.get_by_role("link", name="Войти", exact=True)).to_be_visible()
+    registration_link = page.locator('a[href="#registration-form"]')
+    expect(registration_link).to_be_visible()
+    expect(registration_link).to_have_text("Попробовать бесплатно")
+    vk_link = page.get_by_role("link", name="Написать в VK", exact=True)
     expect(vk_link).to_be_visible()
     assert vk_link.get_attribute("href") == "https://vk.ru/qa_school"
 
-    for title in PROGRAM_TITLES:
-        assert page.get_by_text(title, exact=True).count() > 0, f"Course title is missing: {title}"
+    actual_titles = page.locator("#program h3").all_text_contents()
+    assert actual_titles == PROGRAM_TITLES
 
 
 def test_hidden_application_version_is_present(page):
@@ -43,7 +46,7 @@ def test_hidden_application_version_is_present(page):
     assert version and re.fullmatch(r"v\d+\.\d+\.\d+", version)
 
 
-def test_homepage_is_usable_on_mobile(page):
+def test_homepage_is_usable_on_mobile(page, browser_supabase_config):
     page.set_viewport_size({"width": 390, "height": 844})
     for attempt in range(2):
         try:
@@ -53,24 +56,28 @@ def test_homepage_is_usable_on_mobile(page):
             if attempt == 1:
                 raise
 
-    cta = page.get_by_role("link", name="Войти в кабинет", exact=True)
+    cta = page.get_by_role("link", name="Войти", exact=True)
     expect(cta).to_be_visible()
     box = cta.bounding_box()
-    assert box and box["width"] > 120
+    assert box and box["width"] >= 104
 
 
-def test_student_login_has_no_self_registration_or_email_field(page):
+def test_student_login_has_a_separate_registration_route_and_no_email_field(
+    page, browser_supabase_config
+):
     page.goto("/auth", wait_until="domcontentloaded")
     page.locator('[data-testid="student-login-ready"][data-hydrated="true"]').wait_for()
 
     expect(page.get_by_role("heading", name="Добро пожаловать в QA Start")).to_be_visible()
     expect(page.locator("#login")).to_be_visible()
     expect(page.locator("#password")).to_be_visible()
-    assert page.get_by_text("Создать аккаунт", exact=True).count() == 0
+    expect(page.get_by_role("link", name="Создать аккаунт", exact=True)).to_have_attribute(
+        "href", "/register"
+    )
     assert page.locator('input[type="email"]').count() == 0
 
 
-def test_student_login_password_visibility_toggle(page):
+def test_student_login_password_visibility_toggle(page, browser_supabase_config):
     page.goto("/auth", wait_until="domcontentloaded")
     page.locator('[data-testid="student-login-ready"][data-hydrated="true"]').wait_for()
     password = page.locator("#password")

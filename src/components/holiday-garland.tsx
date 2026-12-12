@@ -30,7 +30,7 @@ export function HolidayGarland() {
     <div className="holiday-garland" aria-hidden="true">
       <img
         className="holiday-garland-art"
-        src="/images/holiday-garland-transparent.png"
+        src="/images/holiday-garland-transparent.webp"
         alt=""
         draggable={false}
       />

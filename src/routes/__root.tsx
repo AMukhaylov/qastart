@@ -97,18 +97,18 @@ export const Route = createRootRoute({
     links: [
       {
         rel: "icon",
-        href: "/favicon.png?v=11",
+        href: "/favicon.png?v=12",
         type: "image/png",
         sizes: "1280x1280",
       },
       {
         rel: "shortcut icon",
-        href: "/favicon.png?v=11",
+        href: "/favicon.png?v=12",
         type: "image/png",
       },
       {
         rel: "apple-touch-icon",
-        href: "/favicon.png?v=11",
+        href: "/favicon.png?v=12",
         sizes: "1280x1280",
       },
       {
