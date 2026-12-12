@@ -33,6 +33,7 @@ import { formatCourseDate } from "@/lib/course-schedule";
 import type { LessonGuideVariant } from "@/lib/lesson-guide";
 import { isBlockRequired, LessonBlock, stringValue } from "@/lib/interactive-lesson";
 import { useAuth } from "@/hooks/use-auth";
+import { useAutoRefresh } from "@/hooks/use-auto-refresh";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { homeworkMessageHasContent } from "@/lib/homework-message";
@@ -251,6 +252,10 @@ function LessonPage() {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, session?.access_token, dayNum]);
+
+  useAutoRefresh(() => load(), {
+    enabled: Boolean(user) && !authLoading && !loading && !saving && (locked || loadError),
+  });
 
   async function load() {
     const requestId = ++lessonLoadRequestRef.current;

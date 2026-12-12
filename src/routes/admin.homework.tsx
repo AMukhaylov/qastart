@@ -26,6 +26,7 @@ import { HomeworkMessageEditor } from "@/components/homework-message-editor";
 import { LessonRichContent } from "@/components/lesson-rich-content";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
+import { useAutoRefresh } from "@/hooks/use-auto-refresh";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { withRetry } from "@/lib/admin-diagnostics";
@@ -126,6 +127,17 @@ function AdminHomework() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin, targetSubmissionId]);
 
+  useAutoRefresh(() => load(undefined, true), {
+    enabled:
+      isAdmin &&
+      !loading &&
+      !loadError &&
+      !selectedId &&
+      !savingId &&
+      !editingMessageId &&
+      !updatingMessageId,
+  });
+
   useEffect(() => {
     if (!selected || loadedMessageThreads[selected.id]) return;
     void loadMessagesForSubmission(selected);
@@ -133,9 +145,11 @@ function AdminHomework() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected?.id, session?.access_token]);
 
-  async function load(targetId?: string) {
-    setLoading(true);
-    setLoadError(null);
+  async function load(targetId?: string, quiet = false) {
+    if (!quiet) {
+      setLoading(true);
+      setLoadError(null);
+    }
     try {
       if (!session?.access_token) throw new Error("Не удалось подтвердить админ-сессию");
       const statuses: Status[] = ["pending", "awaiting_mentor", "approved", "rejected"];
@@ -216,10 +230,12 @@ function AdminHomework() {
       });
     } catch (error) {
       console.error("Failed to load homework submissions", error);
-      setItems([]);
-      setLoadError("Не удалось загрузить работы. Попробуйте обновить страницу.");
+      if (!quiet) {
+        setItems([]);
+        setLoadError("Не удалось загрузить работы. Попробуйте обновить страницу.");
+      }
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }
 

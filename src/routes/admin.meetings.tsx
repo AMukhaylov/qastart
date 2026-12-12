@@ -32,6 +32,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/use-auth";
+import { useAutoRefresh } from "@/hooks/use-auto-refresh";
 import {
   formatMoscowDateTime,
   fromMoscowDatetimeLocal,
@@ -170,22 +171,30 @@ function AdminMeetings() {
   const [consultDateTo, setConsultDateTo] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
-    if (!session?.access_token) return;
-    setLoading(true);
-    try {
-      setWorkspace(
-        await listAdminMeetingWorkspace({ data: { accessToken: session.access_token } }),
-      );
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Не удалось загрузить расписание");
-    } finally {
-      setLoading(false);
-    }
-  }, [session?.access_token]);
+  const load = useCallback(
+    async (quiet = false) => {
+      if (!session?.access_token) return;
+      if (!quiet) setLoading(true);
+      try {
+        setWorkspace(
+          await listAdminMeetingWorkspace({ data: { accessToken: session.access_token } }),
+        );
+      } catch (error) {
+        if (!quiet)
+          toast.error(error instanceof Error ? error.message : "Не удалось загрузить расписание");
+      } finally {
+        if (!quiet) setLoading(false);
+      }
+    },
+    [session?.access_token],
+  );
   useEffect(() => {
     if (isAdmin) void load();
   }, [isAdmin, load]);
+
+  useAutoRefresh(() => load(true), {
+    enabled: isAdmin && !loading && !meetingDraft && !slotsOpen && !bookingOpen && !eventDetail,
+  });
 
   const meetings = workspace?.meetings ?? [];
   const slots = workspace?.slots ?? [];

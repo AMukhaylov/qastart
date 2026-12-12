@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Check, RefreshCw, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
+import { useAutoRefresh } from "@/hooks/use-auto-refresh";
 import {
   getAdminCommerceData,
   updateCommerceSettings,
@@ -41,22 +42,34 @@ function AdminCommerce() {
   const { session } = useAuth();
   const [data, setData] = useState<Data | null>(null);
   const [busy, setBusy] = useState(false);
-  const load = useCallback(async () => {
-    if (!session?.access_token) return;
-    setBusy(true);
-    try {
-      setData(
-        (await getAdminCommerceData({ data: { accessToken: session.access_token } })) as Data,
-      );
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Не удалось загрузить оплаты");
-    } finally {
-      setBusy(false);
-    }
-  }, [session?.access_token]);
+  const [settingsDirty, setSettingsDirty] = useState(false);
+  const settingsDirtyRef = useRef(false);
+  const load = useCallback(
+    async (quiet = false) => {
+      if (!session?.access_token) return;
+      if (quiet && settingsDirtyRef.current) return;
+      if (!quiet) setBusy(true);
+      try {
+        const next = (await getAdminCommerceData({
+          data: { accessToken: session.access_token },
+        })) as Data;
+        if (!quiet || !settingsDirtyRef.current) setData(next);
+      } catch (error) {
+        if (!quiet)
+          toast.error(error instanceof Error ? error.message : "Не удалось загрузить оплаты");
+      } finally {
+        if (!quiet) setBusy(false);
+      }
+    },
+    [session?.access_token],
+  );
   useEffect(() => {
     void load();
   }, [load]);
+
+  useAutoRefresh(() => load(true), {
+    enabled: !busy && !settingsDirty,
+  });
   async function save(form: FormData) {
     if (!session?.access_token) return;
     const freeLessonCount = Number(form.get("freeLessonCount"));
@@ -74,6 +87,8 @@ function AdminCommerce() {
           priceKopecks: Math.round(Number(form.get("price") ?? 5000) * 100),
         },
       });
+      settingsDirtyRef.current = false;
+      setSettingsDirty(false);
       toast.success("Настройки предложения сохранены");
       await load();
     } catch (error) {
@@ -118,7 +133,12 @@ function AdminCommerce() {
         </Button>
       </div>
       <form
+        key={JSON.stringify(settings ?? {})}
         action={(form) => void save(form)}
+        onChange={() => {
+          settingsDirtyRef.current = true;
+          setSettingsDirty(true);
+        }}
         className="grid gap-6 rounded-2xl border border-border bg-card p-6 lg:grid-cols-[1fr_320px]"
       >
         <div className="space-y-4">

@@ -6,6 +6,7 @@ import {
   type ArchieTestTurn,
 } from "@/components/admin-archie-panel-view";
 import { useAuth } from "@/hooks/use-auth";
+import { useAutoRefresh } from "@/hooks/use-auto-refresh";
 import { toast } from "sonner";
 import {
   getArchieAdminData,
@@ -84,24 +85,43 @@ export function AdminArchiePanel() {
   const [testLessonId, setTestLessonId] = useState("");
   const [activeTab, setActiveTab] = useState<AdminArchieTab>("main");
 
-  const load = useCallback(async () => {
-    if (!session?.access_token) return;
-    setLoading(true);
-    try {
-      const next = await getArchieAdminData({ data: { accessToken: session.access_token } });
-      setData(next);
-      setForm(next.settings);
-      setTestLessonId((current) => current || next.lessons[0]?.id || "");
-    } catch {
-      toast.error("Не удалось загрузить настройки Арчи");
-    } finally {
-      setLoading(false);
-    }
-  }, [session?.access_token]);
+  const load = useCallback(
+    async (quiet = false) => {
+      if (!session?.access_token) return;
+      if (!quiet) setLoading(true);
+      try {
+        const next = await getArchieAdminData({ data: { accessToken: session.access_token } });
+        setData(next);
+        setForm(next.settings);
+        setTestLessonId((current) => current || next.lessons[0]?.id || "");
+      } catch {
+        if (!quiet) toast.error("Не удалось загрузить настройки Арчи");
+      } finally {
+        if (!quiet) setLoading(false);
+      }
+    },
+    [session?.access_token],
+  );
 
   useEffect(() => {
     if (isAdmin) void load();
   }, [isAdmin, load]);
+
+  const hasUnsavedSettings =
+    form !== null && data !== null && JSON.stringify(form) !== JSON.stringify(data.settings);
+  useAutoRefresh(() => load(true), {
+    enabled:
+      isAdmin &&
+      !loading &&
+      !hasUnsavedSettings &&
+      !apiKey &&
+      !removeApiKey &&
+      !savingMain &&
+      !savingProvider &&
+      !checking &&
+      !loadingModels &&
+      !testing,
+  });
 
   function update<K extends keyof Settings>(key: K, value: Settings[K]) {
     setForm((current) => (current ? { ...current, [key]: value } : current));

@@ -62,6 +62,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/use-auth";
+import { useAutoRefresh } from "@/hooks/use-auto-refresh";
 import { supabase } from "@/integrations/supabase/client";
 import { ensureCurrentUserCertificate } from "@/server/certificates.functions";
 import { getStudentDashboardData } from "@/server/dashboard.functions";
@@ -202,6 +203,10 @@ function Dashboard() {
     const intervalId = window.setInterval(() => setMeetingNow(Date.now()), 30_000);
     return () => window.clearInterval(intervalId);
   }, []);
+
+  useAutoRefresh(() => setDashboardRefreshTick((tick) => tick + 1), {
+    enabled: Boolean(user) && !loading && !dataLoading && location.pathname === "/dashboard",
+  });
 
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth" });

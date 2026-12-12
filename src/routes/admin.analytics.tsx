@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
+import { useAutoRefresh } from "@/hooks/use-auto-refresh";
 import { getAdminCourseAnalytics } from "@/server/analytics.functions";
 import { buildAnalyticsExport } from "@/lib/analytics-export";
 import { filterAnalyticsStudentRows } from "@/lib/analytics-filters";
@@ -213,29 +214,35 @@ function AdminAnalytics() {
   });
   const preferencePrefix = `qastart:admin-analytics:v1:${session?.user.id ?? "admin"}`;
 
-  const load = useCallback(async () => {
-    if (!session?.access_token) return;
-    setLoading(true);
-    try {
-      setAnalytics(
-        await getAdminCourseAnalytics({
-          data: {
-            accessToken: session.access_token,
-            filters: { ...filters, groupId: filters.groupId || null },
-          },
-        }),
-      );
-    } catch (error) {
-      console.error("Не удалось загрузить аналитику курса", error);
-      toast.error(error instanceof Error ? error.message : "Не удалось загрузить аналитику");
-    } finally {
-      setLoading(false);
-    }
-  }, [session?.access_token, filters]);
+  const load = useCallback(
+    async (quiet = false) => {
+      if (!session?.access_token) return;
+      if (!quiet) setLoading(true);
+      try {
+        setAnalytics(
+          await getAdminCourseAnalytics({
+            data: {
+              accessToken: session.access_token,
+              filters: { ...filters, groupId: filters.groupId || null },
+            },
+          }),
+        );
+      } catch (error) {
+        console.error("Не удалось загрузить аналитику курса", error);
+        if (!quiet)
+          toast.error(error instanceof Error ? error.message : "Не удалось загрузить аналитику");
+      } finally {
+        if (!quiet) setLoading(false);
+      }
+    },
+    [session?.access_token, filters],
+  );
 
   useEffect(() => {
     if (isAdmin) void load();
   }, [isAdmin, load]);
+
+  useAutoRefresh(() => load(true), { enabled: isAdmin && !loading });
 
   const filteredStudents = useMemo(() => {
     if (!analytics) return [];
