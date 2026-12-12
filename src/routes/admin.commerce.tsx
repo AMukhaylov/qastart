@@ -44,7 +44,6 @@ import {
   commerceOrderFormat,
   paymentStatusLabel,
 } from "@/lib/admin-commerce";
-import { salesReadiness } from "@/lib/course-commerce";
 import {
   getAdminCommerceData,
   updateCommerceSettings,
@@ -178,16 +177,6 @@ function AdminCommerce() {
   const lessonDays = data?.lessonDays ?? [];
   const courseLessonCount = lessonDays.length;
   const maxFreeLessons = Math.min(courseLessonCount, 14);
-  const ready = settings
-    ? salesReadiness({
-        paymentEnabled: settings.payment_enabled,
-        qrPath: settings.qr_path,
-        recipient: settings.recipient ?? "",
-        instruction: settings.payment_instructions ?? "",
-        approvedLegalVersion: settings.approved_legal_version,
-      })
-    : null;
-
   const filteredOrders = useMemo(() => {
     const rows = [...(data?.orders ?? [])];
     const query = filters.query.trim().toLocaleLowerCase("ru-RU");
@@ -700,48 +689,24 @@ function AdminCommerce() {
                     {paymentEnabled ? "Включена" : "Выключена"}
                   </span>
                 </div>
-                <div className="grid gap-4 sm:grid-cols-[128px_minmax(0,1fr)] sm:items-center">
-                  <div className="grid aspect-square w-32 place-items-center overflow-hidden rounded-xl border border-border bg-muted/40 p-2">
-                    {/* Keep previewing the existing payment asset even if qr_path is unset. */}
+                <div className="grid gap-4 rounded-xl border border-primary/10 bg-primary/[0.03] p-3 sm:grid-cols-[160px_minmax(0,1fr)] sm:items-center sm:p-4">
+                  <div className="grid aspect-square w-full max-w-40 place-items-center overflow-hidden rounded-xl border border-border bg-white p-2 shadow-sm">
                     <img
                       src="/images/payment-sbp-qr.png"
                       alt="Действующий QR-код оплаты по СБП"
                       className="h-full w-full object-contain"
                     />
                   </div>
-                  <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                    <div>
-                      <dt className="text-xs text-muted-foreground">Получатель</dt>
-                      <dd className="mt-1 font-medium">
-                        {settings.recipient?.trim() || "Не указан"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted-foreground">Платёжные инструкции</dt>
-                      <dd className="mt-1 whitespace-pre-wrap font-medium">
-                        {settings.payment_instructions?.trim() || "Не настроены"}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-                {!paymentEnabled && (
-                  <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                    <Info className="mt-0.5 h-4 w-4 shrink-0" />
-                    <p>
-                      Чтобы включить приём платежей, в защищённой конфигурации должны быть заданы
-                      QR-код, получатель, инструкции и утверждённые условия оплаты. Здесь
-                      отображается текущее состояние; включение платежей из этого экрана недоступно.
+                  <div className="space-y-2">
+                    <p className="font-semibold">Оплата курса по QR-коду СБП</p>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      Используется действующий QR-код. После перевода студент сообщает об оплате, а
+                      администратор проверяет поступление и подтверждает его вручную.
                     </p>
                   </div>
-                )}
-                {paymentEnabled && ready && ready.missing.length > 0 && (
-                  <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                    Проверьте конфигурацию оплаты: {ready.missing.join(", ")}.
-                  </p>
-                )}
+                </div>
                 <p className="text-xs text-muted-foreground">
-                  Реквизиты и статус СБП доступны только для просмотра в этом разделе. Существующий
-                  QR-код и реквизиты не изменяются.
+                  QR-код отображается без изменений; данные оплаты подтверждаются администратором.
                 </p>
               </section>
             </div>
