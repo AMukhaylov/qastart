@@ -99,7 +99,7 @@ export const getAdminCommerceData = createServerFn({ method: "POST" })
       new Set<string>(
         allOrders.flatMap(
           (order: {
-            user_id: string;
+            user_id: string | null;
             reviewed_by: string | null;
             access_revoked_by: string | null;
           }) =>
@@ -124,12 +124,12 @@ export const getAdminCommerceData = createServerFn({ method: "POST" })
       lessonDays: [...new Set((lessons ?? []).map((lesson) => lesson.day_number))],
       orders: allOrders.map(
         (order: {
-          user_id: string;
+          user_id: string | null;
           reviewed_by: string | null;
           access_revoked_by: string | null;
         }) => ({
           ...order,
-          student: profileById.get(order.user_id) ?? null,
+          student: order.user_id ? (profileById.get(order.user_id) ?? null) : null,
           reviewer: order.reviewed_by ? (profileById.get(order.reviewed_by) ?? null) : null,
           accessRevoker: order.access_revoked_by
             ? (profileById.get(order.access_revoked_by) ?? null)

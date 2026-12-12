@@ -708,7 +708,7 @@ export type Database = {
           status: string;
           terms_accepted_at: string | null;
           total_kopecks: number | null;
-          user_id: string;
+          user_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -735,7 +735,7 @@ export type Database = {
           status?: string;
           terms_accepted_at?: string | null;
           total_kopecks?: never;
-          user_id: string;
+          user_id: string | null;
         };
         Update: {
           access_revoked_at?: string | null;
@@ -761,7 +761,7 @@ export type Database = {
           status?: string;
           terms_accepted_at?: string | null;
           total_kopecks?: never;
-          user_id?: string;
+          user_id?: string | null;
         };
         Relationships: [
           {

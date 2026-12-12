@@ -116,6 +116,7 @@ export const getAdminCourseAnalytics = createServerFn({ method: "POST" })
     type ActiveOrder = NonNullable<typeof ordersResult.data>[number];
     const paidOrdersByStudent = new Map<string, ActiveOrder[]>();
     for (const order of ordersResult.data ?? []) {
+      if (!order.user_id) continue;
       const current = paidOrdersByStudent.get(order.user_id) ?? [];
       current.push(order);
       paidOrdersByStudent.set(order.user_id, current);

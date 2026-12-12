@@ -58,7 +58,7 @@ type Profile = { full_name: string | null; login: string | null };
 type Order = {
   id: string;
   order_number: number;
-  user_id: string;
+  user_id: string | null;
   status: string;
   format: string;
   total_kopecks: number;
@@ -206,6 +206,7 @@ function AdminCommerce() {
   const selectedOrder = data?.orders.find((order) => order.id === selectedOrderId) ?? null;
 
   function isCurrentAccessOrder(order: Order) {
+    if (!order.user_id) return false;
     const candidates = (data?.orders ?? [])
       .filter(
         (candidate) =>
@@ -278,7 +279,13 @@ function AdminCommerce() {
   }
 
   async function confirm(order: Order) {
-    if (!session?.access_token || busyOrderId || order.status !== "awaiting_confirmation") return;
+    if (
+      !session?.access_token ||
+      !order.user_id ||
+      busyOrderId ||
+      order.status !== "awaiting_confirmation"
+    )
+      return;
     if (
       !window.confirm(
         `Вы проверили поступление ${rubles(order.total_kopecks)} по заказу №${order.order_number} и подтверждаете оплату?`,
@@ -300,7 +307,13 @@ function AdminCommerce() {
   }
 
   async function reject(order: Order) {
-    if (!session?.access_token || busyOrderId || order.status !== "awaiting_confirmation") return;
+    if (
+      !session?.access_token ||
+      !order.user_id ||
+      busyOrderId ||
+      order.status !== "awaiting_confirmation"
+    )
+      return;
     const reason = window.prompt("Укажите причину отклонения оплаты");
     if (!reason?.trim()) return;
     setBusyOrderId(order.id);
@@ -318,7 +331,7 @@ function AdminCommerce() {
   }
 
   async function setStudentAccess(order: Order, paid: boolean) {
-    if (!session?.access_token || busyOrderId) return;
+    if (!session?.access_token || !order.user_id || busyOrderId) return;
     const action = paid ? "восстановить" : "отозвать";
     if (
       !window.confirm(
@@ -514,7 +527,8 @@ function AdminCommerce() {
                       <td className="px-3 py-3 font-semibold">#{order.order_number}</td>
                       <td className="px-3 py-3">
                         <span className="block font-medium">
-                          {order.student?.full_name ?? "Студент"}
+                          {order.student?.full_name ??
+                            (order.user_id ? "Студент" : "Аккаунт удалён")}
                         </span>
                         {order.student?.login && (
                           <span className="text-xs text-muted-foreground">
@@ -558,7 +572,7 @@ function AdminCommerce() {
                             <DropdownMenuItem onSelect={() => setSelectedOrderId(order.id)}>
                               Просмотреть заказ
                             </DropdownMenuItem>
-                            {order.status === "awaiting_confirmation" && (
+                            {order.user_id && order.status === "awaiting_confirmation" && (
                               <>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem onSelect={() => void confirm(order)}>
@@ -745,7 +759,10 @@ function AdminCommerce() {
                   <div className="mb-3 flex items-center gap-2 font-semibold">
                     <UserRound className="h-4 w-4 text-primary" /> Студент
                   </div>
-                  <p className="font-medium">{selectedOrder.student?.full_name ?? "Студент"}</p>
+                  <p className="font-medium">
+                    {selectedOrder.student?.full_name ??
+                      (selectedOrder.user_id ? "Студент" : "Аккаунт удалён")}
+                  </p>
                   {selectedOrder.student?.login && (
                     <p className="text-sm text-muted-foreground">{selectedOrder.student.login}</p>
                   )}
@@ -826,7 +843,7 @@ function AdminCommerce() {
                     </p>
                   </section>
                 )}
-                {selectedOrder.status === "awaiting_confirmation" && (
+                {selectedOrder.user_id && selectedOrder.status === "awaiting_confirmation" && (
                   <div className="flex flex-wrap gap-2 border-t border-border pt-4">
                     <Button
                       disabled={busyOrderId === selectedOrder.id}
@@ -944,12 +961,12 @@ function FilterSelect({
 function StatusBadge({ kind, value }: { kind: "payment" | "access"; value: string }) {
   const access = kind === "access";
   const label = access
-    ? commerceOrderAccessLabel(value as "limited" | "full" | "revoked")
+    ? commerceOrderAccessLabel(value as "limited" | "full" | "revoked" | "account_removed")
     : paymentStatusLabel(value);
   const tone = access
     ? value === "full"
       ? "bg-emerald-100 text-emerald-800"
-      : value === "revoked"
+      : value === "revoked" || value === "account_removed"
         ? "bg-rose-100 text-rose-800"
         : "bg-slate-100 text-slate-700"
     : value === "paid"
@@ -962,7 +979,7 @@ function StatusBadge({ kind, value }: { kind: "payment" | "access"; value: strin
   const Icon = access
     ? value === "full"
       ? Check
-      : value === "revoked"
+      : value === "revoked" || value === "account_removed"
         ? X
         : CreditCard
     : value === "paid"
