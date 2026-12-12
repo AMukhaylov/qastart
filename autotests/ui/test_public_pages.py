@@ -62,6 +62,35 @@ def test_homepage_is_usable_on_mobile(page, browser_supabase_config):
     assert box and box["width"] >= 104
 
 
+def test_homepage_has_no_horizontal_overflow_or_broken_images(page, browser_supabase_config):
+    page.set_viewport_size({"width": 390, "height": 844})
+    response = page.goto(f"/?qa_regression={time.time_ns()}", wait_until="domcontentloaded")
+
+    assert response and response.status == 200
+    result = page.evaluate(
+        """async () => {
+          const images = [...document.images];
+          images.forEach((image) => { image.loading = "eager"; });
+          const loaded = await Promise.all(images.map(async (image) => {
+            try {
+              await image.decode();
+              return image.naturalWidth > 0;
+            } catch {
+              return false;
+            }
+          }));
+          return {
+            viewportWidth: window.innerWidth,
+            documentWidth: document.documentElement.scrollWidth,
+            brokenImageCount: loaded.filter((ok) => !ok).length,
+          };
+        }"""
+    )
+
+    assert result["documentWidth"] <= result["viewportWidth"]
+    assert result["brokenImageCount"] == 0
+
+
 def test_student_login_has_a_separate_registration_route_and_no_email_field(
     page, browser_supabase_config
 ):

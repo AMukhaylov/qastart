@@ -37,6 +37,15 @@ def test_admin_commerce_uses_existing_qr_without_recipient_setup_prompt_or_field
     assert "confirmCoursePayment" in source
 
 
+def test_admin_commerce_displays_existing_sbp_qr_at_increased_size():
+    source = (ROOT / "src/routes/admin.commerce.tsx").read_text(encoding="utf-8")
+    qr_position = source.index('src="/images/payment-sbp-qr.png"')
+    qr_element = source[qr_position : qr_position + 220]
+
+    assert 'className="h-44 w-44 object-contain"' in qr_element
+    assert "h-[184px]" in source[qr_position - 240 : qr_position]
+
+
 def test_student_report_and_admin_manual_confirmation_paths_remain_wired():
     dashboard = (ROOT / "src/routes/dashboard.tsx").read_text(encoding="utf-8")
     student_payment = (ROOT / "src/server/student-payment.functions.ts").read_text(encoding="utf-8")
