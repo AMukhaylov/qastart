@@ -1,14 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlertCircle,
   BadgeCheck,
   Banknote,
   CalendarDays,
   Check,
   Clock3,
   CreditCard,
-  Info,
   Loader2,
   MoreHorizontal,
   RefreshCw,
@@ -21,7 +19,6 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Sheet,
   SheetContent,
@@ -112,7 +109,6 @@ function dateTime(value: string | null) {
 function AdminCommerce() {
   const { session } = useAuth();
   const [data, setData] = useState<Data | null>(null);
-  const [activeTab, setActiveTab] = useState("orders");
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [priceDraft, setPriceDraft] = useState("");
@@ -175,8 +171,7 @@ function AdminCommerce() {
 
   const settings = data?.settings;
   const lessonDays = data?.lessonDays ?? [];
-  const courseLessonCount = lessonDays.length;
-  const maxFreeLessons = Math.min(courseLessonCount, 14);
+  const maxFreeLessons = Math.min(lessonDays.length, 14);
   const filteredOrders = useMemo(() => {
     const rows = [...(data?.orders ?? [])];
     const query = filters.query.trim().toLocaleLowerCase("ru-RU");
@@ -225,19 +220,6 @@ function AdminCommerce() {
   function markSettingsDirty() {
     settingsDirtyRef.current = true;
     setSettingsDirty(true);
-  }
-
-  function changeTab(next: string) {
-    if (settingsDirtyRef.current) {
-      if (!window.confirm("Настройки курса изменены. Отменить несохранённые изменения?")) return;
-      settingsDirtyRef.current = false;
-      setSettingsDirty(false);
-      if (settings) {
-        setPriceDraft(String(settings.price_kopecks / 100));
-        setFreeLessonsDraft(String(settings.trial_days?.length ?? 1));
-      }
-    }
-    setActiveTab(next);
   }
 
   async function saveSettings(event: React.FormEvent<HTMLFormElement>) {
@@ -378,368 +360,295 @@ function AdminCommerce() {
     );
   }
 
-  const openOrdersSettings = () => setActiveTab("settings");
-  const paymentEnabled = Boolean(settings?.payment_enabled);
-  const currentPrice = Number(settings?.price_kopecks ?? 0);
-
   return (
     <main className="container-page min-w-0 space-y-5 py-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Оплаты и курс</h1>
-          <p className="mt-1 text-sm text-muted-foreground sm:text-base">
-            Управление заказами и настройками доступа к курсу
-          </p>
         </div>
         <Button variant="outline" size="sm" disabled={loading} onClick={() => void load()}>
           <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Обновить
         </Button>
       </header>
 
-      <Tabs value={activeTab} onValueChange={changeTab} className="min-w-0 space-y-4">
-        <TabsList className="flex h-auto w-full max-w-full justify-start gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1">
-          <TabsTrigger value="orders">Заказы на оплату</TabsTrigger>
-          <TabsTrigger value="settings">Настройки курса и оплаты</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="orders" className="space-y-4">
-          {!paymentEnabled && (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>Приём оплаты по СБП выключен.</span>
-              <button onClick={openOrdersSettings} className="font-semibold text-primary underline">
-                Посмотреть настройки оплаты
-              </button>
+      {settings && (
+        <section
+          className="grid min-w-0 gap-3 lg:grid-cols-2"
+          aria-label="Настройки курса и оплата"
+        >
+          <form
+            onSubmit={(event) => void saveSettings(event)}
+            className="rounded-xl border border-border bg-card p-4 shadow-sm"
+          >
+            <h2 className="text-lg font-semibold">Настройки курса</h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1 text-sm font-medium">
+                Стоимость курса, ₽
+                <Input
+                  type="number"
+                  min="1"
+                  max="1000000"
+                  step="1"
+                  required
+                  value={priceDraft}
+                  onChange={(event) => {
+                    setPriceDraft(event.target.value);
+                    markSettingsDirty();
+                  }}
+                  aria-label="Стоимость курса в рублях"
+                  className="h-10"
+                />
+              </label>
+              <label className="block space-y-1 text-sm font-medium">
+                Бесплатных уроков
+                <Input
+                  type="number"
+                  min="1"
+                  max={maxFreeLessons}
+                  step="1"
+                  required
+                  value={freeLessonsDraft}
+                  onChange={(event) => {
+                    setFreeLessonsDraft(event.target.value);
+                    markSettingsDirty();
+                  }}
+                  aria-label="Количество бесплатных уроков"
+                  className="h-10"
+                />
+              </label>
             </div>
-          )}
-
-          <section className="grid gap-3 sm:grid-cols-3">
-            <MetricCard icon={<ShoppingCart />} title="Заказов" value={data?.counts.total ?? 0} />
-            <MetricCard
-              icon={<Clock3 />}
-              title="Ожидают подтверждения"
-              value={data?.counts.awaitingConfirmation ?? 0}
-              tone="amber"
-            />
-            <MetricCard
-              icon={<BadgeCheck />}
-              title="Отмечены оплаченными"
-              value={data?.counts.paid ?? 0}
-              tone="green"
-            />
-          </section>
-
-          <section className="grid min-w-0 gap-2 rounded-xl border border-border bg-card p-3 shadow-sm sm:grid-cols-2 xl:grid-cols-[minmax(220px,1.4fr)_minmax(170px,1fr)_minmax(170px,1fr)_minmax(145px,0.8fr)_minmax(145px,0.8fr)_auto]">
-            <label className="relative min-w-0">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                className="h-10 pl-9"
-                value={filters.query}
-                onChange={(event) => setFilters({ ...filters, query: event.target.value })}
-                placeholder="Имя, логин или № заказа"
-                aria-label="Поиск по студенту или заказу"
-              />
-            </label>
-            <FilterSelect
-              value={filters.payment}
-              label="Статус оплаты"
-              onChange={(payment) => setFilters({ ...filters, payment })}
-              options={[
-                ["all", "Все статусы оплаты"],
-                ["awaiting_payment", "Ожидает оплаты"],
-                ["awaiting_confirmation", "На проверке"],
-                ["paid", "Оплачено"],
-                ["rejected", "Отклонено"],
-                ["cancelled", "Отменено"],
-                ["refunded", "Возврат"],
-              ]}
-            />
-            <FilterSelect
-              value={filters.access}
-              label="Статус доступа"
-              onChange={(access) => setFilters({ ...filters, access })}
-              options={[
-                ["all", "Все статусы доступа"],
-                ["limited", "Ограниченный доступ"],
-                ["full", "Полный доступ"],
-                ["revoked", "Доступ отозван"],
-              ]}
-            />
-            <label className="flex min-w-0 items-center gap-2 rounded-md border border-input px-2 text-xs text-muted-foreground">
-              <CalendarDays className="h-4 w-4 shrink-0" />
-              <span>С</span>
-              <input
-                className="min-w-0 bg-transparent text-sm text-foreground outline-none"
-                type="date"
-                value={filters.from}
-                onChange={(event) => setFilters({ ...filters, from: event.target.value })}
-                aria-label="Дата заказа от"
-              />
-            </label>
-            <label className="flex min-w-0 items-center gap-2 rounded-md border border-input px-2 text-xs text-muted-foreground">
-              <span>По</span>
-              <input
-                className="min-w-0 bg-transparent text-sm text-foreground outline-none"
-                type="date"
-                value={filters.to}
-                onChange={(event) => setFilters({ ...filters, to: event.target.value })}
-                aria-label="Дата заказа по"
-              />
-            </label>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={clearFilters}
-              disabled={JSON.stringify(filters) === JSON.stringify(emptyFilters)}
-            >
-              <X className="h-4 w-4" /> Сбросить
-            </Button>
-          </section>
-
-          <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-            <div className="flex items-center justify-between border-b border-border px-4 py-3">
-              <h2 className="font-semibold">Заказы</h2>
-              <span className="text-xs text-muted-foreground">
-                Показано {filteredOrders.length}
-              </span>
-            </div>
-            <div className="max-w-full overflow-x-auto">
-              <table className="w-full min-w-[980px] text-left text-sm">
-                <thead className="bg-muted/50 text-xs text-muted-foreground">
-                  <tr>
-                    <th className="px-3 py-3 font-medium">№ заказа</th>
-                    <th className="px-3 py-3 font-medium">Студент</th>
-                    <th className="px-3 py-3 font-medium">Формат курса</th>
-                    <th className="px-3 py-3 font-medium">Сумма</th>
-                    <th className="px-3 py-3 font-medium">Оплата</th>
-                    <th className="px-3 py-3 font-medium">Доступ</th>
-                    <th className="px-3 py-3 font-medium">Дата заказа</th>
-                    <th className="px-3 py-3 text-right font-medium">Действия</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {filteredOrders.map((order) => (
-                    <tr
-                      key={order.id}
-                      className="cursor-pointer hover:bg-primary/[0.03]"
-                      onClick={() => setSelectedOrderId(order.id)}
-                    >
-                      <td className="px-3 py-3 font-semibold">#{order.order_number}</td>
-                      <td className="px-3 py-3">
-                        <span className="block font-medium">
-                          {order.student?.full_name ??
-                            (order.user_id ? "Студент" : "Аккаунт удалён")}
-                        </span>
-                        {order.student?.login && (
-                          <span className="text-xs text-muted-foreground">
-                            {order.student.login}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-3">{commerceOrderFormat(order.format)}</td>
-                      <td className="px-3 py-3 font-medium tabular-nums">
-                        {rubles(order.total_kopecks)}
-                      </td>
-                      <td className="px-3 py-3">
-                        <StatusBadge kind="payment" value={order.status} />
-                        {order.admin_recorded && (
-                          <span className="mt-1 block text-[11px] text-violet-700">
-                            Подтверждено администратором
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-3">
-                        <StatusBadge kind="access" value={commerceOrderAccess(order)} />
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">
-                        {dateTime(order.created_at)}
-                      </td>
-                      <td
-                        className="px-3 py-3 text-right"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Действия по заказу ${order.order_number}`}
-                            >
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onSelect={() => setSelectedOrderId(order.id)}>
-                              Просмотреть заказ
-                            </DropdownMenuItem>
-                            {order.user_id && order.status === "awaiting_confirmation" && (
-                              <>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onSelect={() => void confirm(order)}>
-                                  Подтвердить оплату
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => void reject(order)}>
-                                  Отклонить оплату
-                                </DropdownMenuItem>
-                              </>
-                            )}
-                            {order.status === "paid" && isCurrentAccessOrder(order) && (
-                              <>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                  className={
-                                    order.access_revoked_at
-                                      ? "text-emerald-700"
-                                      : "text-destructive"
-                                  }
-                                  onSelect={() =>
-                                    void setStudentAccess(order, Boolean(order.access_revoked_at))
-                                  }
-                                >
-                                  {order.access_revoked_at
-                                    ? "Восстановить доступ студенту"
-                                    : "Отозвать доступ студенту"}
-                                </DropdownMenuItem>
-                              </>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </td>
-                    </tr>
-                  ))}
-                  {!filteredOrders.length && (
-                    <tr>
-                      <td colSpan={8} className="p-8 text-center text-sm text-muted-foreground">
-                        {data?.orders.length
-                          ? "Заказы по выбранным фильтрам не найдены"
-                          : "Заказов пока нет"}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </TabsContent>
-
-        <TabsContent value="settings" className="space-y-4">
-          {settings && (
-            <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-              <form
-                onSubmit={(event) => void saveSettings(event)}
-                className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-sm"
+            <div className="mt-3 flex justify-end">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={!settingsDirty || savingSettings || !maxFreeLessons}
               >
-                <div>
-                  <h2 className="text-lg font-semibold">Индивидуальный курс</h2>
-                  <p className="text-sm text-muted-foreground">
-                    Настройки для новых заказов и пробного доступа.
-                  </p>
-                </div>
-                <label className="block space-y-1 text-sm font-medium">
-                  Стоимость полного курса, ₽
-                  <Input
-                    type="number"
-                    min="1"
-                    max="1000000"
-                    step="1"
-                    required
-                    value={priceDraft}
-                    onChange={(event) => {
-                      setPriceDraft(event.target.value);
-                      markSettingsDirty();
-                    }}
-                    aria-label="Стоимость полного курса в рублях"
-                  />
-                </label>
-                <label className="block space-y-1 text-sm font-medium">
-                  Бесплатных уроков
-                  <Input
-                    type="number"
-                    min="1"
-                    max={maxFreeLessons}
-                    step="1"
-                    required
-                    value={freeLessonsDraft}
-                    onChange={(event) => {
-                      setFreeLessonsDraft(event.target.value);
-                      markSettingsDirty();
-                    }}
-                    aria-label="Количество бесплатных уроков"
-                  />
-                  <span className="block text-xs font-normal text-muted-foreground">
-                    Уроки откроются студенту после регистрации. В курсе {courseLessonCount}{" "}
-                    {pluralLessons(courseLessonCount)}.
-                  </span>
-                </label>
-                <div className="rounded-lg bg-primary/5 px-3 py-3 text-sm font-medium text-primary">
-                  {Math.min(Number(freeLessonsDraft) || 0, courseLessonCount)} бесплатных ·{" "}
-                  {Math.max(0, courseLessonCount - (Number(freeLessonsDraft) || 0))} платных уроков
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Новая цена применяется только к заказам, созданным после сохранения. Суммы прежних
-                  заказов не меняются.
-                </p>
-                <div className="flex justify-end">
-                  <Button
-                    type="submit"
-                    disabled={!settingsDirty || savingSettings || !maxFreeLessons}
-                  >
-                    {savingSettings ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Save className="h-4 w-4" />
-                    )}
-                    Сохранить настройки
-                  </Button>
-                </div>
-              </form>
-
-              <section className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-sm">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-lg font-semibold">Оплата по СБП</h2>
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${paymentEnabled ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}
-                  >
-                    {paymentEnabled ? "Включена" : "Выключена"}
-                  </span>
-                </div>
-                <div className="grid gap-4 rounded-xl border border-primary/10 bg-primary/[0.03] p-3 sm:grid-cols-[160px_minmax(0,1fr)] sm:items-center sm:p-4">
-                  <div className="grid aspect-square w-full max-w-40 place-items-center overflow-hidden rounded-xl border border-border bg-white p-2 shadow-sm">
-                    <img
-                      src="/images/payment-sbp-qr.png"
-                      alt="Действующий QR-код оплаты по СБП"
-                      className="h-full w-full object-contain"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <p className="font-semibold">Оплата курса по QR-коду СБП</p>
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      Используется действующий QR-код. После перевода студент сообщает об оплате, а
-                      администратор проверяет поступление и подтверждает его вручную.
-                    </p>
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  QR-код отображается без изменений; данные оплаты подтверждаются администратором.
-                </p>
-              </section>
+                {savingSettings ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                Сохранить настройки
+              </Button>
             </div>
-          )}
+          </form>
 
-          <section className="flex gap-3 rounded-xl border border-border bg-card p-4 shadow-sm">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-              <Info className="h-5 w-5" />
-            </span>
-            <div>
-              <h2 className="font-semibold">Доступ к курсу</h2>
-              <p className="text-sm text-muted-foreground">
-                Подтверждение оплаты открывает полный курс. Отзыв доступа не меняет исторический
-                статус оплаты.
-              </p>
+          <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
+            <h2 className="text-lg font-semibold">Оплата по СБП</h2>
+            <div className="mt-2 flex h-[112px] items-center justify-center rounded-lg bg-primary/[0.03]">
+              <img
+                src="/images/payment-sbp-qr.png"
+                alt="Действующий QR-код оплаты по СБП"
+                className="h-28 w-28 object-contain"
+              />
             </div>
           </section>
-        </TabsContent>
-      </Tabs>
+        </section>
+      )}
+
+      <div className="space-y-4">
+        <section className="grid gap-3 sm:grid-cols-3">
+          <MetricCard icon={<ShoppingCart />} title="Заказов" value={data?.counts.total ?? 0} />
+          <MetricCard
+            icon={<Clock3 />}
+            title="Ожидают подтверждения"
+            value={data?.counts.awaitingConfirmation ?? 0}
+            tone="amber"
+          />
+          <MetricCard
+            icon={<BadgeCheck />}
+            title="Отмечены оплаченными"
+            value={data?.counts.paid ?? 0}
+            tone="green"
+          />
+        </section>
+
+        <section className="grid min-w-0 gap-2 rounded-xl border border-border bg-card p-3 shadow-sm sm:grid-cols-2 xl:grid-cols-[minmax(220px,1.4fr)_minmax(170px,1fr)_minmax(170px,1fr)_minmax(145px,0.8fr)_minmax(145px,0.8fr)_auto]">
+          <label className="relative min-w-0">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              className="h-10 pl-9"
+              value={filters.query}
+              onChange={(event) => setFilters({ ...filters, query: event.target.value })}
+              placeholder="Имя, логин или № заказа"
+              aria-label="Поиск по студенту или заказу"
+            />
+          </label>
+          <FilterSelect
+            value={filters.payment}
+            label="Статус оплаты"
+            onChange={(payment) => setFilters({ ...filters, payment })}
+            options={[
+              ["all", "Все статусы оплаты"],
+              ["awaiting_payment", "Ожидает оплаты"],
+              ["awaiting_confirmation", "На проверке"],
+              ["paid", "Оплачено"],
+              ["rejected", "Отклонено"],
+              ["cancelled", "Отменено"],
+              ["refunded", "Возврат"],
+            ]}
+          />
+          <FilterSelect
+            value={filters.access}
+            label="Статус доступа"
+            onChange={(access) => setFilters({ ...filters, access })}
+            options={[
+              ["all", "Все статусы доступа"],
+              ["limited", "Ограниченный доступ"],
+              ["full", "Полный доступ"],
+              ["revoked", "Доступ отозван"],
+              ["account_removed", "Аккаунт удалён"],
+            ]}
+          />
+          <label className="flex min-w-0 items-center gap-2 rounded-md border border-input px-2 text-xs text-muted-foreground">
+            <CalendarDays className="h-4 w-4 shrink-0" />
+            <span>С</span>
+            <input
+              className="min-w-0 bg-transparent text-sm text-foreground outline-none"
+              type="date"
+              value={filters.from}
+              onChange={(event) => setFilters({ ...filters, from: event.target.value })}
+              aria-label="Дата заказа от"
+            />
+          </label>
+          <label className="flex min-w-0 items-center gap-2 rounded-md border border-input px-2 text-xs text-muted-foreground">
+            <span>По</span>
+            <input
+              className="min-w-0 bg-transparent text-sm text-foreground outline-none"
+              type="date"
+              value={filters.to}
+              onChange={(event) => setFilters({ ...filters, to: event.target.value })}
+              aria-label="Дата заказа по"
+            />
+          </label>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={clearFilters}
+            disabled={JSON.stringify(filters) === JSON.stringify(emptyFilters)}
+          >
+            <X className="h-4 w-4" /> Сбросить
+          </Button>
+        </section>
+
+        <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+          <div className="flex items-center justify-between border-b border-border px-4 py-3">
+            <h2 className="font-semibold">Заказы</h2>
+            <span className="text-xs text-muted-foreground">Показано {filteredOrders.length}</span>
+          </div>
+          <div className="max-w-full overflow-x-auto">
+            <table className="w-full min-w-[980px] text-left text-sm">
+              <thead className="bg-muted/50 text-xs text-muted-foreground">
+                <tr>
+                  <th className="px-3 py-3 font-medium">№ заказа</th>
+                  <th className="px-3 py-3 font-medium">Студент</th>
+                  <th className="px-3 py-3 font-medium">Формат курса</th>
+                  <th className="px-3 py-3 font-medium">Сумма</th>
+                  <th className="px-3 py-3 font-medium">Оплата</th>
+                  <th className="px-3 py-3 font-medium">Доступ</th>
+                  <th className="px-3 py-3 font-medium">Дата заказа</th>
+                  <th className="px-3 py-3 text-right font-medium">Действия</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {filteredOrders.map((order) => (
+                  <tr
+                    key={order.id}
+                    className="cursor-pointer hover:bg-primary/[0.03]"
+                    onClick={() => setSelectedOrderId(order.id)}
+                  >
+                    <td className="px-3 py-3 font-semibold">#{order.order_number}</td>
+                    <td className="px-3 py-3">
+                      <span className="block font-medium">
+                        {order.student?.full_name ?? (order.user_id ? "Студент" : "Аккаунт удалён")}
+                      </span>
+                      {order.student?.login && (
+                        <span className="text-xs text-muted-foreground">{order.student.login}</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3">{commerceOrderFormat(order.format)}</td>
+                    <td className="px-3 py-3 font-medium tabular-nums">
+                      {rubles(order.total_kopecks)}
+                    </td>
+                    <td className="px-3 py-3">
+                      <StatusBadge kind="payment" value={order.status} />
+                      {order.admin_recorded && (
+                        <span className="mt-1 block text-[11px] text-violet-700">
+                          Подтверждено администратором
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3">
+                      <StatusBadge kind="access" value={commerceOrderAccess(order)} />
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">
+                      {dateTime(order.created_at)}
+                    </td>
+                    <td
+                      className="px-3 py-3 text-right"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Действия по заказу ${order.order_number}`}
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onSelect={() => setSelectedOrderId(order.id)}>
+                            Просмотреть заказ
+                          </DropdownMenuItem>
+                          {order.user_id && order.status === "awaiting_confirmation" && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onSelect={() => void confirm(order)}>
+                                Подтвердить оплату
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => void reject(order)}>
+                                Отклонить оплату
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                          {order.status === "paid" && isCurrentAccessOrder(order) && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                className={
+                                  order.access_revoked_at ? "text-emerald-700" : "text-destructive"
+                                }
+                                onSelect={() =>
+                                  void setStudentAccess(order, Boolean(order.access_revoked_at))
+                                }
+                              >
+                                {order.access_revoked_at
+                                  ? "Восстановить доступ студенту"
+                                  : "Отозвать доступ студенту"}
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  </tr>
+                ))}
+                {!filteredOrders.length && (
+                  <tr>
+                    <td colSpan={8} className="p-8 text-center text-sm text-muted-foreground">
+                      {data?.orders.length
+                        ? "Заказы по выбранным фильтрам не найдены"
+                        : "Заказов пока нет"}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
 
       <Sheet
         open={selectedOrderId !== null}
@@ -1004,12 +913,4 @@ function Detail({ label, value }: { label: string; value: string }) {
       <p className="mt-1 break-words text-sm font-medium">{value}</p>
     </div>
   );
-}
-
-function pluralLessons(count: number) {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return "урок";
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "урока";
-  return "уроков";
 }

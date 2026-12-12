@@ -22,9 +22,11 @@ test("payment history and course access remain independent states", () => {
     "revoked",
   );
   assert.equal(commerceOrderAccess({ status: "awaiting_confirmation" }), "limited");
+  assert.equal(commerceOrderAccess({ status: "paid", user_id: null }), "account_removed");
   assert.equal(commerceOrderAccessLabel("full"), "Полный доступ");
   assert.equal(commerceOrderAccessLabel("revoked"), "Доступ отозван");
   assert.equal(commerceOrderAccessLabel("limited"), "Ограниченный доступ");
+  assert.equal(commerceOrderAccessLabel("account_removed"), "Аккаунт удалён");
 });
 
 test("order formats are human-readable", () => {

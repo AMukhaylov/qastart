@@ -21,13 +21,28 @@ def test_paid_student_can_reopen_payment_details_without_a_repeat_payment_action
 
 def test_admin_commerce_uses_existing_qr_without_recipient_setup_prompt_or_fields():
     source = (ROOT / "src/routes/admin.commerce.tsx").read_text(encoding="utf-8")
-    settings_start = source.index('<TabsContent value="settings"')
-    settings_end = source.index('</TabsContent>', settings_start)
-    settings = source[settings_start:settings_end]
 
-    assert 'src="/images/payment-sbp-qr.png"' in settings
-    assert "Чтобы включить приём платежей" not in settings
-    assert "Проверьте конфигурацию оплаты" not in settings
-    assert '"Получатель"' not in settings
-    assert '"Платёжные инструкции"' not in settings
+    assert 'src="/images/payment-sbp-qr.png"' in source
+    assert "Настройки курса" in source
+    assert "Оплата по СБП" in source
+    assert "<Tabs" not in source
+    assert "TabsContent" not in source
+    assert "Приём оплаты по СБП выключен" not in source
+    assert "Включена" not in source
+    assert "Выключена" not in source
+    assert "Чтобы включить приём платежей" not in source
+    assert '"Получатель"' not in source
+    assert '"Платёжные инструкции"' not in source
+    assert "Подтвердить оплату" in source
     assert "confirmCoursePayment" in source
+
+
+def test_student_report_and_admin_manual_confirmation_paths_remain_wired():
+    dashboard = (ROOT / "src/routes/dashboard.tsx").read_text(encoding="utf-8")
+    student_payment = (ROOT / "src/server/student-payment.functions.ts").read_text(encoding="utf-8")
+    commerce = (ROOT / "src/server/commerce.functions.ts").read_text(encoding="utf-8")
+
+    assert "Я оплатил" in dashboard
+    assert "submitStudentPaymentRequest({ data: { accessToken: session.access_token } })" in dashboard
+    assert "from(\"course_payment_requests\")" in student_payment
+    assert 'rpc("confirm_course_order"' in commerce
