@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { SITE_AUTO_REFRESH_INTERVAL_MS, shouldAutoRefresh } from "../../src/lib/auto-refresh.ts";
 
-test("site auto refresh runs every five minutes only when the page is visible and idle", () => {
+test("site auto refresh runs every minute only when the page is visible and idle", () => {
   const base = {
     enabled: true,
     visible: true,

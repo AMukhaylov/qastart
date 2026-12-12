@@ -1,4 +1,4 @@
-export const SITE_AUTO_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
+export const SITE_AUTO_REFRESH_INTERVAL_MS = 60 * 1000;
 
 export function shouldAutoRefresh(input: {
   enabled: boolean;
