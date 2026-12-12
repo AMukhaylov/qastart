@@ -435,6 +435,7 @@ function Dashboard() {
       ["active", "completed"].includes(enrollment.status ?? "") &&
       Boolean(enrollment.accessUntil && Date.parse(enrollment.accessUntil) > Date.now())) ||
     (enrollment.kind === "legacy" && ["active", "completed"].includes(enrollment.status ?? ""));
+  const paymentIsConfirmed = paymentRequestConfirmed || hasFullCourseAccess;
   const certificateRevoked = Boolean(certificate?.revoked_at);
   const currentDay = availableDay;
   const nextLesson =
@@ -529,7 +530,7 @@ function Dashboard() {
             </ul>
 
             <div className="flex flex-col items-center rounded-2xl bg-primary/[0.06] p-4 text-center sm:p-5">
-              {paymentRequestConfirmed ? (
+              {paymentIsConfirmed ? (
                 <div className="mt-5 rounded-2xl bg-white p-5 text-sm font-semibold text-emerald-800">
                   Полный курс оплачен и доступен в личном кабинете.
                 </div>
@@ -585,7 +586,7 @@ function Dashboard() {
               <Clock3 className="h-4 w-4 shrink-0" /> Оплата ожидает подтверждения
             </div>
           )}
-          {paymentRequestConfirmed && (
+          {paymentIsConfirmed && (
             <div className="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-semibold text-emerald-800">
               <CheckCircle2 className="h-4 w-4 shrink-0" /> Оплата подтверждена
             </div>
@@ -596,7 +597,7 @@ function Dashboard() {
             </div>
           )}
           <div className="space-y-2">
-            {!paymentRequestPending && !paymentRequestConfirmed && (
+            {!paymentRequestPending && !paymentIsConfirmed && (
               <Button
                 className="w-full"
                 size="lg"
@@ -608,13 +609,13 @@ function Dashboard() {
             )}
             <DialogClose asChild>
               <Button type="button" variant="ghost" className="w-full text-primary">
-                {paymentRequestPending || paymentRequestRejected || paymentRequestConfirmed
+                {paymentRequestPending || paymentRequestRejected || paymentIsConfirmed
                   ? "Вернуться в личный кабинет"
                   : "Продолжу позже"}
               </Button>
             </DialogClose>
           </div>
-          {!paymentRequestPending && !paymentRequestConfirmed && !paymentRequestRejected && (
+          {!paymentRequestPending && !paymentIsConfirmed && !paymentRequestRejected && (
             <p className="border-t border-border pt-3 text-center text-xs text-muted-foreground">
               Доступ откроется после подтверждения оплаты администратором.
             </p>
