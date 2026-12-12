@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { Resend } from "resend";
 import webpush from "web-push";
 
 type NotificationType =
@@ -182,10 +183,12 @@ export async function notifyAdminsCourseApplication(application: { id: string; n
 async function sendAdminEmailNotification(
   adminIds: string[],
   message: { subject: string; text: string },
+  eventKey: string,
 ) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.ADMIN_NOTIFICATION_FROM;
   if (!apiKey || !from) return;
+  const resend = new Resend(apiKey);
 
   await Promise.all(
     adminIds.map(async (adminId) => {
@@ -194,20 +197,17 @@ async function sendAdminEmailNotification(
         if (error) throw error;
         if (!data.user?.email) return;
 
-        const response = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
+        const { data: sentEmail, error: sendError } = await resend.emails.send(
+          {
             from,
             to: [data.user.email],
             subject: message.subject,
             text: message.text,
-          }),
-        });
-        if (!response.ok) throw new Error(`Resend returned ${response.status}`);
+          },
+          { idempotencyKey: `admin-notification/${eventKey}/admin/${adminId}` },
+        );
+        if (sendError) throw new Error(`Resend: ${sendError.message}`);
+        if (sentEmail?.id) console.info("Email администратору отправлен", { id: sentEmail.id });
       } catch (error) {
         console.error("Не удалось отправить email администратору", error);
       }
@@ -248,10 +248,14 @@ export async function notifyAdminsStudentRegistered(input: {
   );
   const notifiedAdminIds = adminIds.filter((_, index) => notificationsCreated[index]);
   if (notifiedAdminIds.length) {
-    await sendAdminEmailNotification(notifiedAdminIds, {
-      subject: `Новый ученик QA Start: ${input.studentName}`,
-      text: `Зарегистрировался новый ученик.\n\nИмя: ${input.studentName}\nЛогин: ${input.login}\n\nСписок студентов: https://startqa.ru/admin/students`,
-    });
+    await sendAdminEmailNotification(
+      notifiedAdminIds,
+      {
+        subject: `Новый ученик QA Start: ${input.studentName}`,
+        text: `Зарегистрировался новый ученик.\n\nИмя: ${input.studentName}\nЛогин: ${input.login}\n\nСписок студентов: https://startqa.ru/admin/students`,
+      },
+      `student-registered:${input.userId}`,
+    );
   }
 }
 
@@ -294,10 +298,14 @@ export async function notifyAdminsStudentPaymentReported(input: {
   );
   const notifiedAdminIds = adminIds.filter((_, index) => notificationsCreated[index]);
   if (notifiedAdminIds.length) {
-    await sendAdminEmailNotification(notifiedAdminIds, {
-      subject: `Студент сообщил об оплате курса: ${input.studentName}`,
-      text: `${input.studentName} сообщил(а) об оплате курса на сумму ${price}. Проверьте перевод в разделе студентов: https://startqa.ru/admin/students`,
-    });
+    await sendAdminEmailNotification(
+      notifiedAdminIds,
+      {
+        subject: `Студент сообщил об оплате курса: ${input.studentName}`,
+        text: `${input.studentName} сообщил(а) об оплате курса на сумму ${price}. Проверьте перевод в разделе студентов: https://startqa.ru/admin/students`,
+      },
+      `course-payment:${input.requestId}:reported`,
+    );
   }
 }
 
