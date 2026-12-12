@@ -550,7 +550,9 @@ function Dashboard() {
             )}
             <DialogClose asChild>
               <Button type="button" variant="ghost" className="w-full text-primary">
-                {paymentRequestPending ? "Вернуться в личный кабинет" : "Продолжу позже"}
+                {paymentRequestPending || paymentRequestRejected
+                  ? "Вернуться в личный кабинет"
+                  : "Продолжу позже"}
               </Button>
             </DialogClose>
           </div>
