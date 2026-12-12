@@ -13,7 +13,10 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import { getNotificationNavigationTarget } from "@/lib/notification-navigation";
+import {
+  getNotificationNavigationTarget,
+  openCoursePaymentEventName,
+} from "@/lib/notification-navigation";
 import { getWebPushPublicKey } from "@/server/push.functions";
 
 type AppNotification = {
@@ -118,6 +121,15 @@ export function NotificationBell() {
         window.location.assign(
           `/admin/homework?submission=${encodeURIComponent(target.submissionId)}`,
         );
+        return;
+      }
+      if (
+        item.type === "course_payment_rejected" &&
+        !isAdmin &&
+        window.location.pathname === "/dashboard"
+      ) {
+        window.history.replaceState(window.history.state, "", target.href);
+        window.dispatchEvent(new Event(openCoursePaymentEventName));
         return;
       }
       window.location.assign(target.href);

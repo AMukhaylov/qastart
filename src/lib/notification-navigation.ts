@@ -1,5 +1,7 @@
 import type { Json } from "@/integrations/supabase/types";
 
+export const openCoursePaymentEventName = "qastart:open-course-payment";
+
 export type NotificationNavigationTarget =
   | { kind: "student-homework"; lessonDay: number }
   | { kind: "admin-homework"; submissionId: string }

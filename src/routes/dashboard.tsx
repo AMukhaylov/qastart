@@ -67,6 +67,7 @@ import { getStudentDashboardData } from "@/server/dashboard.functions";
 import { submitStudentPaymentRequest } from "@/server/student-payment.functions";
 import { applyFinalQuizCompletion } from "@/lib/course-completion";
 import { getAcceptedSqlHomeworkLessonIds } from "@/lib/homework-status";
+import { openCoursePaymentEventName } from "@/lib/notification-navigation";
 import { listPublishedMeetings } from "@/server/meetings.functions";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatCourseDate, lessonOpensAt } from "@/lib/course-schedule";
@@ -319,10 +320,27 @@ function Dashboard() {
     const openPurchaseDialogFromHash = () => {
       if (window.location.hash === "#full-course") setPurchaseDialogOpen(true);
     };
+    const openPurchaseDialogFromNotification = () => {
+      setPurchaseDialogOpen(true);
+      if (!session?.access_token) return;
+      void getStudentDashboardData({ data: { accessToken: session.access_token } })
+        .then((dashboardData) => {
+          const paymentRequestStatus = (dashboardData.paymentRequest as { status?: string } | null)
+            ?.status;
+          setPaymentRequestPending(paymentRequestStatus === "awaiting_confirmation");
+          setPaymentRequestConfirmed(paymentRequestStatus === "confirmed");
+          setPaymentRequestRejected(paymentRequestStatus === "rejected");
+        })
+        .catch((error: unknown) => console.error("Не удалось обновить статус оплаты", error));
+    };
     openPurchaseDialogFromHash();
     window.addEventListener("hashchange", openPurchaseDialogFromHash);
-    return () => window.removeEventListener("hashchange", openPurchaseDialogFromHash);
-  }, [dataLoading, location.pathname]);
+    window.addEventListener(openCoursePaymentEventName, openPurchaseDialogFromNotification);
+    return () => {
+      window.removeEventListener("hashchange", openPurchaseDialogFromHash);
+      window.removeEventListener(openCoursePaymentEventName, openPurchaseDialogFromNotification);
+    };
+  }, [dataLoading, location.pathname, session?.access_token]);
 
   useEffect(() => {
     if (loading || dataLoading || !user || isAdmin || autoPurchaseShownRef.current) return;
