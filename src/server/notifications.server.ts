@@ -9,7 +9,8 @@ type NotificationType =
   | "homework_resubmitted"
   | "course_application_submitted"
   | "course_payment_reported"
-  | "course_payment_rejected";
+  | "course_payment_rejected"
+  | "student_registered";
 
 type NotificationInput = {
   recipientUserId: string;
@@ -38,10 +39,10 @@ export async function createNotification(input: NotificationInput) {
     )
     .select("id");
   if (error) throw error;
-  if (!data?.length) return;
+  if (!data?.length) return false;
   const publicKey = process.env.VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
-  if (!publicKey || !privateKey) return;
+  if (!publicKey || !privateKey) return true;
   webpush.setVapidDetails(
     process.env.VAPID_SUBJECT || "mailto:support@startqa.ru",
     publicKey,
@@ -73,6 +74,7 @@ export async function createNotification(input: NotificationInput) {
       }
     }),
   );
+  return true;
 }
 
 type HomeworkContext = { submissionId: string; userId: string; lessonId: string };
@@ -172,6 +174,82 @@ export async function notifyAdminsCourseApplication(application: { id: string; n
   );
 }
 
+async function sendAdminEmailNotification(
+  adminIds: string[],
+  message: { subject: string; text: string },
+) {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.ADMIN_NOTIFICATION_FROM;
+  if (!apiKey || !from) return;
+
+  await Promise.all(
+    adminIds.map(async (adminId) => {
+      try {
+        const { data, error } = await supabaseAdmin.auth.admin.getUserById(adminId);
+        if (error) throw error;
+        if (!data.user?.email) return;
+
+        const response = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from,
+            to: [data.user.email],
+            subject: message.subject,
+            text: message.text,
+          }),
+        });
+        if (!response.ok) throw new Error(`Resend returned ${response.status}`);
+      } catch (error) {
+        console.error("Не удалось отправить email администратору", error);
+      }
+    }),
+  );
+}
+
+export async function notifyAdminsStudentRegistered(input: {
+  userId: string;
+  studentName: string;
+  login: string;
+}) {
+  const { data: admins, error } = await supabaseAdmin
+    .from("user_roles")
+    .select("user_id")
+    .eq("role", "admin");
+  if (error) throw error;
+
+  const adminIds = (admins ?? []).map((admin) => admin.user_id);
+  const notificationsCreated = await Promise.all(
+    adminIds.map((adminId) =>
+      createNotification({
+        recipientUserId: adminId,
+        type: "student_registered",
+        title: "Зарегистрировался новый ученик",
+        body: `${input.studentName} · ${input.login}. Откройте список студентов.`,
+        link: "/admin/students",
+        eventKey: `student-registered:${input.userId}:admin:${adminId}`,
+        metadata: {
+          targetType: "student",
+          targetId: input.userId,
+          studentId: input.userId,
+          studentName: input.studentName,
+          login: input.login,
+        },
+      }),
+    ),
+  );
+  const notifiedAdminIds = adminIds.filter((_, index) => notificationsCreated[index]);
+  if (notifiedAdminIds.length) {
+    await sendAdminEmailNotification(notifiedAdminIds, {
+      subject: `Новый ученик QA Start: ${input.studentName}`,
+      text: `Зарегистрировался новый ученик.\n\nИмя: ${input.studentName}\nЛогин: ${input.login}\n\nСписок студентов: https://startqa.ru/admin/students`,
+    });
+  }
+}
+
 export async function notifyAdminsStudentPaymentReported(input: {
   requestId: string;
   userId: string;
@@ -190,15 +268,16 @@ export async function notifyAdminsStudentPaymentReported(input: {
     maximumFractionDigits: 0,
   }).format(input.priceKopecks / 100);
 
-  await Promise.all(
-    (admins ?? []).map((admin) =>
+  const adminIds = (admins ?? []).map((admin) => admin.user_id);
+  const notificationsCreated = await Promise.all(
+    adminIds.map((adminId) =>
       createNotification({
-        recipientUserId: admin.user_id,
+        recipientUserId: adminId,
         type: "course_payment_reported",
         title: "Студент сообщил об оплате",
         body: `${input.studentName} · ${price}. Проверьте оплату и отметьте её в разделе студентов.`,
         link: "/admin/students",
-        eventKey: `course-payment:${input.requestId}:reported:${admin.user_id}`,
+        eventKey: `course-payment:${input.requestId}:reported:${adminId}`,
         metadata: {
           targetType: "student_payment_request",
           targetId: input.requestId,
@@ -208,6 +287,13 @@ export async function notifyAdminsStudentPaymentReported(input: {
       }),
     ),
   );
+  const notifiedAdminIds = adminIds.filter((_, index) => notificationsCreated[index]);
+  if (notifiedAdminIds.length) {
+    await sendAdminEmailNotification(notifiedAdminIds, {
+      subject: `Студент сообщил об оплате курса: ${input.studentName}`,
+      text: `${input.studentName} сообщил(а) об оплате курса на сумму ${price}. Проверьте перевод в разделе студентов: https://startqa.ru/admin/students`,
+    });
+  }
 }
 
 export async function notifyStudentPaymentRejected(input: { requestId: string; userId: string }) {

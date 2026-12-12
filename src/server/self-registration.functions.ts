@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { notifyAdminsStudentRegistered } from "./notifications.server";
 
 const input = z
   .object({
@@ -145,6 +146,16 @@ export const registerStudent = createServerFn({ method: "POST" })
       await supabaseAdmin.auth.admin.deleteUser(created.user.id, false);
       console.error("New self-service account could not establish a session", signInError);
       throw new Error("Аккаунт создан, но не удалось сразу войти. Обратись к наставнику.");
+    }
+
+    try {
+      await notifyAdminsStudentRegistered({
+        userId: created.user.id,
+        studentName: fullName,
+        login,
+      });
+    } catch (error) {
+      console.error("Не удалось уведомить администраторов о новой регистрации", error);
     }
 
     return {

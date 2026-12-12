@@ -51,6 +51,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Sheet,
   SheetContent,
@@ -240,8 +241,10 @@ function AdminStudents() {
         );
       } catch (error) {
         console.error("Не удалось загрузить студентов", error);
-        if (showSpinner) setLoadError(true);
-        toast.error(showSpinner ? "Не удалось загрузить студентов" : "Список не удалось обновить");
+        if (showSpinner) {
+          setLoadError(true);
+          toast.error("Не удалось загрузить студентов");
+        }
       } finally {
         if (showSpinner) setLoading(false);
       }
@@ -251,6 +254,41 @@ function AdminStudents() {
   useEffect(() => {
     if (isAdmin) void load();
   }, [isAdmin, load]);
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!isAdmin || !userId) return;
+
+    let refreshTimeout: ReturnType<typeof setTimeout> | undefined;
+    const scheduleRefresh = () => {
+      if (refreshTimeout) clearTimeout(refreshTimeout);
+      refreshTimeout = setTimeout(() => void load(false), 400);
+    };
+    const channel = supabase
+      .channel(`admin-students-${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "notifications",
+          filter: `recipient_user_id=eq.${userId}`,
+        },
+        (payload) => {
+          const type = (payload.new as { type?: string }).type;
+          if (type === "student_registered" || type === "course_payment_reported") {
+            scheduleRefresh();
+          }
+        },
+      )
+      .subscribe();
+    const fallbackRefresh = setInterval(() => void load(false), 60_000);
+
+    return () => {
+      if (refreshTimeout) clearTimeout(refreshTimeout);
+      clearInterval(fallbackRefresh);
+      void supabase.removeChannel(channel);
+    };
+  }, [isAdmin, load, session?.user?.id]);
   async function generate() {
     if (!session?.access_token) return;
     try {
