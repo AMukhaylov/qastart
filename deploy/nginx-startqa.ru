@@ -49,6 +49,32 @@ server {
         proxy_send_timeout 90s;
     }
 
+    # Serve immutable build assets and public images directly from disk. Passing
+    # large PNGs through the SSR process can leave clients with truncated files.
+    location ^~ /assets/ {
+        alias /var/www/qastart/dist/client/assets/;
+        access_log off;
+        expires 1y;
+    }
+
+    location ^~ /images/ {
+        alias /var/www/qastart/public/images/;
+        access_log off;
+        expires 1d;
+    }
+
+    location ^~ /avatars/ {
+        alias /var/www/qastart/public/avatars/;
+        access_log off;
+        expires 1d;
+    }
+
+    location ~* ^/(favicon\.(ico|png|svg)|apple-touch-icon\.png|mentor-mukhailov\.jpg|og-image\.png|notification-sw\.js|yandex_ad37a6cdc463504a\.html)$ {
+        root /var/www/qastart/public;
+        access_log off;
+        expires 1d;
+    }
+
     location / {
         proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;
