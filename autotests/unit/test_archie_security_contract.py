@@ -34,54 +34,69 @@ def test_archie_mode_is_derived_from_persisted_submission_and_assessment_progres
 
 
 def test_motivation_messages_are_configured_in_existing_archie_admin_panel():
-    panel = (ROOT / "src/components/admin-archie-panel.tsx").read_text(encoding="utf-8")
+    panel = (ROOT / "src/components/admin-archie-panel-view.tsx").read_text(encoding="utf-8")
+    controller = (ROOT / "src/components/admin-archie-panel.tsx").read_text(encoding="utf-8")
     schema = (ROOT / "src/server/archie.functions.ts").read_text(encoding="utf-8")
 
-    assert "ARCHIE_MOTIVATION_MESSAGE_CATEGORIES.map" in panel
-    assert "motivationMessages: form.motivationMessages" in panel
+    assert '"homeworkDoing", "homeworkPending", "homeworkApproved", "homeworkReturned"' in panel
+    assert '"midLesson", "lessonComplete", "halfCourse", "courseComplete"' in panel
+    assert 'activeTab === "messages"' in panel
+    assert "motivationMessages: form.motivationMessages" in controller
     assert "z.enum(ARCHIE_MOTIVATION_MESSAGE_CATEGORIES)" in schema
 
 
-def test_archie_motivation_admin_section_can_be_collapsed_and_remembers_preference():
-    panel = (ROOT / "src/components/admin-archie-panel.tsx").read_text(encoding="utf-8")
+def test_archie_admin_uses_five_tabs_and_warns_before_leaving_unsaved_drafts():
+    view = (ROOT / "src/components/admin-archie-panel-view.tsx").read_text(encoding="utf-8")
+    controller = (ROOT / "src/components/admin-archie-panel.tsx").read_text(encoding="utf-8")
 
-    assert "qastart:admin-archie:v1:" in panel
-    assert ":${userId}:${section}" in panel
-    assert '"motivation"' in panel
-    assert 'window.localStorage.getItem(preferenceKey) !== "false"' in panel
-    assert "window.localStorage.setItem(preferenceKey, String(expanded))" in panel
-    assert 'aria-controls={motivationContentId}' in panel
-    assert "hidden={!motivationExpanded}" in panel
-
-
-def test_archie_main_settings_and_provider_sections_remember_collapsed_state():
-    panel = (ROOT / "src/components/admin-archie-panel.tsx").read_text(encoding="utf-8")
-
-    assert '"main-settings"' in panel
-    assert '"provider"' in panel
-    assert "setMainSettingsExpanded" in panel
-    assert "setProviderExpanded" in panel
-    assert "блок: основные настройки" in panel
-    assert "блок: AI-провайдер" in panel
-    assert "hidden={!mainSettingsExpanded}" in panel
-    assert "hidden={!providerExpanded}" in panel
+    for tab in ("main", "messages", "provider", "stats", "testing"):
+        assert f'id: "{tab}" as const' in view
+    assert 'role="tab"' in view
+    assert 'aria-selected={activeTab === id}' in view
+    assert "window.confirm(" in controller
+    assert 'window.addEventListener("beforeunload", handleBeforeUnload)' in controller
+    assert "Черновик останется в форме." in controller
 
 
 def test_archie_main_settings_have_an_independent_save_action():
-    panel = (ROOT / "src/components/admin-archie-panel.tsx").read_text(encoding="utf-8")
+    panel = (ROOT / "src/components/admin-archie-panel-view.tsx").read_text(encoding="utf-8")
+    controller = (ROOT / "src/components/admin-archie-panel.tsx").read_text(encoding="utf-8")
     server = (ROOT / "src/server/archie.functions.ts").read_text(encoding="utf-8")
     main_endpoint = server.split("export const updateArchieMainSettings =", 1)[1].split(
         "async function getProviderKey", 1
     )[0]
 
-    assert "updateArchieMainSettings" in panel
-    assert "saveMainSettings" in panel
+    assert "updateArchieMainSettings" in controller
+    assert "saveMainSettings" in controller
     assert "Сохранить основные настройки" in panel
     assert "Сохранить настройки провайдера" in panel
+    provider_save = controller.split("async function save()", 1)[1].split(
+        "async function saveMainSettings()", 1
+    )[0]
+    assert "...current" in provider_save
+    assert "provider: settings.provider" in provider_save
     assert "system_prompt: data.systemPrompt" in main_endpoint
     assert "motivation_messages: normalizeArchieMotivationMessages(data.motivationMessages)" in main_endpoint
     assert "provider:" not in main_endpoint
     assert "apiKey" not in main_endpoint
+
+
+def test_archie_test_chat_uses_secure_lesson_endpoint_and_does_not_store_dialog_history():
+    view = (ROOT / "src/components/admin-archie-panel-view.tsx").read_text(encoding="utf-8")
+    controller = (ROOT / "src/components/admin-archie-panel.tsx").read_text(encoding="utf-8")
+    server = (ROOT / "src/server/archie.functions.ts").read_text(encoding="utf-8")
+    endpoint = server.split("export const testArchieLessonAnswer =", 1)[1].split(
+        "export const getArchieProviderModels =", 1
+    )[0]
+
+    assert "testArchieLessonAnswer({" in controller
+    assert 'activeTab === "testing"' in view
+    assert "testTurns" in view
+    assert 'from("lessons")' in endpoint
+    assert "buildSafeLessonContext({ ...lesson, blocks: blocks ?? [] })" in endpoint
+    assert "recordArchieRequest({" in endpoint
+    assert "messages: [" in endpoint
+    assert "history" not in endpoint
 
 
 def test_completed_lessons_still_mount_archie_for_pending_one_time_achievements():

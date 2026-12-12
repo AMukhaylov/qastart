@@ -2,6 +2,8 @@
 
 **Аудит 0.5.186 (2026-12-12):** локально — 110 passed, 28 skipped, 4 deselected; против production — 118 passed, 20 skipped, 4 deselected. TS unit — 119 passed; Python unit/contracts — 83 passed; lint/typecheck/build — passed. Production public UI — 8 passed; public HTTP/API (с asset signatures) — 27 passed. Авторизованные student/admin flows пропущены без тестовых учётных записей; mutation-тесты не запускались против production.
 
+**Админка Арчи 0.5.187 (2026-12-12):** TS unit — 119 passed; Python unit/contracts — 83 passed; lint/typecheck/build — passed. Авторизованные admin UI сценарии вкладок, черновиков и приветствий добавлены, но пропущены без тестовой admin-учётной записи.
+
 **0.5.3 homework acceptance metric (2026-10-12):** dashboard now displays accepted homeworks / total course homeworks, with submitted count below. Contract verifies the distinct accepted and sent values. 37 Python contract + 75 TypeScript unit passed; lint/typecheck/build passed.
 
 **0.5.2 dashboard fix (2026-10-12):** обновлён dashboard contract: denominator отображает все домашние задания курса, а выданные/неотправленные задания показываются отдельно. Проверки: 37 Python contract + 75 TypeScript unit passed; lint/typecheck/build passed.
@@ -39,7 +41,7 @@
 | Archie achievements | De-dup, priority, completed lesson/course events, copy config | Частично | Static contracts + unit picks; no full event E2E | `archie.test.ts`, `test_archie_security_contract.py` |
 | Archie AI security / rate limits | API mode recheck, old history bypass, atomic reservation; 12-way concurrent cap=3 | Контракт: да; staging integration не запускался | Static + opt-in concurrent API integration | `test_archie_security_contract.py`, `test_archie_atomic_rate_limit.py`, `autotests/api/test_archie_rate_limit_concurrency.py` |
 | Cross-user IDOR | Student A attempts to read/update Student B profile | Реальный staging прогон не запускался; доступен opt-in API тест | API integration with two student tokens | `autotests/api/test_cross_user_rls.py` |
-| Admin Archie | Collapse persistence, settings save/provider, messages | Частично | UI smoke + static contracts | `autotests/ui/test_admin_smoke.py`, `test_archie_security_contract.py` |
+| Admin Archie | Пять вкладок, предупреждение о черновике, редактор сообщений, статистика, подключение и тестовый чат | Частично | UI smoke с admin credentials + static/security contracts | `autotests/ui/test_admin_smoke.py`, `test_archie_security_contract.py` |
 | Admin students / avatar | Student list and avatar flow | Частично | UI + source contract | `test_admin_smoke.py`, `test_admin_student_avatars.py` |
 | Groups / meetings | Admin views and RLS policy shape | Частично | UI + static SQL | `test_admin_groups_meetings.py`, `test_groups_meetings_rls.py` |
 | Admin lesson editor/import | Preview, export/import format, lesson switch, mobile toolbar | Частично | UI + unit; save-to-DB flow incomplete | `test_admin_smoke.py`, `lesson-package.test.ts` |

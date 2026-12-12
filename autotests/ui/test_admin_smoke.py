@@ -96,98 +96,62 @@ def test_admin_analytics_tables_can_be_hidden_independently(admin_page):
 
 @pytest.mark.authenticated
 @pytest.mark.admin
-def test_admin_archie_motivation_section_can_be_hidden_and_remembers_preference(admin_page):
+def test_admin_archie_tabs_switch_between_settings_provider_stats_and_testing(admin_page):
     admin_page.goto("/admin/archie", wait_until="domcontentloaded")
 
-    motivation_section = admin_page.get_by_role(
-        "heading", name="Мотивация и достижения", exact=True
-    ).locator("xpath=ancestor::section[1]")
-    message_fields = motivation_section.locator("textarea")
-    expect(message_fields.first).to_be_visible()
+    tabs = admin_page.get_by_role("tablist", name="Разделы настроек Арчи")
+    expect(tabs.get_by_role("tab", name="Основные", exact=True)).to_have_attribute(
+        "aria-selected", "true"
+    )
+    expect(admin_page.get_by_role("heading", name="Общие настройки", exact=True)).to_be_visible()
 
-    motivation_section.get_by_role(
-        "button", name="Скрыть блок: мотивация и достижения", exact=True
-    ).click()
-    expect(message_fields.first).to_be_hidden()
+    for label, heading in [
+        ("Сообщения", "Первый урок"),
+        ("ИИ-провайдер", "Подключение ИИ-провайдера"),
+        ("Статистика", "Статистика Арчи"),
+        ("Тестирование", "Настройки теста"),
+    ]:
+        tabs.get_by_role("tab", name=label, exact=True).click()
+        expect(admin_page.get_by_role("heading", name=heading, exact=True)).to_be_visible()
 
-    admin_page.reload(wait_until="domcontentloaded")
-    expect(
-        motivation_section.get_by_role(
-            "button", name="Показать блок: мотивация и достижения", exact=True
-        )
-    ).to_be_visible()
-    expect(message_fields.first).to_be_hidden()
-
-    admin_page.goto("/admin/students", wait_until="domcontentloaded")
-    admin_page.goto("/admin/archie", wait_until="domcontentloaded")
-    expect(message_fields.first).to_be_hidden()
-
-    motivation_section.get_by_role(
-        "button", name="Показать блок: мотивация и достижения", exact=True
-    ).click()
-    expect(message_fields.first).to_be_visible()
-    admin_page.reload(wait_until="domcontentloaded")
-    expect(message_fields.first).to_be_visible()
+    tabs.get_by_role("tab", name="Основные", exact=True).click()
+    expect(admin_page.get_by_role("heading", name="Общие настройки", exact=True)).to_be_visible()
 
 
 @pytest.mark.authenticated
 @pytest.mark.admin
-def test_admin_archie_main_settings_and_provider_can_be_hidden_and_remembered(admin_page):
+def test_admin_archie_warns_before_switching_tabs_with_unsaved_draft(admin_page):
     admin_page.goto("/admin/archie", wait_until="domcontentloaded")
+    name = admin_page.get_by_role("textbox", name="Имя помощника")
+    original = name.input_value()
+    draft = f"{original} — черновик"
+    name.fill(draft)
+    admin_page.once("dialog", lambda dialog: dialog.dismiss())
+    admin_page.get_by_role("tab", name="Сообщения", exact=True).click()
+    expect(admin_page.get_by_role("heading", name="Общие настройки", exact=True)).to_be_visible()
+    expect(admin_page.get_by_role("tab", name="Основные", exact=True)).to_have_attribute(
+        "aria-selected", "true"
+    )
+    expect(admin_page.get_by_role("tab", name="Сообщения", exact=True)).to_have_attribute(
+        "aria-selected", "false"
+    )
 
-    for heading, label in [
-        ("Основные настройки", "основные настройки"),
-        ("AI-провайдер", "AI-провайдер"),
-    ]:
-        section = admin_page.get_by_role("heading", name=heading, exact=True).locator(
-            "xpath=ancestor::section[1]"
-        )
-        hide_button = section.get_by_role("button", name=f"Скрыть блок: {label}", exact=True)
-        content_id = hide_button.get_attribute("aria-controls")
-        assert content_id
-        content = admin_page.locator(f"#{content_id}")
-        expect(content).to_be_visible()
-        hide_button.click()
-        expect(content).to_be_hidden()
-
-        admin_page.reload(wait_until="domcontentloaded")
-        section = admin_page.get_by_role("heading", name=heading, exact=True).locator(
-            "xpath=ancestor::section[1]"
-        )
-        show_button = section.get_by_role("button", name=f"Показать блок: {label}", exact=True)
-        expect(show_button).to_be_visible()
-        content_id = show_button.get_attribute("aria-controls")
-        assert content_id
-        expect(admin_page.locator(f"#{content_id}")).to_be_hidden()
-
-        admin_page.goto("/admin/students", wait_until="domcontentloaded")
-        admin_page.goto("/admin/archie", wait_until="domcontentloaded")
-        section = admin_page.get_by_role("heading", name=heading, exact=True).locator(
-            "xpath=ancestor::section[1]"
-        )
-        show_button = section.get_by_role("button", name=f"Показать блок: {label}", exact=True)
-        expect(show_button).to_be_visible()
-        content_id = show_button.get_attribute("aria-controls")
-        assert content_id
-        show_button.click()
-        expect(admin_page.locator(f"#{content_id}")).to_be_visible()
+    admin_page.once("dialog", lambda dialog: dialog.accept())
+    admin_page.get_by_role("tab", name="Сообщения", exact=True).click()
+    expect(admin_page.get_by_role("heading", name="Первый урок", exact=True)).to_be_visible()
 
 
 @pytest.mark.authenticated
 @pytest.mark.admin
 def test_admin_archie_greeting_variants_can_be_managed_without_saving(admin_page):
     admin_page.goto("/admin/archie", wait_until="domcontentloaded")
+    admin_page.get_by_role("tab", name="Сообщения", exact=True).click()
 
     first_group = admin_page.get_by_role("heading", name="Первый урок", exact=True).locator(
         "xpath=ancestor::section[1]"
     )
-    regular_group = admin_page.get_by_role("heading", name="Уроки 2–14", exact=True).locator(
-        "xpath=ancestor::section[1]"
-    )
-    first_inputs = first_group.locator('input[aria-label^="Текст варианта"]')
-    regular_inputs = regular_group.locator('input[aria-label^="Текст варианта"]')
+    first_inputs = first_group.locator('textarea[aria-label^="Текст варианта"]')
     expect(first_inputs.first).to_be_visible()
-    expect(regular_inputs.first).to_be_visible()
     first_count = first_inputs.count()
     original_value = first_inputs.first.input_value()
 
@@ -198,18 +162,26 @@ def test_admin_archie_greeting_variants_can_be_managed_without_saving(admin_page
     first_group.get_by_role("button", name=f"Удалить вариант {first_count + 1}: Первый урок").click()
     expect(first_inputs).to_have_count(first_count)
     expect(first_inputs.first).to_have_value(original_value)
-
-    admin_page.reload(wait_until="domcontentloaded")
-    first_group = admin_page.get_by_role("heading", name="Первый урок", exact=True).locator(
-        "xpath=ancestor::section[1]"
-    )
+    admin_page.get_by_role("button", name="Уроки 2–14", exact=True).click()
     regular_group = admin_page.get_by_role("heading", name="Уроки 2–14", exact=True).locator(
         "xpath=ancestor::section[1]"
     )
-    expect(first_group.locator('input[aria-label^="Текст варианта"]').first).to_have_value(
+    regular_inputs = regular_group.locator('textarea[aria-label^="Текст варианта"]')
+    expect(regular_inputs.first).to_be_visible()
+
+    admin_page.reload(wait_until="domcontentloaded")
+    admin_page.get_by_role("tab", name="Сообщения", exact=True).click()
+    first_group = admin_page.get_by_role("heading", name="Первый урок", exact=True).locator(
+        "xpath=ancestor::section[1]"
+    )
+    admin_page.get_by_role("button", name="Уроки 2–14", exact=True).click()
+    regular_group = admin_page.get_by_role("heading", name="Уроки 2–14", exact=True).locator(
+        "xpath=ancestor::section[1]"
+    )
+    expect(first_group.locator('textarea[aria-label^="Текст варианта"]').first).to_have_value(
         original_value
     )
-    expect(regular_group.locator('input[aria-label^="Текст варианта"]').first).to_be_visible()
+    expect(regular_group.locator('textarea[aria-label^="Текст варианта"]').first).to_be_visible()
 
 
 @pytest.mark.authenticated

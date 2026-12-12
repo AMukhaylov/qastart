@@ -373,14 +373,15 @@ def test_archie_is_a_compact_floating_lesson_widget_on_all_screen_sizes():
 def test_archie_has_separate_editable_first_and_regular_lesson_greetings():
     archie = (ROOT / "src/components/archie-chat.tsx").read_text(encoding="utf-8")
     admin = (ROOT / "src/components/admin-archie-panel.tsx").read_text(encoding="utf-8")
+    admin_view = (ROOT / "src/components/admin-archie-panel-view.tsx").read_text(encoding="utf-8")
     server = (ROOT / "src/server/archie.functions.ts").read_text(encoding="utf-8")
     migration = ROOT / "supabase/migrations/20261009214353_split_archie_lesson_greetings.sql"
     migration_sql = migration.read_text(encoding="utf-8")
-    assert "Первый урок" in admin
-    assert "Уроки 2–14" in admin
-    assert "Добавить вариант" in admin
-    assert "Использовать вариант" in admin
-    assert "Удалить вариант" in admin
+    assert "Первый урок" in admin_view
+    assert "Уроки 2–14" in admin_view
+    assert "Добавить вариант" in admin_view
+    assert "Использовать вариант" in admin_view
+    assert "Удалить вариант" in admin_view
     assert archie.count("greetingText.trim()") == 1
     assert "currentMotivation?.message?.trim()" in archie
     assert "lockedNotice ||" in archie
