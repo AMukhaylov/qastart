@@ -45,16 +45,24 @@ def test_admin_archived_flows_have_search_date_filter_and_bulk_selection(admin_p
 def test_admin_analytics_tables_can_be_hidden_independently(admin_page):
     admin_page.goto("/admin/analytics", wait_until="domcontentloaded")
 
+    admin_page.get_by_role("button", name="Домашние задания", exact=True).click()
+
     homework_section = admin_page.get_by_role("heading", name="ДЗ по урокам").locator(
         "xpath=ancestor::section[1]"
     )
+    expect(admin_page.get_by_role("heading", name="ДЗ по урокам")).to_be_visible()
+    homework_table = homework_section.locator("table")
+    expect(homework_table).to_be_visible()
+
+    admin_page.get_by_role("button", name="Уроки", exact=True).click()
     lesson_progress_section = admin_page.get_by_role(
         "heading", name="Прохождение по урокам"
     ).locator("xpath=ancestor::section[1]")
-    homework_table = homework_section.locator("table")
     lesson_progress_table = lesson_progress_section.locator("table")
-    expect(homework_table).to_be_visible()
     expect(lesson_progress_table).to_be_visible()
+    expect(homework_table).to_be_hidden()
+
+    admin_page.get_by_role("button", name="Домашние задания", exact=True).click()
 
     homework_section.get_by_role(
         "button", name="Скрыть таблицу: ДЗ по урокам", exact=True
@@ -63,6 +71,7 @@ def test_admin_analytics_tables_can_be_hidden_independently(admin_page):
     expect(lesson_progress_table).to_be_visible()
 
     admin_page.reload(wait_until="domcontentloaded")
+    admin_page.get_by_role("button", name="Домашние задания", exact=True).click()
     expect(homework_section).to_be_visible()
     expect(
         homework_section.get_by_role(
@@ -75,6 +84,7 @@ def test_admin_analytics_tables_can_be_hidden_independently(admin_page):
     admin_page.goto("/admin/students", wait_until="domcontentloaded")
     expect(admin_page.get_by_role("heading", name="Студенты")).to_be_visible()
     admin_page.goto("/admin/analytics", wait_until="domcontentloaded")
+    admin_page.get_by_role("button", name="Домашние задания", exact=True).click()
     expect(homework_section).to_be_visible()
     expect(
         homework_section.get_by_role(
@@ -91,6 +101,7 @@ def test_admin_analytics_tables_can_be_hidden_independently(admin_page):
     # Wait for navigation commit, then let the persisted table state be the
     # readiness condition; remote authenticated SSR can delay DOMContentLoaded.
     admin_page.reload(wait_until="commit")
+    admin_page.get_by_role("button", name="Домашние задания", exact=True).click()
     expect(homework_table).to_be_visible()
 
 

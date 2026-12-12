@@ -189,8 +189,13 @@ test("course analytics aggregates completion, inactivity, homework and quiz ques
     ],
   );
   assert.equal(analytics.questionStats[0]?.seen, 2);
+  assert.equal(analytics.questionStats[0]?.answered, 2);
   assert.equal(analytics.questionStats[0]?.accuracyPercent, 50);
   assert.equal(analytics.questionStats[0]?.topWrongOption, "Ошибка сервера");
+  assert.deepEqual(analytics.questionStats[0]?.options, [
+    { text: "Не найдено", count: 1, correct: true },
+    { text: "Ошибка сервера", count: 1, correct: false },
+  ]);
   assert.equal(analytics.lessonQuestionStats[0]?.answered, 2);
   assert.equal(analytics.lessonQuestionStats[0]?.accuracyPercent, 50);
   assert.equal(analytics.lessonQuestionStats[0]?.topWrongOption, "Ошибка 500");

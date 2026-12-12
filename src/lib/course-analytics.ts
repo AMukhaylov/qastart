@@ -8,6 +8,10 @@ export type AnalyticsStudent = {
   login: string;
   created_at: string | null;
   course_start_at?: string | null;
+  group_id?: string | null;
+  group_name?: string | null;
+  archived_at?: string | null;
+  payment_status?: "paid" | "pending" | "free" | "unpaid";
 };
 
 type AnalyticsLesson = {
@@ -269,7 +273,9 @@ export function buildCourseAnalytics(input: CourseAnalyticsInput) {
         seen: 0,
         answered: 0,
         correct: 0,
-        options: new Map(),
+        options: new Map(
+          (question.options ?? []).map((option) => [option.id, { text: option.text, count: 0 }]),
+        ),
       };
       item.seen += 1;
       const selectedOptionId = answers[questionId];
@@ -329,8 +335,12 @@ export function buildCourseAnalytics(input: CourseAnalyticsInput) {
     const currentDay = courseDay(student.course_start_at ?? null, new Date(nowMs));
     return {
       id: student.id,
-      name: student.full_name?.trim() || student.login || "Ученик без имени",
+      name: student.full_name?.trim() || student.login || "Студент без имени",
       login: student.login,
+      groupId: student.group_id ?? null,
+      groupName: student.group_name ?? "Без потока",
+      archivedAt: student.archived_at ?? null,
+      paymentStatus: student.payment_status ?? "unpaid",
       registeredAt: student.created_at,
       courseStartAt: student.course_start_at ?? null,
       currentDay,
@@ -475,7 +485,7 @@ export function buildCourseAnalytics(input: CourseAnalyticsInput) {
   const topicStats = new Map<string, { topic: string; seen: number; correct: number }>();
   for (const question of questionStats.values()) {
     const topic = topicStats.get(question.topic) ?? { topic: question.topic, seen: 0, correct: 0 };
-    topic.seen += question.seen;
+    topic.seen += question.answered;
     topic.correct += question.correct;
     topicStats.set(question.topic, topic);
   }
@@ -491,7 +501,7 @@ export function buildCourseAnalytics(input: CourseAnalyticsInput) {
       answered: number;
       correct: number;
       correctIndexes: number[];
-      options: Array<{ text: string; count: number }>;
+      options: Array<{ text: string; count: number; correct?: boolean }>;
     }
   >();
   for (const answer of input.lessonQuestionAnswers) {
@@ -557,13 +567,18 @@ export function buildCourseAnalytics(input: CourseAnalyticsInput) {
     questionStats: [...questionStats.values()]
       .map((question) => ({
         ...question,
-        accuracyPercent: question.seen ? Math.round((question.correct / question.seen) * 100) : 0,
+        accuracyPercent: question.answered
+          ? Math.round((question.correct / question.answered) * 100)
+          : 0,
         responsePercent: question.seen ? Math.round((question.answered / question.seen) * 100) : 0,
         topWrongOption:
           [...question.options.entries()]
             .filter(([optionId]) => optionId !== question.correctOptionId)
             .sort((left, right) => right[1].count - left[1].count)[0]?.[1].text ?? null,
-        options: [...question.options.values()],
+        options: [...question.options.entries()].map(([id, option]) => ({
+          ...option,
+          correct: id === question.correctOptionId,
+        })),
       }))
       .sort(
         (left, right) => left.accuracyPercent - right.accuracyPercent || right.seen - left.seen,
