@@ -62,6 +62,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 import { ensureCurrentUserCertificate } from "@/server/certificates.functions";
 import { getStudentDashboardData } from "@/server/dashboard.functions";
 import { submitStudentPaymentRequest } from "@/server/student-payment.functions";
@@ -194,6 +195,7 @@ function Dashboard() {
   const autoPurchaseShownRef = useRef(false);
   const [dataLoading, setDataLoading] = useState(true);
   const loadedUserIdRef = useRef<string | null>(null);
+  const [dashboardRefreshTick, setDashboardRefreshTick] = useState(0);
 
   useEffect(() => {
     const intervalId = window.setInterval(() => setMeetingNow(Date.now()), 30_000);
@@ -214,9 +216,9 @@ function Dashboard() {
   useEffect(() => {
     if (!user) return;
     if (location.pathname !== "/dashboard") return;
-    if (loadedUserIdRef.current === user.id) return;
+    if (loadedUserIdRef.current === user.id && dashboardRefreshTick === 0) return;
     let cancelled = false;
-    setDataLoading(true);
+    if (loadedUserIdRef.current !== user.id) setDataLoading(true);
     void (async () => {
       try {
         const [dashboardData, meetingResult] = await Promise.all([
@@ -313,7 +315,37 @@ function Dashboard() {
     };
     // Refreshing a Supabase token must not remount the student's dashboard.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, location.pathname]);
+  }, [user?.id, location.pathname, dashboardRefreshTick]);
+
+  useEffect(() => {
+    if (!user?.id || isAdmin) return;
+
+    const channel = supabase
+      .channel(`student-dashboard-${user.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "notifications",
+          filter: `recipient_user_id=eq.${user.id}`,
+        },
+        (payload) => {
+          if ((payload.new as { type?: string }).type !== "course_payment_confirmed") return;
+
+          setPaymentRequestPending(false);
+          setPaymentRequestConfirmed(true);
+          setPaymentRequestRejected(false);
+          toast.success("Оплата подтверждена — полный курс открыт.");
+          setDashboardRefreshTick((tick) => tick + 1);
+        },
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [isAdmin, user?.id]);
 
   useEffect(() => {
     if (dataLoading || location.pathname !== "/dashboard") return;
@@ -497,46 +529,54 @@ function Dashboard() {
             </ul>
 
             <div className="flex flex-col items-center rounded-2xl bg-primary/[0.06] p-4 text-center sm:p-5">
-              <div className="font-semibold">Полный курс QA Start</div>
-              <div className="mt-1 text-3xl font-extrabold text-primary">
-                {new Intl.NumberFormat("ru-RU", {
-                  style: "currency",
-                  currency: "RUB",
-                  maximumFractionDigits: 0,
-                }).format(coursePriceKopecks / 100)}
-              </div>
-              <div className="mt-3 flex w-52 flex-col items-center rounded-2xl bg-white p-3 shadow-sm sm:w-56">
-                <img
-                  src="/images/sbp.svg"
-                  alt="СБП — Система быстрых платежей"
-                  className="mb-2 h-7 w-14 object-contain"
-                />
-                <img
-                  src="/images/payment-sbp-qr.png"
-                  alt="Действующий QR-код оплаты QA Start по СБП"
-                  className="h-40 w-40 object-contain sm:h-44 sm:w-44"
-                />
-              </div>
-              <div className="mt-2 w-full rounded-xl border border-primary/15 bg-white/80 p-3">
-                <p className="text-center text-xs leading-relaxed text-muted-foreground">
-                  Отсканируй QR-код в приложении банка и
-                  <br />
-                  укажи это сообщение при переводе:
-                </p>
-                <div className="mt-2 flex w-full items-center justify-between gap-2 rounded-lg border border-primary/10 bg-white px-3 py-2 text-left text-xs">
-                  <span className="min-w-0 break-words">Оплата QA Start, {name}</span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 shrink-0"
-                    aria-label="Скопировать комментарий к платежу"
-                    onClick={() => void copyPaymentMemo()}
-                  >
-                    <Copy className="h-4 w-4" />
-                  </Button>
+              {paymentRequestConfirmed ? (
+                <div className="mt-5 rounded-2xl bg-white p-5 text-sm font-semibold text-emerald-800">
+                  Полный курс оплачен и доступен в личном кабинете.
                 </div>
-              </div>
+              ) : (
+                <>
+                  <div className="font-semibold">Полный курс QA Start</div>
+                  <div className="mt-1 text-3xl font-extrabold text-primary">
+                    {new Intl.NumberFormat("ru-RU", {
+                      style: "currency",
+                      currency: "RUB",
+                      maximumFractionDigits: 0,
+                    }).format(coursePriceKopecks / 100)}
+                  </div>
+                  <div className="mt-3 flex w-52 flex-col items-center rounded-2xl bg-white p-3 shadow-sm sm:w-56">
+                    <img
+                      src="/images/sbp.svg"
+                      alt="СБП — Система быстрых платежей"
+                      className="mb-2 h-7 w-14 object-contain"
+                    />
+                    <img
+                      src="/images/payment-sbp-qr.png"
+                      alt="Действующий QR-код оплаты QA Start по СБП"
+                      className="h-40 w-40 object-contain sm:h-44 sm:w-44"
+                    />
+                  </div>
+                  <div className="mt-2 w-full rounded-xl border border-primary/15 bg-white/80 p-3">
+                    <p className="text-center text-xs leading-relaxed text-muted-foreground">
+                      Отсканируй QR-код в приложении банка и
+                      <br />
+                      укажи это сообщение при переводе:
+                    </p>
+                    <div className="mt-2 flex w-full items-center justify-between gap-2 rounded-lg border border-primary/10 bg-white px-3 py-2 text-left text-xs">
+                      <span className="min-w-0 break-words">Оплата QA Start, {name}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 shrink-0"
+                        aria-label="Скопировать комментарий к платежу"
+                        onClick={() => void copyPaymentMemo()}
+                      >
+                        <Copy className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
@@ -556,7 +596,7 @@ function Dashboard() {
             </div>
           )}
           <div className="space-y-2">
-            {!paymentRequestPending && (
+            {!paymentRequestPending && !paymentRequestConfirmed && (
               <Button
                 className="w-full"
                 size="lg"
@@ -568,7 +608,7 @@ function Dashboard() {
             )}
             <DialogClose asChild>
               <Button type="button" variant="ghost" className="w-full text-primary">
-                {paymentRequestPending || paymentRequestRejected
+                {paymentRequestPending || paymentRequestRejected || paymentRequestConfirmed
                   ? "Вернуться в личный кабинет"
                   : "Продолжу позже"}
               </Button>

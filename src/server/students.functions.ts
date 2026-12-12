@@ -9,7 +9,10 @@ import {
 } from "./admin-auth.server";
 import { courseDate, courseDay, courseStartFromDate } from "@/lib/course-schedule";
 import { buildHomeworkSnapshots, countHomeworkTimings } from "@/lib/course-homework";
-import { notifyStudentPaymentRejected } from "./notifications.server";
+import {
+  notifyStudentPaymentConfirmed,
+  notifyStudentPaymentRejected,
+} from "./notifications.server";
 
 const adminAccessInput = z.object({ accessToken: z.string().min(20) });
 const studentIdInput = adminAccessInput.extend({ userId: z.string().uuid() });
@@ -475,6 +478,14 @@ export const setAdminStudentFullPayment = createServerFn({ method: "POST" })
         .eq("user_id", data.userId)
         .eq("status", "awaiting_confirmation");
       if (requestError) throw requestError;
+      try {
+        await notifyStudentPaymentConfirmed({
+          orderId: String(result.order_id ?? data.userId),
+          userId: data.userId,
+        });
+      } catch (notificationError) {
+        console.error("Не удалось уведомить студента о подтверждении оплаты", notificationError);
+      }
     }
     return result;
   });

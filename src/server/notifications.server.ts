@@ -10,7 +10,8 @@ type NotificationType =
   | "course_application_submitted"
   | "course_payment_reported"
   | "course_payment_rejected"
-  | "student_registered";
+  | "student_registered"
+  | "course_payment_confirmed";
 
 type NotificationInput = {
   recipientUserId: string;
@@ -307,6 +308,21 @@ export async function notifyStudentPaymentRejected(input: { requestId: string; u
     metadata: {
       targetType: "student_payment_request",
       targetId: input.requestId,
+    },
+  });
+}
+
+export async function notifyStudentPaymentConfirmed(input: { orderId: string; userId: string }) {
+  await createNotification({
+    recipientUserId: input.userId,
+    type: "course_payment_confirmed",
+    title: "Оплата курса подтверждена",
+    body: "Полный доступ к материалам курса открыт. Можно продолжать обучение.",
+    link: "/dashboard#full-course",
+    eventKey: `course-payment:${input.orderId}:confirmed:${input.userId}`,
+    metadata: {
+      targetType: "course_order",
+      targetId: input.orderId,
     },
   });
 }
