@@ -435,11 +435,11 @@ function AdminCommerce() {
 
           <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
             <h2 className="text-lg font-semibold">Оплата по СБП</h2>
-            <div className="mt-2 flex h-[112px] items-center justify-center rounded-lg bg-primary/[0.03]">
+            <div className="mt-2 flex h-[184px] items-center justify-center rounded-lg bg-primary/[0.03]">
               <img
                 src="/images/payment-sbp-qr.png"
                 alt="Действующий QR-код оплаты по СБП"
-                className="h-28 w-28 object-contain"
+                className="h-44 w-44 object-contain"
               />
             </div>
           </section>
