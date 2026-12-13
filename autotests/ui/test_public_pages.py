@@ -56,7 +56,13 @@ def test_legal_pages_link_home_and_contacts_offer_working_channels(page):
     for path in ("/privacy", "/offer"):
         response = page.goto(path, wait_until="domcontentloaded")
         assert response and response.status == 200
-        expect(page.get_by_role("link", name="На главную")).to_be_visible()
+        home_link = page.get_by_role("link", name="На главную")
+        expect(home_link).to_be_visible()
+        home_top = home_link.evaluate("element => element.getBoundingClientRect().top")
+        heading_top = page.get_by_role("heading", level=1).evaluate(
+            "element => element.getBoundingClientRect().top"
+        )
+        assert home_top < heading_top
 
     page.get_by_role("link", name="На главную").click()
     page.get_by_role("link", name="Контакты", exact=True).click()
