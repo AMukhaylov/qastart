@@ -13,9 +13,9 @@ export function SiteFooter() {
           <Link to="/offer" className="hover:text-foreground transition-colors">
             Оферта
           </Link>
-          <Link to="/contacts" className="hover:text-foreground transition-colors">
+          <a href="/contacts" className="hover:text-foreground transition-colors">
             Контакты
-          </Link>
+          </a>
           <a
             href="https://vk.ru/qa_school"
             target="_blank"

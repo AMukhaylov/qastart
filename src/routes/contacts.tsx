@@ -38,7 +38,13 @@ function ContactsPage() {
               По вопросам входа, оплаты, домашних заданий и доступа к урокам. Исполнитель:
               самозанятый Мухайлов Артур Рашитович, ИНН 595703525241.
             </p>
-            <div className="mt-auto pt-6">
+            <div className="mt-auto grid gap-2 pt-6 sm:grid-cols-2">
+              <a
+                href={`mailto:${supportEmail}`}
+                className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              >
+                <Mail className="h-4 w-4" /> Написать на email
+              </a>
               <a
                 href={vkGroupUrl}
                 target="_blank"
