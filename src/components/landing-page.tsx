@@ -616,7 +616,7 @@ export function PublicLandingPage({
                 Курс ведёт практикующий инженер, который помогал сотням новичков войти в профессию.
               </p>
             </div>
-            <div className="mx-auto mt-12 max-w-3xl">
+            <div className="mx-auto mt-12 max-w-5xl">
               <div className="flex flex-col items-center gap-8 rounded-3xl border border-border bg-card p-8 shadow-[var(--shadow-card)] md:flex-row md:items-start md:p-10">
                 <div className="relative shrink-0">
                   <img
@@ -636,19 +636,137 @@ export function PublicLandingPage({
                     Артур Мухайлов
                   </h3>
                   <p className="mt-2 text-muted-foreground">
-                    Senior QA Engineer • 8+ лет в тестировании • Ментор
+                    Ведущий инженер по тестированию ПО в Банке 131 • В QA с 2018 года
                   </p>
                   <div className="mt-5 flex flex-wrap justify-center gap-2 md:justify-start">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
-                      <Award className="h-3.5 w-3.5" /> 8+ лет опыта
+                      <Award className="h-3.5 w-3.5" /> 8+ лет в IT
                     </span>
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
-                      <Users className="h-3.5 w-3.5" /> Сотни студентов
+                      <Users className="h-3.5 w-3.5" /> 2 000+ студентов
                     </span>
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
-                      <ClipboardCheck className="h-3.5 w-3.5" /> Проверка заданий
+                      <ClipboardCheck className="h-3.5 w-3.5" /> 6+ лет наставничества
                     </span>
                   </div>
+                </div>
+              </div>
+
+              <div className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+                <article className="rounded-3xl border border-border bg-card p-6 shadow-[var(--shadow-card)] md:p-8">
+                  <h3 className="font-display text-xl font-bold md:text-2xl">
+                    Опыт в тестировании
+                  </h3>
+                  <p className="mt-2 leading-relaxed text-muted-foreground">
+                    Работаю с веб- и мобильными приложениями, API, базами данных, интеграциями и
+                    банковскими системами. Занимаюсь ручным и автоматизированным тестированием,
+                    развиваю QA-процессы в команде.
+                  </p>
+                  <ol className="mt-6 space-y-5 border-l border-primary/20 pl-5">
+                    <li className="relative">
+                      <span className="absolute -left-[1.57rem] top-1.5 h-2.5 w-2.5 rounded-full bg-primary" />
+                      <p className="font-semibold">Банк 131</p>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                        Ведущий QA-инженер. Отвечаю за качество дистанционного банковского
+                        обслуживания, тестирую веб- и мобильные приложения, интеграции и бэкенд.
+                      </p>
+                    </li>
+                    <li className="relative">
+                      <span className="absolute -left-[1.57rem] top-1.5 h-2.5 w-2.5 rounded-full bg-primary/70" />
+                      <p className="font-semibold">Ак Барс Диджитал</p>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                        Тестировал бэкенд банковских сервисов.
+                      </p>
+                    </li>
+                    <li className="relative">
+                      <span className="absolute -left-[1.57rem] top-1.5 h-2.5 w-2.5 rounded-full bg-primary/60" />
+                      <p className="font-semibold">ЭР-Телеком</p>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                        Почти два года работал с BSS-системами компании.
+                      </p>
+                    </li>
+                    <li className="relative">
+                      <span className="absolute -left-[1.57rem] top-1.5 h-2.5 w-2.5 rounded-full bg-primary/50" />
+                      <p className="font-semibold">РТ МИС</p>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                        Тестировал медицинскую информационную систему ПРОМЕД для врачей.
+                      </p>
+                    </li>
+                    <li className="relative">
+                      <span className="absolute -left-[1.57rem] top-1.5 h-2.5 w-2.5 rounded-full bg-primary/40" />
+                      <p className="font-semibold">Яндекс</p>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                        Начал путь в тестировании как асессор-тестировщик: проверял Яндекс.Диск,
+                        Яндекс.Еду и Яндекс.Такси.
+                      </p>
+                    </li>
+                  </ol>
+                </article>
+
+                <div className="space-y-6">
+                  <article className="rounded-3xl border border-border bg-card p-6 shadow-[var(--shadow-card)] md:p-8">
+                    <h3 className="font-display text-xl font-bold md:text-2xl">
+                      Преподавание и наставничество
+                    </h3>
+                    <p className="mt-3 leading-relaxed text-muted-foreground">
+                      Уже более 6 лет помогаю начинающим QA: проверяю работы, провожу консультации,
+                      разбираю сложные темы, сопровождаю дипломные проекты и готовлю студентов к
+                      собеседованиям. Больше всего этого опыта получил в Skypro. За годы
+                      преподавания обучал студентов и проверял работы более чем у 2 000 человек.
+                    </p>
+                    <ul className="mt-5 space-y-3 text-sm leading-relaxed">
+                      <li>
+                        Начинал преподавать в{" "}
+                        <a
+                          className="font-semibold text-primary underline-offset-4 hover:underline"
+                          href="https://vk.ru/zapiskisedogotestera"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          «Школе седого тестировщика»
+                        </a>
+                        .
+                      </li>
+                      <li>
+                        Преподавал на курсе QA Engineer. Basic в{" "}
+                        <a
+                          className="font-semibold text-primary underline-offset-4 hover:underline"
+                          href="https://otus.ru/instructors/1421"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          OTUS
+                        </a>
+                        .
+                      </li>
+                      <li>
+                        Прошёл отдельное обучение преподавательским навыкам в{" "}
+                        <a
+                          className="font-semibold text-primary underline-offset-4 hover:underline"
+                          href="https://disk.yandex.ru/i/sq5k3MOMTrxKwA"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          OTUS
+                        </a>
+                        .
+                      </li>
+                    </ul>
+                  </article>
+
+                  <article className="rounded-3xl border border-primary/15 bg-primary-soft/50 p-6 md:p-8">
+                    <h3 className="font-display text-xl font-bold md:text-2xl">Почему QA Start</h3>
+                    <p className="mt-3 leading-relaxed text-muted-foreground">
+                      Я сам сменил направление примерно в 28 лет и понимаю сомнения тех, кто только
+                      присматривается к IT. Поэтому создал 14-дневный интенсив, который простым
+                      языком знакомит с профессией и помогает понять, хочется ли развиваться в
+                      тестировании дальше.
+                    </p>
+                    <p className="mt-3 leading-relaxed text-muted-foreground">
+                      В школе будут появляться новые программы для тех, кто решит продолжить путь в
+                      QA.
+                    </p>
+                  </article>
                 </div>
               </div>
             </div>
