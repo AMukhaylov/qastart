@@ -26,6 +26,8 @@ import {
   Briefcase,
   FileText,
   Users,
+  Award,
+  GraduationCap,
 } from "lucide-react";
 import { FaVk } from "react-icons/fa6";
 import { toast } from "sonner";
@@ -45,6 +47,7 @@ import { getPublicCourseOffer } from "@/server/commerce.functions";
 import { registerStudent } from "@/server/self-registration.functions";
 import { trackVkGoal } from "@/lib/vk-pixel";
 import archiePortrait from "@/assets/archie-study-transparent.webp";
+import mentorPhoto from "@/assets/mentor-mukhailov.jpg";
 
 function RegistrationError({ message }: { message?: string }) {
   if (!message) return null;
@@ -600,26 +603,53 @@ export function PublicLandingPage({
             </div>
           </div>
         </section>
-        <section id="mentor" className="bg-[var(--gradient-soft)] py-16 md:py-20">
+        <section id="mentor" className="scroll-mt-20 py-20 md:py-24">
           <div className="container-page">
-            <SectionHeading
-              badge="Наставник"
-              title="Ты не останешься один"
-              subtitle="Практикующий QA-инженер поможет пройти путь от первых понятий до реальной учебной задачи."
-            />
-            <div className="mx-auto mt-8 grid max-w-4xl items-center gap-6 rounded-3xl border border-border bg-card p-6 shadow-sm sm:grid-cols-[220px_1fr] sm:p-8">
-              <img
-                src={REGISTRATION_BENEFITS[2].image}
-                alt={REGISTRATION_BENEFITS[2].alt}
-                className="mx-auto h-52 w-full object-contain"
-                loading="lazy"
-              />
-              <div>
-                <h3 className="font-display text-2xl font-bold">Личная обратная связь</h3>
-                <p className="mt-3 leading-relaxed text-muted-foreground">
-                  Разберём твои вопросы на индивидуальных встречах, а наставник проверит
-                  практические задания и объяснит, как улучшить результат.
-                </p>
+            <div className="mx-auto max-w-2xl text-center">
+              <div className="inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
+                Наставник
+              </div>
+              <h2 className="mt-4 text-3xl font-extrabold tracking-tight md:text-5xl">
+                О наставнике
+              </h2>
+              <p className="mt-4 text-lg text-muted-foreground">
+                Курс ведёт практикующий инженер, который помогал сотням новичков войти в профессию.
+              </p>
+            </div>
+            <div className="mx-auto mt-12 max-w-3xl">
+              <div className="flex flex-col items-center gap-8 rounded-3xl border border-border bg-card p-8 shadow-[var(--shadow-card)] md:flex-row md:items-start md:p-10">
+                <div className="relative shrink-0">
+                  <img
+                    src={mentorPhoto}
+                    alt="Артур Мухайлов — Senior QA Engineer"
+                    width={160}
+                    height={160}
+                    loading="lazy"
+                    className="h-32 w-32 rounded-3xl border border-border object-cover shadow-[var(--shadow-card)] md:h-40 md:w-40"
+                  />
+                  <div className="absolute -bottom-2 -right-2 flex h-9 w-9 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[var(--shadow-glow)]">
+                    <GraduationCap className="h-4 w-4" />
+                  </div>
+                </div>
+                <div className="flex-1 text-center md:text-left">
+                  <h3 className="font-display text-2xl font-extrabold md:text-3xl">
+                    Артур Мухайлов
+                  </h3>
+                  <p className="mt-2 text-muted-foreground">
+                    Senior QA Engineer • 8+ лет в тестировании • Ментор
+                  </p>
+                  <div className="mt-5 flex flex-wrap justify-center gap-2 md:justify-start">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
+                      <Award className="h-3.5 w-3.5" /> 8+ лет опыта
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
+                      <Users className="h-3.5 w-3.5" /> Сотни студентов
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
+                      <ClipboardCheck className="h-3.5 w-3.5" /> Проверка заданий
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
