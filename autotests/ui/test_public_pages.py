@@ -27,6 +27,7 @@ def test_homepage_has_course_program_and_vk_contact(page, browser_supabase_confi
 
     assert response and response.status == 200
     expect(page).to_have_title(re.compile("QA Start"))
+    expect(page.get_by_role("heading", name="Твой путь в тестирование начинается здесь", level=1)).to_be_visible()
     expect(page.get_by_role("link", name="Войти", exact=True)).to_be_visible()
     registration_link = page.locator('a[href="#registration-form"]')
     expect(registration_link).to_be_visible()

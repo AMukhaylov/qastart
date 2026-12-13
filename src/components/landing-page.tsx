@@ -365,9 +365,9 @@ export function PublicLandingPage({
                 Интенсивный курс QA Start
               </div>
               <h1 className="mt-6 max-w-2xl font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground md:text-6xl">
-                <span className="text-gradient-brand">Онлайн-курс QA</span>
+                <span className="text-gradient-brand">Твой путь в тестирование</span>
                 <br />
-                для начинающих: тестирование ПО с нуля
+                начинается здесь
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground md:text-xl">
                 14 дней интерактивных уроков, домашних заданий, обратной связи наставника и итоговый
