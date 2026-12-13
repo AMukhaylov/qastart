@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getRolesForAccessToken, getUserIdForAccessToken } from "./admin-auth.server";
+import { notifyAdminsCourseOrderPaymentReported } from "./notifications.server";
 
 const tokenSchema = z.object({ accessToken: z.string().min(20).max(4096) });
 
@@ -281,10 +282,30 @@ export const reportCoursePayment = createServerFn({ method: "POST" })
       .eq("id", data.orderId)
       .eq("user_id", userId)
       .eq("status", "awaiting_payment")
-      .select("id")
+      .select("id,total_kopecks")
       .maybeSingle();
     if (error) throw error;
     if (!order) throw new Error("Платёж уже отправлен на проверку или заказ не найден");
+    try {
+      const { data: profile, error: profileError } = await supabaseAdmin
+        .from("profiles")
+        .select("full_name,login")
+        .eq("id", userId)
+        .maybeSingle();
+      if (profileError) throw profileError;
+      await notifyAdminsCourseOrderPaymentReported({
+        orderId: order.id,
+        userId,
+        studentName: profile?.full_name?.trim() || "Студент",
+        login: profile?.login || "—",
+        priceKopecks: Number(order.total_kopecks),
+      });
+    } catch (notificationError) {
+      console.error(
+        "Не удалось уведомить администраторов о сообщении об оплате",
+        notificationError,
+      );
+    }
     return { submitted: true };
   });
 

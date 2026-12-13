@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { HolidayGarland } from "@/components/holiday-garland";
 import { supabase } from "@/integrations/supabase/client";
+import { notifyAdminsStudentRecoveryCompleted } from "@/server/account-recovery.functions";
 
 export const Route = createFileRoute("/reset-password")({
   component: ResetPasswordPage,
@@ -30,6 +31,19 @@ function ResetPasswordPage() {
     setSubmitting(false);
     if (error) return toast.error(error.message);
     toast.success("Пароль обновлён");
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData.session?.access_token) {
+        await notifyAdminsStudentRecoveryCompleted({
+          data: { accessToken: sessionData.session.access_token },
+        });
+      }
+    } catch (notificationError) {
+      console.error(
+        "Не удалось отправить уведомление о восстановлении аккаунта",
+        notificationError,
+      );
+    }
     navigate({ to: "/dashboard" });
   }
 

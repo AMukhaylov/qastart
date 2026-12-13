@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { renderAdminEmail } from "@/lib/admin-email";
 import { Resend } from "resend";
 import webpush from "web-push";
 
@@ -182,7 +183,7 @@ export async function notifyAdminsCourseApplication(application: { id: string; n
 
 async function sendAdminEmailNotification(
   adminIds: string[],
-  message: { subject: string; text: string },
+  message: { subject: string; text: string; html: string },
   eventKey: string,
 ) {
   const apiKey = process.env.RESEND_API_KEY;
@@ -203,6 +204,7 @@ async function sendAdminEmailNotification(
             to: [data.user.email],
             subject: message.subject,
             text: message.text,
+            html: message.html,
           },
           { idempotencyKey: `admin-notification/${eventKey}/admin/${adminId}` },
         );
@@ -248,11 +250,22 @@ export async function notifyAdminsStudentRegistered(input: {
   );
   const notifiedAdminIds = adminIds.filter((_, index) => notificationsCreated[index]);
   if (notifiedAdminIds.length) {
+    const email = renderAdminEmail({
+      preheader: `Новый ученик: ${input.studentName}`,
+      title: "К курсу присоединился новый ученик",
+      description: "Новая учётная запись создана и готова к обучению.",
+      fields: [
+        { label: "Студент", value: input.studentName },
+        { label: "Логин", value: input.login },
+      ],
+      actionLabel: "Открыть список студентов",
+      actionUrl: "https://startqa.ru/admin/students",
+    });
     await sendAdminEmailNotification(
       notifiedAdminIds,
       {
-        subject: `Новый ученик QA Start: ${input.studentName}`,
-        text: `Зарегистрировался новый ученик.\n\nИмя: ${input.studentName}\nЛогин: ${input.login}\n\nСписок студентов: https://startqa.ru/admin/students`,
+        subject: "Новый ученик QA Start",
+        ...email,
       },
       `student-registered:${input.userId}`,
     );
@@ -298,15 +311,120 @@ export async function notifyAdminsStudentPaymentReported(input: {
   );
   const notifiedAdminIds = adminIds.filter((_, index) => notificationsCreated[index]);
   if (notifiedAdminIds.length) {
+    const email = renderAdminEmail({
+      preheader: `${input.studentName} сообщил(а) об оплате курса на ${price}`,
+      title: "Студент сообщил об оплате",
+      description:
+        "Перевод ожидает ручной проверки. После проверки отметьте оплату в админ-панели.",
+      fields: [
+        { label: "Студент", value: input.studentName },
+        { label: "Сумма курса", value: price },
+      ],
+      actionLabel: "Проверить оплату",
+      actionUrl: "https://startqa.ru/admin/students",
+    });
     await sendAdminEmailNotification(
       notifiedAdminIds,
       {
-        subject: `Студент сообщил об оплате курса: ${input.studentName}`,
-        text: `${input.studentName} сообщил(а) об оплате курса на сумму ${price}. Проверьте перевод в разделе студентов: https://startqa.ru/admin/students`,
+        subject: "Студент сообщил об оплате курса",
+        ...email,
       },
       `course-payment:${input.requestId}:reported`,
     );
   }
+}
+
+export async function notifyAdminsCourseOrderPaymentReported(input: {
+  orderId: string;
+  userId: string;
+  studentName: string;
+  login: string;
+  priceKopecks: number;
+}) {
+  const { data: admins, error } = await supabaseAdmin
+    .from("user_roles")
+    .select("user_id")
+    .eq("role", "admin");
+  if (error) throw error;
+
+  const price = new Intl.NumberFormat("ru-RU", {
+    style: "currency",
+    currency: "RUB",
+    maximumFractionDigits: 0,
+  }).format(input.priceKopecks / 100);
+  const adminIds = (admins ?? []).map((admin) => admin.user_id);
+  const notificationsCreated = await Promise.all(
+    adminIds.map((adminId) =>
+      createNotification({
+        recipientUserId: adminId,
+        type: "course_payment_reported",
+        title: "Студент сообщил об оплате",
+        body: `${input.studentName} · ${price}. Проверьте заказ в разделе оплат.`,
+        link: "/admin/commerce",
+        eventKey: `course-order:${input.orderId}:reported:admin:${adminId}`,
+        metadata: {
+          targetType: "course_order",
+          targetId: input.orderId,
+          studentId: input.userId,
+          studentName: input.studentName,
+          login: input.login,
+        },
+      }),
+    ),
+  );
+  const notifiedAdminIds = adminIds.filter((_, index) => notificationsCreated[index]);
+  if (!notifiedAdminIds.length) return;
+
+  const email = renderAdminEmail({
+    preheader: `${input.studentName} сообщил(а) об оплате курса на ${price}`,
+    title: "Поступило сообщение об оплате",
+    description:
+      "Перевод ожидает ручной проверки. Подтверждение оплаты и открытие доступа остаются за администратором.",
+    fields: [
+      { label: "Студент", value: input.studentName },
+      { label: "Логин", value: input.login },
+      { label: "Сумма заказа", value: price },
+      { label: "Заказ", value: input.orderId.slice(0, 8).toUpperCase() },
+    ],
+    actionLabel: "Открыть заказы на оплату",
+    actionUrl: "https://startqa.ru/admin/commerce",
+  });
+  await sendAdminEmailNotification(
+    notifiedAdminIds,
+    { subject: "Оплата курса ожидает проверки", ...email },
+    `course-order:${input.orderId}:reported`,
+  );
+}
+
+export async function notifyAdminsStudentPasswordRecovered(input: { userId: string }) {
+  const [{ data: profile, error: profileError }, { data: admins, error: adminsError }] =
+    await Promise.all([
+      supabaseAdmin.from("profiles").select("full_name,login").eq("id", input.userId).maybeSingle(),
+      supabaseAdmin.from("user_roles").select("user_id").eq("role", "admin"),
+    ]);
+  if (profileError) throw profileError;
+  if (adminsError) throw adminsError;
+
+  const adminIds = (admins ?? []).map((admin) => admin.user_id);
+  const name = profile?.full_name?.trim() || "Студент";
+  const login = profile?.login || "—";
+  const email = renderAdminEmail({
+    preheader: `${name} восстановил(а) доступ к аккаунту`,
+    title: "Пароль ученика обновлён",
+    description: "Ученик завершил восстановление доступа и может снова войти в QA Start.",
+    fields: [
+      { label: "Студент", value: name },
+      { label: "Логин", value: login },
+    ],
+    actionLabel: "Открыть список студентов",
+    actionUrl: "https://startqa.ru/admin/students",
+  });
+  const day = new Date().toISOString().slice(0, 10);
+  await sendAdminEmailNotification(
+    adminIds,
+    { subject: "Ученик восстановил доступ к аккаунту", ...email },
+    `student-password-recovered:${input.userId}:${day}`,
+  );
 }
 
 export async function notifyStudentPaymentRejected(input: { requestId: string; userId: string }) {
