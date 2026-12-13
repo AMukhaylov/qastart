@@ -758,7 +758,7 @@ export function PublicLandingPage({
 
                     <article className="border-t border-border pt-8">
                       <h3 className="font-display text-xl font-bold md:text-2xl">
-                        Почему QA Start
+                        Почему QA Start?
                       </h3>
                       <p className="mt-3 leading-relaxed text-muted-foreground">
                         Я сам сменил направление примерно в 28 лет и понимаю сомнения тех, кто
