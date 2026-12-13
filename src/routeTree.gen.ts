@@ -32,6 +32,7 @@ import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminMeetingsRouteImport } from './routes/admin.meetings'
 import { Route as AdminProfileRouteImport } from './routes/admin.profile'
 import { Route as AdminStudentsRouteImport } from './routes/admin.students'
+import { Route as AdminVisitsRouteImport } from './routes/admin.visits'
 import { Route as ApiAvatarRouteImport } from './routes/api.avatar'
 import { Route as CertificatesCodeRouteImport } from './routes/certificates.$code'
 import { Route as LessonsDayRouteImport } from './routes/lessons.$day'
@@ -151,6 +152,11 @@ const AdminStudentsRoute = AdminStudentsRouteImport.update({
   path: '/students',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminVisitsRoute = AdminVisitsRouteImport.update({
+  id: '/visits',
+  path: '/visits',
+  getParentRoute: () => AdminRoute,
+} as any)
 const ApiAvatarRoute = ApiAvatarRouteImport.update({
   id: '/api/avatar',
   path: '/api/avatar',
@@ -190,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/admin/meetings': typeof AdminMeetingsRoute
   '/admin/profile': typeof AdminProfileRoute
   '/admin/students': typeof AdminStudentsRoute
+  '/admin/visits': typeof AdminVisitsRoute
   '/api/avatar': typeof ApiAvatarRoute
   '/certificates/$code': typeof CertificatesCodeRoute
   '/lessons/$day': typeof LessonsDayRoute
@@ -217,6 +224,7 @@ export interface FileRoutesByTo {
   '/admin/meetings': typeof AdminMeetingsRoute
   '/admin/profile': typeof AdminProfileRoute
   '/admin/students': typeof AdminStudentsRoute
+  '/admin/visits': typeof AdminVisitsRoute
   '/api/avatar': typeof ApiAvatarRoute
   '/certificates/$code': typeof CertificatesCodeRoute
   '/lessons/$day': typeof LessonsDayRoute
@@ -246,6 +254,7 @@ export interface FileRoutesById {
   '/admin/meetings': typeof AdminMeetingsRoute
   '/admin/profile': typeof AdminProfileRoute
   '/admin/students': typeof AdminStudentsRoute
+  '/admin/visits': typeof AdminVisitsRoute
   '/api/avatar': typeof ApiAvatarRoute
   '/certificates/$code': typeof CertificatesCodeRoute
   '/lessons/$day': typeof LessonsDayRoute
@@ -276,6 +285,7 @@ export interface FileRouteTypes {
     | '/admin/meetings'
     | '/admin/profile'
     | '/admin/students'
+    | '/admin/visits'
     | '/api/avatar'
     | '/certificates/$code'
     | '/lessons/$day'
@@ -303,6 +313,7 @@ export interface FileRouteTypes {
     | '/admin/meetings'
     | '/admin/profile'
     | '/admin/students'
+    | '/admin/visits'
     | '/api/avatar'
     | '/certificates/$code'
     | '/lessons/$day'
@@ -331,6 +342,7 @@ export interface FileRouteTypes {
     | '/admin/meetings'
     | '/admin/profile'
     | '/admin/students'
+    | '/admin/visits'
     | '/api/avatar'
     | '/certificates/$code'
     | '/lessons/$day'
@@ -517,6 +529,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminStudentsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/visits': {
+      id: '/admin/visits'
+      path: '/visits'
+      fullPath: '/admin/visits'
+      preLoaderRoute: typeof AdminVisitsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/api/avatar': {
       id: '/api/avatar'
       path: '/api/avatar'
@@ -553,6 +572,7 @@ interface AdminRouteChildren {
   AdminMeetingsRoute: typeof AdminMeetingsRoute
   AdminProfileRoute: typeof AdminProfileRoute
   AdminStudentsRoute: typeof AdminStudentsRoute
+  AdminVisitsRoute: typeof AdminVisitsRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
@@ -568,6 +588,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminMeetingsRoute: AdminMeetingsRoute,
   AdminProfileRoute: AdminProfileRoute,
   AdminStudentsRoute: AdminStudentsRoute,
+  AdminVisitsRoute: AdminVisitsRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 

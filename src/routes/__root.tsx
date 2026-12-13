@@ -12,6 +12,7 @@ import appCss from "../styles.css?url";
 import { AuthProvider } from "@/hooks/use-auth";
 import { Toaster } from "@/components/ui/sonner";
 import { HolidayGarland } from "@/components/holiday-garland";
+import { SiteActivityTracker } from "@/components/site-activity-tracker";
 import { VK_PIXEL_ID } from "@/lib/vk-pixel";
 const VK_PIXEL_BASE_CODE = `
 var _tmr = window._tmr || (window._tmr = []);
@@ -118,6 +119,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
 function RootComponent() {
   return (
     <AuthProvider>
+      <SiteActivityTracker />
       <VkPixelPageViews />
       <Outlet />
       <Toaster richColors position="top-center" />

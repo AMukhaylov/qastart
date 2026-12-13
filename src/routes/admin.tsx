@@ -14,6 +14,7 @@ import {
   LogOut,
   Menu,
   MessageSquareText,
+  MousePointerClick,
   PanelLeftClose,
   PanelLeftOpen,
   Users,
@@ -56,6 +57,7 @@ const navigationGroups = [
     label: "Аналитика",
     items: [
       { to: "/admin/analytics", label: "Аналитика", icon: BarChart3 },
+      { to: "/admin/visits", label: "Посещения", icon: MousePointerClick },
       { to: "/admin/feedback", label: "Обратная связь", icon: MessageSquareText },
     ],
   },

@@ -8,6 +8,42 @@ export type Database = {
   };
   public: {
     Tables: {
+      site_activity_events: {
+        Row: {
+          action_label: string | null;
+          event_type: string;
+          id: string;
+          ip_address: string | null;
+          occurred_at: string;
+          page_path: string;
+          target_path: string | null;
+          user_id: string | null;
+          visitor_id: string;
+        };
+        Insert: {
+          action_label?: string | null;
+          event_type: string;
+          id?: string;
+          ip_address?: string | null;
+          occurred_at?: string;
+          page_path: string;
+          target_path?: string | null;
+          user_id?: string | null;
+          visitor_id: string;
+        };
+        Update: {
+          action_label?: string | null;
+          event_type?: string;
+          id?: string;
+          ip_address?: string | null;
+          occurred_at?: string;
+          page_path?: string;
+          target_path?: string | null;
+          user_id?: string | null;
+          visitor_id?: string;
+        };
+        Relationships: [];
+      };
       acquisition_profiles: {
         Row: {
           admin_notes: string;
