@@ -47,7 +47,7 @@ import { toast } from "sonner";
 import { calculateFeedbackMetrics } from "@/lib/admin-feedback-analytics";
 import {
   getAdminFeedbackData,
-  saveAdminFeedbackGroupSettings,
+  saveAdminFeedbackDefaults,
   saveAdminFeedbackSettings,
   type FeedbackQuestion,
 } from "@/server/lesson-feedback.functions";
@@ -75,9 +75,12 @@ type FeedbackGroup = {
   id: string;
   name: string;
   archived_at: string | null;
-  allow_feedback_skip: boolean;
-  lesson_feedback_required: boolean;
-  course_feedback_required: boolean;
+};
+type GlobalFeedbackPolicy = {
+  lessonRequired: boolean;
+  allowSkip: boolean;
+  courseRequired: boolean;
+  formsEnabled: boolean;
 };
 type CourseFeedbackItem = {
   id: string;
@@ -116,13 +119,8 @@ function AdminFeedback() {
   const [studentIds, setStudentIds] = useState<string[]>([]);
   const [groupStudents, setGroupStudents] = useState<GroupStudent[]>([]);
   const [groups, setGroups] = useState<FeedbackGroup[]>([]);
-  const [selectedGroupId, setSelectedGroupId] = useState("");
-  const [groupDraft, setGroupDraft] = useState<Pick<
-    FeedbackGroup,
-    "lesson_feedback_required" | "allow_feedback_skip" | "course_feedback_required"
-  > | null>(null);
   const [courseFeedback, setCourseFeedback] = useState<CourseFeedbackItem[]>([]);
-  const [savingGroupId, setSavingGroupId] = useState<string | null>(null);
+  const [savingGlobalSettings, setSavingGlobalSettings] = useState(false);
   const [feedbackSettings, setFeedbackSettings] = useState<
     {
       lesson_id: string;
@@ -136,7 +134,18 @@ function AdminFeedback() {
   const [courseQuestionsSaved, setCourseQuestionsSaved] = useState<CourseFeedbackQuestion[]>([]);
   const [useCommonTemplate, setUseCommonTemplate] = useState(true);
   const [lessonId, setLessonId] = useState("");
-  const [globalRequired, setGlobalRequired] = useState(false);
+  const [globalPolicy, setGlobalPolicy] = useState<GlobalFeedbackPolicy>({
+    lessonRequired: false,
+    allowSkip: false,
+    courseRequired: false,
+    formsEnabled: true,
+  });
+  const [savedGlobalPolicy, setSavedGlobalPolicy] = useState<GlobalFeedbackPolicy>({
+    lessonRequired: false,
+    allowSkip: false,
+    courseRequired: false,
+    formsEnabled: true,
+  });
   const [override, setOverride] = useState<"inherit" | "on" | "off">("inherit");
   const [questions, setQuestions] = useState<FeedbackQuestion[]>(emptyQuestions);
   const [loading, setLoading] = useState(true);
@@ -182,17 +191,19 @@ function AdminFeedback() {
         setGroupStudents((data.groupStudents as GroupStudent[]) ?? []);
         const loadedGroups = data.groups as unknown as FeedbackGroup[];
         setGroups(loadedGroups);
-        setSelectedGroupId((current) =>
-          loadedGroups.some((group) => group.id === current)
-            ? current
-            : (loadedGroups.find((group) => !group.archived_at)?.id ?? loadedGroups[0]?.id ?? ""),
-        );
         setCourseFeedback(data.courseFeedback as CourseFeedbackItem[]);
         setCourseQuestions(data.courseFeedbackQuestions as CourseFeedbackQuestion[]);
         setCourseQuestionsSaved(data.courseFeedbackQuestions as CourseFeedbackQuestion[]);
         setFeedbackSettings(data.settings as typeof feedbackSettings);
         setCommonTemplate(data.commonTemplate as FeedbackQuestion[]);
-        setGlobalRequired(Boolean(data.courseSettings?.required_by_default));
+        const nextPolicy: GlobalFeedbackPolicy = {
+          lessonRequired: Boolean(data.courseSettings?.required_by_default),
+          allowSkip: Boolean(data.courseSettings?.allow_feedback_skip_by_default),
+          courseRequired: Boolean(data.courseSettings?.course_feedback_required_by_default),
+          formsEnabled: Boolean(data.courseSettings?.enabled_by_default),
+        };
+        setGlobalPolicy(nextPolicy);
+        setSavedGlobalPolicy(nextPolicy);
         const firstLesson = (data.lessons as LessonItem[])[0];
         if (firstLesson) setLessonId(firstLesson.id);
       } catch (error) {
@@ -228,19 +239,6 @@ function AdminFeedback() {
     setQuestions(usesCommon ? commonTemplate : (lessonSetting?.questions ?? emptyQuestions));
   }, [lessonId, feedbackSettings, commonTemplate]);
 
-  useEffect(() => {
-    const group = groups.find((item) => item.id === selectedGroupId);
-    setGroupDraft(
-      group
-        ? {
-            lesson_feedback_required: group.lesson_feedback_required,
-            allow_feedback_skip: group.allow_feedback_skip,
-            course_feedback_required: group.course_feedback_required,
-          }
-        : null,
-    );
-  }, [selectedGroupId, groups]);
-
   const profileById = useMemo(
     () => new Map(profiles.map((profile) => [profile.id, profile])),
     [profiles],
@@ -265,18 +263,8 @@ function AdminFeedback() {
       });
   const courseEditorDirty =
     JSON.stringify(courseQuestions) !== JSON.stringify(courseQuestionsSaved);
-  const selectedGroup = groups.find((group) => group.id === selectedGroupId) ?? null;
-  const groupEditorDirty = Boolean(
-    selectedGroup &&
-    groupDraft &&
-    JSON.stringify(groupDraft) !==
-      JSON.stringify({
-        lesson_feedback_required: selectedGroup.lesson_feedback_required,
-        allow_feedback_skip: selectedGroup.allow_feedback_skip,
-        course_feedback_required: selectedGroup.course_feedback_required,
-      }),
-  );
-  const hasUnsavedChanges = lessonEditorDirty || courseEditorDirty || groupEditorDirty;
+  const globalSettingsDirty = JSON.stringify(globalPolicy) !== JSON.stringify(savedGlobalPolicy);
+  const hasUnsavedChanges = lessonEditorDirty || courseEditorDirty || globalSettingsDirty;
   useAutoRefresh(() => load(true), {
     enabled:
       isAdmin &&
@@ -284,7 +272,7 @@ function AdminFeedback() {
       !hasUnsavedChanges &&
       !saving &&
       !savingCourseQuestions &&
-      !savingGroupId,
+      !savingGlobalSettings,
   });
 
   useEffect(() => {
@@ -307,15 +295,6 @@ function AdminFeedback() {
       const users = result.get(membership.group_id) ?? new Set<string>();
       users.add(membership.student_id);
       result.set(membership.group_id, users);
-    }
-    return result;
-  }, [groupStudents]);
-  const studentGroupIds = useMemo(() => {
-    const result = new Map<string, string[]>();
-    for (const membership of groupStudents) {
-      const ids = result.get(membership.student_id) ?? [];
-      ids.push(membership.group_id);
-      result.set(membership.student_id, ids);
     }
     return result;
   }, [groupStudents]);
@@ -434,23 +413,11 @@ function AdminFeedback() {
       : studentIds;
     const eligiblePairs = new Set<string>();
     for (const studentId of cohortStudentIds) {
-      const memberships = studentGroupIds.get(studentId) ?? [];
-      const selectedMemberships = reviewGroupFilter
-        ? memberships.filter((id) => id === reviewGroupFilter)
-        : memberships;
-      const isInGroup = selectedMemberships.length > 0;
-      const cohortRequired = isInGroup
-        ? groups.some(
-            (group) => selectedMemberships.includes(group.id) && group.lesson_feedback_required,
-          )
-        : globalRequired;
       for (const lesson of lessons) {
         const overrideValue = feedbackSettings.find(
           (item) => item.lesson_id === lesson.id,
         )?.required_override;
-        const required = isInGroup
-          ? cohortRequired && overrideValue !== false
-          : (overrideValue ?? cohortRequired);
+        const required = overrideValue ?? globalPolicy.lessonRequired;
         if (required) eligiblePairs.add(`${studentId}:${lesson.id}`);
       }
     }
@@ -464,11 +431,9 @@ function AdminFeedback() {
     reviewGroupFilter,
     studentGroupsById,
     studentIds,
-    studentGroupIds,
-    groups,
     lessons,
     feedbackSettings,
-    globalRequired,
+    globalPolicy.lessonRequired,
     feedback,
   ]);
   const courseStats = useMemo(
@@ -602,18 +567,12 @@ function AdminFeedback() {
     );
     setUseCommonTemplate(savedLessonSetting?.use_common_template ?? true);
     setCourseQuestions(courseQuestionsSaved);
+    setGlobalPolicy(savedGlobalPolicy);
   }
   function confirmDiscardChanges(message = "Есть несохранённые изменения. Отменить их?") {
     if (!hasUnsavedChanges) return true;
     if (!window.confirm(message)) return false;
     discardSurveyDraft();
-    if (selectedGroup) {
-      setGroupDraft({
-        lesson_feedback_required: selectedGroup.lesson_feedback_required,
-        allow_feedback_skip: selectedGroup.allow_feedback_skip,
-        course_feedback_required: selectedGroup.course_feedback_required,
-      });
-    }
     return true;
   }
   function changeMainTab(nextTab: string) {
@@ -631,20 +590,6 @@ function AdminFeedback() {
       return;
     if (lessonEditorDirty) setQuestions(savedLessonQuestions);
     setLessonId(nextLessonId);
-  }
-  function changeSelectedGroup(nextGroupId: string) {
-    if (
-      groupEditorDirty &&
-      !window.confirm("В настройках потока есть несохранённые изменения. Отменить их?")
-    )
-      return;
-    if (groupEditorDirty && selectedGroup)
-      setGroupDraft({
-        lesson_feedback_required: selectedGroup.lesson_feedback_required,
-        allow_feedback_skip: selectedGroup.allow_feedback_skip,
-        course_feedback_required: selectedGroup.course_feedback_required,
-      });
-    setSelectedGroupId(nextGroupId);
   }
   function openSurveyForLesson(id: string) {
     if (!confirmDiscardChanges()) return;
@@ -710,29 +655,25 @@ function AdminFeedback() {
       setSaving(false);
     }
   }
-  async function saveGroupSettings() {
-    if (!session?.access_token || !selectedGroup || !groupDraft || savingGroupId) return;
-    setSavingGroupId(selectedGroup.id);
+  async function saveGlobalFeedbackSettings() {
+    if (!session?.access_token || savingGlobalSettings) return;
+    setSavingGlobalSettings(true);
     try {
-      await saveAdminFeedbackGroupSettings({
+      await saveAdminFeedbackDefaults({
         data: {
           accessToken: session.access_token,
-          groupId: selectedGroup.id,
-          lessonRequired: groupDraft.lesson_feedback_required,
-          allowSkip: groupDraft.allow_feedback_skip,
-          courseRequired: groupDraft.course_feedback_required,
+          globalRequired: globalPolicy.lessonRequired,
+          globalEnabled: globalPolicy.formsEnabled,
+          globalCourseRequired: globalPolicy.courseRequired,
+          globalAllowSkip: globalPolicy.allowSkip,
         },
       });
-      setGroups((current) =>
-        current.map((group) =>
-          group.id === selectedGroup.id ? { ...group, ...groupDraft } : group,
-        ),
-      );
-      toast.success(`Настройки потока «${selectedGroup.name}» сохранены`);
+      setSavedGlobalPolicy(globalPolicy);
+      toast.success("Общие настройки обратной связи сохранены");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Не удалось сохранить настройки потока");
+      toast.error(error instanceof Error ? error.message : "Не удалось сохранить настройки");
     } finally {
-      setSavingGroupId(null);
+      setSavingGlobalSettings(false);
     }
   }
   async function saveCourseQuestions() {
@@ -1216,7 +1157,7 @@ function AdminFeedback() {
           <TabsTrigger value="reviews">Отзывы студентов</TabsTrigger>
           <TabsTrigger value="lessons">Сводка по урокам</TabsTrigger>
           <TabsTrigger value="surveys">Опросы</TabsTrigger>
-          <TabsTrigger value="groups">Настройки потоков</TabsTrigger>
+          <TabsTrigger value="groups">Настройки студентов</TabsTrigger>
         </TabsList>
 
         <TabsContent value="reviews" className="space-y-4">
@@ -1485,10 +1426,10 @@ function AdminFeedback() {
               </div>
             </div>
             <p className="mb-3 text-xs text-muted-foreground">
-              Формула: уникальные отправленные обязательные отзывы ÷ число студентов × число
-              обязательных уроков; учитываются правила потоков и исключения уроков.{" "}
+              Формула: отправленные обязательные отзывы относительно числа студентов и обязательных
+              уроков; учитываются общие настройки и исключения уроков.{" "}
               {reviewGroupFilter
-                ? `Поток: ${selectedGroupId === reviewGroupFilter ? (selectedGroup?.name ?? "выбранный") : (groups.find((group) => group.id === reviewGroupFilter)?.name ?? "выбранный")}.`
+                ? `Поток: ${groups.find((group) => group.id === reviewGroupFilter)?.name ?? "выбранный"}.`
                 : `Всего студентов: ${studentCount}.`}
             </p>
             <div className="max-w-full overflow-x-auto">
@@ -1707,88 +1648,84 @@ function AdminFeedback() {
         <TabsContent value="groups" className="space-y-4">
           <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
             <div className="mb-4">
-              <h2 className="font-semibold">Настройки потоков</h2>
+              <h2 className="font-semibold">Единые настройки студентов</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Поток 0 настраивается наравне с остальными. Если студент состоит в нескольких
-                потоках, применяются наиболее строгие правила.
+                Правила применяются одинаково ко всем студентам, независимо от учебного потока.
               </p>
             </div>
-            {groups.length ? (
-              <div className="max-w-3xl space-y-4">
-                <label className="block text-sm font-medium">
-                  Учебный поток
-                  <select
-                    className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3"
-                    value={selectedGroupId}
-                    onChange={(event) => changeSelectedGroup(event.target.value)}
-                    aria-label="Выбрать поток для настроек обратной связи"
-                  >
-                    {groups.map((group) => (
-                      <option key={group.id} value={group.id}>
-                        {group.name}
-                        {group.archived_at ? " · архив" : ""}
-                      </option>
-                    ))}
-                  </select>
+            <div className="max-w-3xl space-y-4">
+              <div className="divide-y divide-border rounded-xl border border-border">
+                <label className="flex items-center justify-between gap-4 p-4">
+                  <span>
+                    <span className="block text-sm font-medium">Обязательные отзывы по урокам</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      Студент должен отправить отзыв, чтобы продолжить обучение.
+                    </span>
+                  </span>
+                  <Switch
+                    checked={globalPolicy.lessonRequired}
+                    disabled={savingGlobalSettings}
+                    onCheckedChange={(lessonRequired) =>
+                      setGlobalPolicy((current) => ({
+                        ...current,
+                        lessonRequired,
+                        allowSkip: lessonRequired && current.allowSkip,
+                      }))
+                    }
+                    aria-label="Обязательные отзывы для всех студентов"
+                  />
                 </label>
-                {selectedGroup && groupDraft && (
-                  <div className="divide-y divide-border rounded-xl border border-border">
-                    {[
-                      {
-                        key: "lesson_feedback_required" as const,
-                        title: "Обязательные отзывы по урокам",
-                        help: "Студент должен отправить отзыв, чтобы продолжить обучение.",
-                      },
-                      {
-                        key: "allow_feedback_skip" as const,
-                        title: "Разрешить пропустить обязательный опрос урока",
-                        help: "Показывать студенту действие явного пропуска для этого потока.",
-                      },
-                      {
-                        key: "course_feedback_required" as const,
-                        title: "Обязательный итоговый опрос после 14-го дня",
-                        help: "Потребовать заполнить итоговый опрос после итогового теста.",
-                      },
-                    ].map(({ key, title, help }) => (
-                      <label key={key} className="flex items-center justify-between gap-4 p-4">
-                        <span>
-                          <span className="block text-sm font-medium">{title}</span>
-                          <span className="mt-1 block text-xs text-muted-foreground">{help}</span>
-                        </span>
-                        <Switch
-                          checked={groupDraft[key]}
-                          disabled={
-                            savingGroupId !== null ||
-                            (key === "allow_feedback_skip" && !groupDraft.lesson_feedback_required)
-                          }
-                          onCheckedChange={(checked) =>
-                            setGroupDraft((current) =>
-                              current ? { ...current, [key]: checked } : current,
-                            )
-                          }
-                          aria-label={`${title} для потока ${selectedGroup.name}`}
-                        />
-                      </label>
-                    ))}
-                  </div>
-                )}
-                <div className="flex justify-end">
-                  <Button
-                    onClick={() => void saveGroupSettings()}
-                    disabled={!groupEditorDirty || Boolean(savingGroupId)}
-                  >
-                    {savingGroupId ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Save className="h-4 w-4" />
-                    )}{" "}
-                    Сохранить настройки потока
-                  </Button>
-                </div>
+                <label className="flex items-center justify-between gap-4 p-4">
+                  <span>
+                    <span className="block text-sm font-medium">
+                      Разрешить пропуск обязательного опроса урока
+                    </span>
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      Студент сможет продолжить обучение без отправки отзыва.
+                    </span>
+                  </span>
+                  <Switch
+                    checked={globalPolicy.allowSkip}
+                    disabled={savingGlobalSettings || !globalPolicy.lessonRequired}
+                    onCheckedChange={(allowSkip) =>
+                      setGlobalPolicy((current) => ({ ...current, allowSkip }))
+                    }
+                    aria-label="Разрешить пропуск опроса всем студентам"
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-4 p-4">
+                  <span>
+                    <span className="block text-sm font-medium">
+                      Обязательный итоговый опрос после 14-го дня
+                    </span>
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      Потребовать заполнить опрос после итогового теста.
+                    </span>
+                  </span>
+                  <Switch
+                    checked={globalPolicy.courseRequired}
+                    disabled={savingGlobalSettings}
+                    onCheckedChange={(courseRequired) =>
+                      setGlobalPolicy((current) => ({ ...current, courseRequired }))
+                    }
+                    aria-label="Обязательный итоговый опрос для всех студентов"
+                  />
+                </label>
               </div>
-            ) : (
-              <EmptyState text="Учебных потоков пока нет. Создай поток и назначь студентов в разделе «Студенты»." />
-            )}
+              <div className="flex justify-end">
+                <Button
+                  onClick={() => void saveGlobalFeedbackSettings()}
+                  disabled={!globalSettingsDirty || savingGlobalSettings}
+                >
+                  {savingGlobalSettings ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}{" "}
+                  Сохранить общие настройки
+                </Button>
+              </div>
+            </div>
           </section>
         </TabsContent>
       </Tabs>

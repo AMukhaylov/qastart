@@ -3,55 +3,27 @@ import { resolveLessonFeedbackRequirement } from "@/lib/lesson-feedback-validati
 import { getFirstIncompletePrerequisiteDay } from "@/lib/lesson-sequence";
 
 export type StudentFeedbackPolicy = {
-  isInGroup: boolean;
   lessonRequired: boolean;
   courseRequired: boolean;
   allowLessonSkip: boolean;
   lessonFormsEnabled: boolean;
 };
 
-/**
- * Resolve explicit cohort settings. Membership only selects a cohort policy;
- * it never implies that feedback is optional or mandatory by itself.
- * When a student belongs to multiple groups, the strictest policy wins.
- */
-export async function getStudentFeedbackPolicy(userId: string): Promise<StudentFeedbackPolicy> {
-  const [{ data: memberships, error: membershipError }, { data: defaults, error: defaultsError }] =
-    await Promise.all([
-      supabaseAdmin.from("group_students").select("group_id").eq("student_id", userId),
-      supabaseAdmin
-        .from("lesson_feedback_course_settings")
-        .select("required_by_default,enabled_by_default,course_feedback_required_by_default")
-        .eq("id", true)
-        .single(),
-    ]);
-  if (membershipError) throw membershipError;
+/** Every student follows the same course-wide feedback policy. */
+export async function getStudentFeedbackPolicy(): Promise<StudentFeedbackPolicy> {
+  const { data: defaults, error: defaultsError } = await supabaseAdmin
+    .from("lesson_feedback_course_settings")
+    .select(
+      "required_by_default,enabled_by_default,course_feedback_required_by_default,allow_feedback_skip_by_default",
+    )
+    .eq("id", true)
+    .single();
   if (defaultsError) throw defaultsError;
-
-  const groupIds = [...new Set((memberships ?? []).map((row) => row.group_id))];
-  if (!groupIds.length) {
-    return {
-      isInGroup: false,
-      lessonRequired: defaults.required_by_default,
-      courseRequired: defaults.course_feedback_required_by_default,
-      allowLessonSkip: false,
-      lessonFormsEnabled: defaults.enabled_by_default || defaults.required_by_default,
-    };
-  }
-
-  const { data: groups, error: groupsError } = await supabaseAdmin
-    .from("student_groups")
-    .select("lesson_feedback_required,course_feedback_required,allow_feedback_skip")
-    .in("id", groupIds);
-  if (groupsError) throw groupsError;
-  const groupRows = groups ?? [];
-  const lessonRequired = groupRows.some((group) => group.lesson_feedback_required);
   return {
-    isInGroup: true,
-    lessonRequired,
-    courseRequired: groupRows.some((group) => group.course_feedback_required),
-    allowLessonSkip: groupRows.some((group) => group.allow_feedback_skip),
-    lessonFormsEnabled: defaults.enabled_by_default || lessonRequired,
+    lessonRequired: defaults.required_by_default,
+    courseRequired: defaults.course_feedback_required_by_default,
+    allowLessonSkip: defaults.allow_feedback_skip_by_default,
+    lessonFormsEnabled: defaults.enabled_by_default || defaults.required_by_default,
   };
 }
 
@@ -62,18 +34,17 @@ export async function isFeedbackRequiredForStudent(userId: string, lessonId: str
       .select("required_override")
       .eq("lesson_id", lessonId)
       .maybeSingle(),
-    getStudentFeedbackPolicy(userId),
+    getStudentFeedbackPolicy(),
   ]);
   if (localError) throw localError;
   return resolveLessonFeedbackRequirement({
-    isInGroup: policy.isInGroup,
-    cohortRequired: policy.lessonRequired,
+    globalRequired: policy.lessonRequired,
     lessonOverride: local?.required_override,
   });
 }
 
 export async function isCourseFeedbackRequiredForStudent(userId: string) {
-  return (await getStudentFeedbackPolicy(userId)).courseRequired;
+  return (await getStudentFeedbackPolicy()).courseRequired;
 }
 
 export async function getStudentSequenceLock(userId: string, dayNumber: number) {

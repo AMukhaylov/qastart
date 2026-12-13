@@ -19,6 +19,9 @@ QUESTION_ANSWERS = (ROOT / "src/server/lesson-question-answers.functions.ts").re
 SKIP_MIGRATION = next((ROOT / "supabase/migrations").glob("*_feedback_group_skip.sql")).read_text(
     encoding="utf-8"
 )
+UNIFY_MIGRATION = next((ROOT / "supabase/migrations").glob("*_unify_student_feedback_settings.sql")).read_text(
+    encoding="utf-8"
+)
 ANALYTICS_SERVER = (ROOT / "src/server/analytics.functions.ts").read_text(encoding="utf-8")
 
 
@@ -39,7 +42,7 @@ def test_submission_uses_verified_token_identity_and_server_checks_lesson_prereq
     assert '.order("created_at", { ascending: false })' in SERVER
 
 
-def test_feedback_gates_zero_cohort_completion_and_human_homework_still_does():
+def test_feedback_gates_students_with_one_common_policy_and_human_homework_still_does():
     assert 'from("lesson_feedback")' in LESSON_ACCESS
     assert "feedbackPending: true" in LESSON_ACCESS
     assert "isFeedbackRequiredForStudent(userId, lesson.id)" in LESSON_ACCESS
@@ -51,9 +54,10 @@ def test_feedback_gates_zero_cohort_completion_and_human_homework_still_does():
     assert ".from(\"lesson_progress\").upsert(" in FINAL_QUIZ
     assert "getStudentSequenceLock(userId, lesson.day_number)" in LESSON_CONTENT
     assert "availableDay" in STUDENT_DASHBOARD
-    assert "group.lesson_feedback_required" in FEEDBACK_POLICY
-    assert "group.course_feedback_required" in FEEDBACK_POLICY
-    assert "Membership only selects a cohort policy" in FEEDBACK_POLICY
+    assert 'from("lesson_feedback_course_settings")' in FEEDBACK_POLICY
+    assert "allow_feedback_skip_by_default" in FEEDBACK_POLICY
+    assert 'from("group_students")' not in FEEDBACK_POLICY
+    assert 'from("student_groups")' not in FEEDBACK_POLICY
 
 
 def test_homework_status_refresh_is_scoped_to_authenticated_student_and_lesson():
@@ -96,44 +100,45 @@ def test_certificate_issuance_does_not_wait_for_feedback():
     assert 'from("lesson_feedback_skips")' not in CERTIFICATES
 
 
-def test_feedback_skip_is_opt_in_by_group_and_not_writable_from_student_client():
+def test_feedback_skip_is_course_wide_and_not_writable_from_student_client():
     assert "allow_feedback_skip boolean not null default false" in SKIP_MIGRATION
     assert "alter table public.lesson_feedback_skips enable row level security" in SKIP_MIGRATION
     assert "revoke all on public.lesson_feedback_skips from public, anon, authenticated" in SKIP_MIGRATION
-    assert 'from("group_students")' in FEEDBACK_POLICY
-    assert 'from("student_groups")' in FEEDBACK_POLICY
-    assert "group.allow_feedback_skip" in FEEDBACK_POLICY
+    assert "allow_feedback_skip_by_default boolean not null default false" in UNIFY_MIGRATION
+    assert "globalAllowSkip: z.boolean()" in SERVER
+    assert "allow_feedback_skip_by_default: data.globalAllowSkip" in SERVER
+    assert "bool_or(group_settings.allow_feedback_skip and group_settings.lesson_feedback_required)" in UNIFY_MIGRATION
     assert 'from("lesson_feedback_skips")' in SERVER
     assert "validateLessonRequirements(userId, lesson.id, lessonBlocks)" in SERVER
     assert 'data?.status === "approved"' in SERVER
     admin_page = (ROOT / "src/routes/admin.feedback.tsx").read_text(encoding="utf-8")
-    assert 'aria-label={`${title} для потока ${selectedGroup.name}`}' in admin_page
-    assert '(key === "allow_feedback_skip" && !groupDraft.lesson_feedback_required)' in admin_page
-    assert "Поток 0 настраивается наравне с остальными." in admin_page
-    assert "Сохранить настройки потока" in admin_page
-    assert "saveAdminFeedbackGroupSettings" in admin_page
+    assert "aria-label=\"Обязательные отзывы для всех студентов\"" in admin_page
+    assert "aria-label=\"Разрешить пропуск опроса всем студентам\"" in admin_page
+    assert "Настройки студентов" in admin_page
+    assert "независимо от учебного потока" in admin_page
+    assert "Поток 0 настраивается" not in admin_page
+    assert "saveAdminFeedbackGroupSettings" not in admin_page
 
 
-def test_admin_feedback_group_settings_are_validated_and_admin_only():
-    handler = SERVER.split("export const saveAdminFeedbackGroupSettings", 1)[1].split(
-        "export const saveAdminFeedbackDefaults", 1
+def test_unified_admin_feedback_settings_are_validated_and_admin_only():
+    handler = SERVER.split("export const saveAdminFeedbackDefaults", 1)[1].split(
+        "export const saveAdminFeedbackSettings", 1
     )[0]
-    assert "groupId: z.string().uuid()" in handler
-    assert "lessonRequired: z.boolean()" in handler
-    assert "allowSkip: z.boolean()" in handler
-    assert "courseRequired: z.boolean()" in handler
+    assert "globalRequired: z.boolean()" in handler
+    assert "globalEnabled: z.boolean()" in handler
+    assert "globalAllowSkip: z.boolean()" in handler
+    assert "globalCourseRequired: z.boolean()" in handler
     assert "await requireAdmin(data.accessToken)" in handler
-    assert "lesson_feedback_required: data.lessonRequired" in handler
-    assert "allow_feedback_skip: data.allowSkip" in handler
-    assert "course_feedback_required: data.courseRequired" in handler
+    assert "required_by_default: data.globalRequired" in handler
+    assert "allow_feedback_skip_by_default: data.globalAllowSkip" in handler
+    assert "course_feedback_required_by_default: data.globalCourseRequired" in handler
 
 
-def test_course_survey_policy_is_per_cohort_and_submission_is_server_gated():
+def test_course_survey_policy_is_unified_and_submission_is_server_gated():
     migration = next((ROOT / "supabase/migrations").glob("*_cohort_feedback_policy_and_course_survey.sql")).read_text(
         encoding="utf-8"
     )
     course_server = (ROOT / "src/server/course-feedback.functions.ts").read_text(encoding="utf-8")
-    assert "course_feedback_required boolean not null default false" in migration
     assert "course_feedback_required_by_default boolean not null default true" in migration
     assert "revoke all on public.course_feedback_templates, public.course_feedback from public, anon, authenticated" in migration
     assert 'from("course_feedback")' in course_server

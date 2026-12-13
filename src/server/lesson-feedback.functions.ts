@@ -56,7 +56,7 @@ async function getFeedbackConfig(lessonId: string, userId: string) {
       .eq("lesson_id", lessonId)
       .maybeSingle(),
     supabaseAdmin.from("lesson_feedback_templates").select("questions").eq("id", true).single(),
-    getStudentFeedbackPolicy(userId),
+    getStudentFeedbackPolicy(),
     supabaseAdmin
       .from("lesson_feedback_course_settings")
       .select("enabled_by_default")
@@ -423,7 +423,9 @@ export const getAdminFeedbackData = createServerFn({ method: "POST" })
       supabaseAdmin.from("lessons").select("id,day_number,title").order("day_number"),
       supabaseAdmin
         .from("lesson_feedback_course_settings")
-        .select("required_by_default,enabled_by_default,course_feedback_required_by_default")
+        .select(
+          "required_by_default,enabled_by_default,course_feedback_required_by_default,allow_feedback_skip_by_default",
+        )
         .eq("id", true)
         .single(),
       supabaseAdmin
@@ -439,12 +441,7 @@ export const getAdminFeedbackData = createServerFn({ method: "POST" })
         .limit(5000),
       supabaseAdmin.from("profiles").select("id,full_name,login"),
       supabaseAdmin.from("user_roles").select("user_id").eq("role", "student"),
-      supabaseAdmin
-        .from("student_groups")
-        .select(
-          "id,name,archived_at,allow_feedback_skip,lesson_feedback_required,course_feedback_required",
-        )
-        .order("name"),
+      supabaseAdmin.from("student_groups").select("id,name,archived_at").order("name"),
       supabaseAdmin.from("group_students").select("group_id,student_id"),
       supabaseAdmin
         .from("course_feedback")
@@ -483,32 +480,6 @@ export const getAdminFeedbackData = createServerFn({ method: "POST" })
     };
   });
 
-export const saveAdminFeedbackGroupSettings = createServerFn({ method: "POST" })
-  .inputValidator((data) =>
-    z
-      .object({
-        accessToken: access,
-        groupId: z.string().uuid(),
-        lessonRequired: z.boolean(),
-        allowSkip: z.boolean(),
-        courseRequired: z.boolean(),
-      })
-      .parse(data),
-  )
-  .handler(async ({ data }) => {
-    await requireAdmin(data.accessToken);
-    const { error } = await supabaseAdmin
-      .from("student_groups")
-      .update({
-        lesson_feedback_required: data.lessonRequired,
-        allow_feedback_skip: data.allowSkip,
-        course_feedback_required: data.courseRequired,
-      })
-      .eq("id", data.groupId);
-    if (error) throw error;
-    return { saved: true };
-  });
-
 export const saveAdminFeedbackDefaults = createServerFn({ method: "POST" })
   .inputValidator((data) =>
     z
@@ -517,6 +488,7 @@ export const saveAdminFeedbackDefaults = createServerFn({ method: "POST" })
         globalRequired: z.boolean(),
         globalEnabled: z.boolean(),
         globalCourseRequired: z.boolean(),
+        globalAllowSkip: z.boolean(),
       })
       .parse(data),
   )
@@ -528,49 +500,10 @@ export const saveAdminFeedbackDefaults = createServerFn({ method: "POST" })
         required_by_default: data.globalRequired,
         enabled_by_default: data.globalEnabled,
         course_feedback_required_by_default: data.globalCourseRequired,
+        allow_feedback_skip_by_default: data.globalAllowSkip,
       },
       { onConflict: "id" },
     );
-    if (error) throw error;
-    return { saved: true };
-  });
-
-export const saveAdminFeedbackGroupPolicy = createServerFn({ method: "POST" })
-  .inputValidator((data) =>
-    z
-      .object({
-        accessToken: access,
-        groupId: z.string().uuid(),
-        lessonRequired: z.boolean(),
-        courseRequired: z.boolean(),
-      })
-      .parse(data),
-  )
-  .handler(async ({ data }) => {
-    await requireAdmin(data.accessToken);
-    const { error } = await supabaseAdmin
-      .from("student_groups")
-      .update({
-        lesson_feedback_required: data.lessonRequired,
-        course_feedback_required: data.courseRequired,
-      })
-      .eq("id", data.groupId);
-    if (error) throw error;
-    return { saved: true };
-  });
-
-export const saveAdminFeedbackGroupSkipSetting = createServerFn({ method: "POST" })
-  .inputValidator((data) =>
-    z
-      .object({ accessToken: access, groupId: z.string().uuid(), allowSkip: z.boolean() })
-      .parse(data),
-  )
-  .handler(async ({ data }) => {
-    await requireAdmin(data.accessToken);
-    const { error } = await supabaseAdmin
-      .from("student_groups")
-      .update({ allow_feedback_skip: data.allowSkip })
-      .eq("id", data.groupId);
     if (error) throw error;
     return { saved: true };
   });

@@ -100,35 +100,31 @@ test("course survey uses a separate configurable template and validation", () =>
   );
 });
 
-test("cohort policy decides whether lesson feedback blocks progress", () => {
+test("one global policy and lesson overrides decide whether feedback blocks progress", () => {
   assert.equal(
     resolveLessonFeedbackRequirement({
-      isInGroup: true,
-      cohortRequired: false,
+      globalRequired: false,
       lessonOverride: true,
     }),
-    false,
+    true,
   );
   assert.equal(
     resolveLessonFeedbackRequirement({
-      isInGroup: true,
-      cohortRequired: true,
+      globalRequired: true,
       lessonOverride: null,
     }),
     true,
   );
   assert.equal(
     resolveLessonFeedbackRequirement({
-      isInGroup: true,
-      cohortRequired: true,
+      globalRequired: true,
       lessonOverride: false,
     }),
     false,
   );
   assert.equal(
     resolveLessonFeedbackRequirement({
-      isInGroup: false,
-      cohortRequired: true,
+      globalRequired: false,
       lessonOverride: false,
     }),
     false,

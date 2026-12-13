@@ -7,14 +7,10 @@ export type FeedbackValidationQuestion = {
 };
 
 export function resolveLessonFeedbackRequirement(input: {
-  isInGroup: boolean;
-  cohortRequired: boolean;
+  globalRequired: boolean;
   lessonOverride: boolean | null | undefined;
 }) {
-  // Group policy is authoritative: a lesson-level toggle may exempt a lesson
-  // from a mandatory stream, but it must not make an optional stream mandatory.
-  if (input.isInGroup) return input.cohortRequired && input.lessonOverride !== false;
-  return input.lessonOverride ?? input.cohortRequired;
+  return input.lessonOverride ?? input.globalRequired;
 }
 
 export function validateQuestionAnswers(

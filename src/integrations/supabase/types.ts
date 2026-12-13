@@ -1177,6 +1177,7 @@ export type Database = {
       };
       lesson_feedback_course_settings: {
         Row: {
+          allow_feedback_skip_by_default: boolean;
           course_feedback_required_by_default: boolean;
           enabled_by_default: boolean;
           id: boolean;
@@ -1185,6 +1186,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          allow_feedback_skip_by_default?: boolean;
           course_feedback_required_by_default?: boolean;
           enabled_by_default?: boolean;
           id?: boolean;
@@ -1192,6 +1194,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          allow_feedback_skip_by_default?: boolean;
           course_feedback_required_by_default?: boolean;
           enabled_by_default?: boolean;
           id?: boolean;

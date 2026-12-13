@@ -63,7 +63,7 @@ export const getStudentCourseFeedback = createServerFn({ method: "POST" })
       getLessonScheduleAccess(userId, 14),
       hasPassedFinalQuiz(userId),
       getCourseFeedbackQuestions(),
-      getStudentFeedbackPolicy(userId),
+      getStudentFeedbackPolicy(),
       supabaseAdmin
         .from("course_feedback")
         .select("id,created_at")
