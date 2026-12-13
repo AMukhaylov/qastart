@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Archive,
   CalendarDays,
@@ -943,6 +943,7 @@ function CalendarPanel({
         })),
     ].filter((event) => eventFilter[event.category as keyof typeof eventFilter]);
   const activeDays = mode === "month" ? days : days;
+  const calendarHours = Array.from({ length: 15 }, (_, index) => index + 9);
 
   return (
     <section
@@ -1093,14 +1094,18 @@ function CalendarPanel({
             className="hidden min-w-[740px] border-l border-t border-border md:grid"
             style={{
               gridTemplateColumns: `64px repeat(${activeDays.length}, minmax(88px, 1fr))`,
-              gridTemplateRows: `40px repeat(13, ${compact ? 46 : 58}px)`,
+              gridTemplateRows: `40px repeat(${calendarHours.length}, ${compact ? 46 : 58}px) 24px`,
             }}
           >
-            <div className="border-b border-r border-border bg-muted/30" />
+            <div
+              className="border-b border-r border-border bg-muted/30"
+              style={{ gridColumn: 1, gridRow: 1 }}
+            />
             {activeDays.map((day, index) => (
               <div
                 key={`head-${day}`}
                 className="border-b border-r border-border bg-muted/30 p-1 text-center"
+                style={{ gridColumn: index + 2, gridRow: 1 }}
               >
                 <div className="text-xs font-semibold">{RUSSIAN_DAYS[weekdayFor(day)]}</div>
                 <div className="text-[11px] text-muted-foreground">
@@ -1108,20 +1113,37 @@ function CalendarPanel({
                 </div>
               </div>
             ))}
-            {Array.from({ length: 13 }, (_, row) => (
-              <div key={`time-${row}`} className="contents">
-                <div className="border-b border-r border-border pr-2 pt-1 text-right text-xs text-muted-foreground">
-                  {String(row + 9).padStart(2, "0")}:00
+            {calendarHours.map((hour, row) => (
+              <Fragment key={`time-${hour}`}>
+                <div
+                  className="border-b border-r border-border pl-2 pt-1 text-left text-xs text-muted-foreground"
+                  style={{ gridColumn: 1, gridRow: row + 2 }}
+                >
+                  {String(hour).padStart(2, "0")}:00
                 </div>
-                {activeDays.map((day) => (
+                {activeDays.map((day, dayIndex) => (
                   <button
-                    key={`${day}-${row}`}
-                    aria-label={`Открыть слот ${day} ${row + 9}:00 МСК`}
-                    onClick={() => onClickCell(day, `${String(row + 9).padStart(2, "0")}:00`)}
+                    key={`${day}-${hour}`}
+                    aria-label={`Открыть слот ${day} ${String(hour).padStart(2, "0")}:00 МСК`}
+                    onClick={() => onClickCell(day, `${String(hour).padStart(2, "0")}:00`)}
                     className="border-b border-r border-border bg-background/30 hover:bg-primary/[0.04]"
+                    style={{ gridColumn: dayIndex + 2, gridRow: row + 2 }}
                   />
                 ))}
-              </div>
+              </Fragment>
+            ))}
+            <div
+              className="border-r border-border pl-2 pt-1 text-left text-[10px] font-medium text-muted-foreground"
+              style={{ gridColumn: 1, gridRow: calendarHours.length + 2 }}
+            >
+              00:00
+            </div>
+            {activeDays.map((day, dayIndex) => (
+              <div
+                key={`${day}-midnight`}
+                className="border-r border-border"
+                style={{ gridColumn: dayIndex + 2, gridRow: calendarHours.length + 2 }}
+              />
             ))}
             {activeDays.flatMap((day, dayIndex) =>
               eventsForDay(day).map((event) => {
@@ -1129,10 +1151,13 @@ function CalendarPanel({
                 const local = toMoscowDatetimeLocal(start);
                 const hour = Number(local.slice(11, 13));
                 const minute = Number(local.slice(14, 16));
-                if (hour < 9 || hour > 21) return null;
+                if (hour < 9 || hour > 23) return null;
                 const endMinute = (Date.parse(event.ends) - Date.parse(event.starts)) / 60000;
                 const rowStart = hour - 9 + 2;
-                const span = Math.max(1, Math.min(13 - (rowStart - 2), Math.ceil(endMinute / 60)));
+                const span = Math.max(
+                  1,
+                  Math.min(calendarHours.length - (rowStart - 2), Math.ceil(endMinute / 60)),
+                );
                 return (
                   <button
                     key={`${day}-${event.id}`}
