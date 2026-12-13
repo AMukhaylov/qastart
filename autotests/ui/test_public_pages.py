@@ -62,12 +62,10 @@ def test_legal_pages_link_home_and_contacts_offer_working_channels(page):
     page.get_by_role("link", name="Контакты", exact=True).click()
     expect(page).to_have_url(re.compile(r"/contacts$"))
     expect(page.get_by_role("heading", name="Контакты")).to_be_visible()
-    expect(page.get_by_role("link", name="Написать на email")).to_have_attribute(
-        "href", "mailto:qastart.school@yandex.ru"
-    )
-    expect(page.get_by_role("link", name="Написать в VK", exact=True)).to_have_attribute(
-        "href", "https://vk.ru/qa_school"
-    )
+    expect(page.locator('a[href="mailto:qastart.school@yandex.ru"]')).to_have_count(2)
+    vk_link = page.get_by_role("link", name=re.compile("Написать в VK"))
+    expect(vk_link).to_have_count(1)
+    expect(vk_link).to_have_attribute("href", "https://vk.ru/qa_school")
 
 
 def test_homepage_is_usable_on_mobile(page, browser_supabase_config):
