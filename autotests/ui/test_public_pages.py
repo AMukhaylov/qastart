@@ -95,13 +95,13 @@ def test_contacts_cards_stack_on_mobile_and_email_can_be_copied(page):
     expect(page.get_by_role("status")).to_have_text("Скопировано")
 
 
-def test_privacy_page_has_responsive_toc_and_print_action(page):
+def test_privacy_page_has_responsive_toc_without_print_action(page):
     page.set_viewport_size({"width": 390, "height": 844})
     response = page.goto("/privacy", wait_until="domcontentloaded")
 
     assert response and response.status == 200
     expect(page.get_by_role("heading", name="Политика конфиденциальности")).to_be_visible()
-    expect(page.get_by_role("button", name="Печать")).to_be_visible()
+    expect(page.get_by_role("button", name="Печать")).to_have_count(0)
     expect(page.get_by_role("link", name="На главную")).to_be_visible()
 
     toc = page.get_by_role("navigation", name="Содержание политики")
