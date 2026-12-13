@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const source = readFileSync("src/routes/admin.meetings.tsx", "utf8");
+const source = readFileSync("src/routes/admin.meetings.tsx", "utf8").replace(/\r\n/g, "\n");
 
 test("meeting week calendar keeps hour labels in the left gutter through midnight", () => {
   assert.match(

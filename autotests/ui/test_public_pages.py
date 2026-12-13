@@ -69,9 +69,30 @@ def test_legal_pages_link_home_and_contacts_offer_working_channels(page):
     expect(page).to_have_url(re.compile(r"/contacts$"))
     expect(page.get_by_role("heading", name="Контакты")).to_be_visible()
     expect(page.locator('a[href="mailto:qastart.school@yandex.ru"]')).to_have_count(2)
-    vk_link = page.get_by_role("link", name=re.compile("Написать в VK"))
+    vk_link = page.get_by_role("link", name="Написать во ВКонтакте")
     expect(vk_link).to_have_count(1)
     expect(vk_link).to_have_attribute("href", "https://vk.ru/qa_school")
+    expect(page.get_by_role("link", name="Написать на почту")).to_have_attribute(
+        "href", "mailto:qastart.school@yandex.ru"
+    )
+    expect(page.get_by_role("heading", name="Реквизиты исполнителя")).to_be_visible()
+    expect(page.get_by_role("link", name="Публичная оферта")).to_have_attribute("href", "/offer")
+    expect(page.get_by_role("link", name="Политика конфиденциальности")).to_have_attribute(
+        "href", "/privacy"
+    )
+
+
+def test_contacts_cards_stack_on_mobile_and_email_can_be_copied(page):
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page.set_viewport_size({"width": 390, "height": 844})
+    response = page.goto("/contacts", wait_until="load")
+    assert response and response.status == 200
+
+    support = page.get_by_role("heading", name="Поддержка")
+    official = page.get_by_role("heading", name="Официальные обращения")
+    assert support.bounding_box()["y"] < official.bounding_box()["y"]
+    page.get_by_role("button", name="Скопировать адрес почты").click()
+    expect(page.get_by_role("status")).to_have_text("Скопировано")
 
 
 def test_privacy_page_has_responsive_toc_and_print_action(page):
