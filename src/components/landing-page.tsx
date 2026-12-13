@@ -743,7 +743,7 @@ export function PublicLandingPage({
                         Прошёл отдельное обучение преподавательским навыкам в{" "}
                         <a
                           className="font-semibold text-primary underline-offset-4 hover:underline"
-                          href="https://disk.yandex.ru/i/sq5k3MOMTrxKwA"
+                          href="https://disk.yandex.ru/d/CB3fH23oP-w7Jw"
                           target="_blank"
                           rel="noopener noreferrer"
                         >
