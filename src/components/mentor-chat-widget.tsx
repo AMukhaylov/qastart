@@ -15,6 +15,7 @@ import {
   validateChatFiles,
   type ChatAttachmentView,
 } from "@/lib/mentor-chat-attachments";
+import { getCookieConsent } from "@/lib/cookie-consent";
 
 type Message = {
   id: string;
@@ -59,6 +60,7 @@ export function MentorChatWidget() {
   const [draft, setDraft] = useState("");
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [cookieBannerVisible, setCookieBannerVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [errorText, setErrorText] = useState("");
@@ -82,6 +84,14 @@ export function MentorChatWidget() {
     const openChat = () => setPanelOpen(true);
     window.addEventListener("qastart:open-mentor-chat", openChat);
     return () => window.removeEventListener("qastart:open-mentor-chat", openChat);
+  }, []);
+  useEffect(() => {
+    const syncBannerVisibility = (event: Event) =>
+      setCookieBannerVisible((event as CustomEvent<boolean>).detail);
+    setCookieBannerVisible(getCookieConsent() === null);
+    window.addEventListener("qastart:cookie-banner-visibility", syncBannerVisibility);
+    return () =>
+      window.removeEventListener("qastart:cookie-banner-visibility", syncBannerVisibility);
   }, []);
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("qastart:mentor-chat-visibility", { detail: panelOpen }));
@@ -250,7 +260,9 @@ export function MentorChatWidget() {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-[70] flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
+    <div
+      className={`fixed ${cookieBannerVisible ? "bottom-64 sm:bottom-56 xl:bottom-32" : "bottom-4 sm:bottom-6"} right-4 z-[70] flex flex-col items-end gap-3 sm:right-6`}
+    >
       {panelOpen && (
         <section
           aria-label="Чат с наставником"
@@ -438,17 +450,19 @@ export function MentorChatWidget() {
       )}
       {!panelOpen && (
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            aria-label="Есть вопрос? Напишите"
-            onClick={() => {
-              setPanelOpen(true);
-              void refresh(true);
-            }}
-            className="rounded-2xl border border-primary/10 bg-white px-3 py-2.5 text-xs font-medium text-foreground shadow-[0_8px_24px_-12px_hsl(var(--foreground)/0.28)] transition hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:text-sm"
-          >
-            Есть вопрос? Напишите
-          </button>
+          {!cookieBannerVisible && (
+            <button
+              type="button"
+              aria-label="Есть вопрос? Напишите"
+              onClick={() => {
+                setPanelOpen(true);
+                void refresh(true);
+              }}
+              className="rounded-2xl border border-primary/10 bg-white px-3 py-2.5 text-xs font-medium text-foreground shadow-[0_8px_24px_-12px_hsl(var(--foreground)/0.28)] transition hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:text-sm"
+            >
+              Есть вопрос? Напишите
+            </button>
+          )}
           <button
             type="button"
             aria-label={`Открыть чат с наставником${unreadCount ? `, непрочитанных сообщений: ${unreadCount}` : ""}`}
