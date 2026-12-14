@@ -11,12 +11,12 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
 const benefits = [
-  { icon: HeartHandshake, text: "Индивидуальный курс — без ожидания группы" },
-  { icon: BookOpen, text: "Все 14 уроков и практические задания" },
-  { icon: Users, text: "2 личные консультации по 60 минут с QA-инженером" },
+  { icon: HeartHandshake, text: "Индивидуальное обучение — без ожидания набора группы" },
+  { icon: BookOpen, text: "14 интерактивных уроков с практическими заданиями" },
+  { icon: Users, text: "2 индивидуальные консультации с QA-инженером по часу каждая" },
   { icon: ClipboardCheck, text: "9 домашних заданий с персональной проверкой" },
-  { icon: MessageCircle, text: "Поддержка наставника и Арчи" },
-  { icon: Award, text: "Сертификат после успешного прохождения" },
+  { icon: MessageCircle, text: "Поддержка наставника и ИИ-помощника Арчи" },
+  { icon: Award, text: "Сертификат после успешного завершения курса" },
 ];
 
 export function AuthPageLayout({ children }: { children: ReactNode }) {

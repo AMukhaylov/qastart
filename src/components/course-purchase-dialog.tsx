@@ -100,12 +100,15 @@ export function CoursePurchaseDialog({
         <div className="grid gap-3 md:grid-cols-2">
           <ul className="grid content-start gap-2 rounded-2xl border border-primary/15 bg-card p-3 sm:p-4">
             {[
-              { icon: HeartHandshake, label: "Индивидуальный курс — без ожидания группы" },
-              { icon: BookOpen, label: "Все 14 уроков и практические задания" },
-              { icon: Users, label: "2 личные консультации по 60 минут с QA-инженером" },
+              {
+                icon: HeartHandshake,
+                label: "Индивидуальное обучение — без ожидания набора группы",
+              },
+              { icon: BookOpen, label: "14 интерактивных уроков с практическими заданиями" },
+              { icon: Users, label: "2 индивидуальные консультации с QA-инженером по часу каждая" },
               { icon: ClipboardCheck, label: "9 домашних заданий с персональной проверкой" },
-              { icon: MessageCircle, label: "Поддержка наставника и Арчи" },
-              { icon: Award, label: "Сертификат после успешного прохождения" },
+              { icon: MessageCircle, label: "Поддержка наставника и ИИ-помощника Арчи" },
+              { icon: Award, label: "Сертификат после успешного завершения курса" },
             ].map(({ icon: Icon, label }) => (
               <li key={label} className="flex items-center gap-3 rounded-xl bg-primary/[0.04] p-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">

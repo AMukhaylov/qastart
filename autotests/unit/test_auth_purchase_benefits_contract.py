@@ -8,12 +8,12 @@ def test_auth_page_matches_full_course_payment_benefits_in_order():
     auth = (ROOT / "src/components/auth-page-layout.tsx").read_text(encoding="utf-8")
     payment = (ROOT / "src/components/course-purchase-dialog.tsx").read_text(encoding="utf-8")
     benefits = [
-        "Индивидуальный курс — без ожидания группы",
-        "Все 14 уроков и практические задания",
-        "2 личные консультации по 60 минут с QA-инженером",
+        "Индивидуальное обучение — без ожидания набора группы",
+        "14 интерактивных уроков с практическими заданиями",
+        "2 индивидуальные консультации с QA-инженером по часу каждая",
         "9 домашних заданий с персональной проверкой",
-        "Поддержка наставника и Арчи",
-        "Сертификат после успешного прохождения",
+        "Поддержка наставника и ИИ-помощника Арчи",
+        "Сертификат после успешного завершения курса",
     ]
 
     assert [auth.index(benefit) for benefit in benefits] == sorted(
