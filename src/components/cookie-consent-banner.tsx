@@ -59,7 +59,7 @@ export function CookieConsentBanner() {
   return (
     <aside
       aria-label="Настройки cookies"
-      className="fixed inset-x-3 bottom-24 z-[65] mx-auto flex max-w-[min(860px,calc(100vw-1.5rem))] flex-col gap-3 rounded-2xl border border-primary/15 bg-primary-soft p-3 shadow-[0_12px_40px_-16px_hsl(var(--foreground)/0.28)] sm:inset-x-5 sm:bottom-6 sm:flex-row sm:items-center sm:gap-4 sm:px-4 sm:py-3"
+      className="fixed inset-x-3 bottom-24 z-[65] mx-auto flex max-w-[min(860px,calc(100vw-1.5rem))] flex-col gap-3 rounded-2xl border border-primary/15 bg-primary-soft p-3 shadow-[0_12px_40px_-16px_hsl(var(--foreground)/0.28)] sm:bottom-6 sm:left-[max(1rem,calc((100vw-1200px)/2))] sm:right-[25rem] sm:flex-row sm:items-center sm:gap-4 sm:px-4 sm:py-3"
     >
       <Cookie className="hidden size-5 shrink-0 text-primary sm:block" aria-hidden="true" />
       <div className="min-w-0 flex-1 text-xs leading-5 text-foreground sm:text-sm">
