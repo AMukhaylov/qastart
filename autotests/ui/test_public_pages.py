@@ -142,6 +142,21 @@ def test_offer_uses_document_navigation_and_keeps_current_terms(page):
     )
 
 
+def test_offer_draft_is_separate_from_current_and_archived_terms(page):
+    response = page.goto("/offer-preview", wait_until="load")
+    assert response and response.status == 200
+    expect(page.locator('meta[name="robots"]')).to_have_attribute("content", "noindex,nofollow")
+    expect(page.get_by_role("heading", name="Публичная оферта — проект")).to_be_visible()
+    expect(page.get_by_role("navigation", name="Содержание оферты").get_by_role("link")).to_have_count(10)
+    expect(page.get_by_role("note")).to_contain_text("не применяется к оплатам")
+
+    response = page.goto("/offer-archive", wait_until="load")
+    assert response and response.status == 200
+    expect(page.locator('meta[name="robots"]')).to_have_attribute("content", "noindex,nofollow")
+    expect(page.get_by_role("navigation", name="Содержание оферты").get_by_role("link")).to_have_count(9)
+    expect(page.get_by_text("Стоимость курса составляет 5 000", exact=False)).to_be_visible()
+
+
 def test_landing_describes_individual_intensive(page):
     page.goto("/", wait_until="load")
     expect(page.get_by_text("Индивидуальный интенсив QA Start")).to_be_visible()

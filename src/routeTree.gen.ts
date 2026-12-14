@@ -16,6 +16,8 @@ import { Route as ContactsRouteImport } from './routes/contacts'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as OfferRouteImport } from './routes/offer'
+import { Route as OfferArchiveRouteImport } from './routes/offer-archive'
+import { Route as OfferPreviewRouteImport } from './routes/offer-preview'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RegisterRouteImport } from './routes/register'
@@ -70,6 +72,16 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const OfferRoute = OfferRouteImport.update({
   id: '/offer',
   path: '/offer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OfferArchiveRoute = OfferArchiveRouteImport.update({
+  id: '/offer-archive',
+  path: '/offer-archive',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OfferPreviewRoute = OfferPreviewRouteImport.update({
+  id: '/offer-preview',
+  path: '/offer-preview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -181,6 +193,8 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/offer': typeof OfferRoute
+  '/offer-archive': typeof OfferArchiveRoute
+  '/offer-preview': typeof OfferPreviewRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
@@ -209,6 +223,8 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/offer': typeof OfferRoute
+  '/offer-archive': typeof OfferArchiveRoute
+  '/offer-preview': typeof OfferPreviewRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
@@ -239,6 +255,8 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/offer': typeof OfferRoute
+  '/offer-archive': typeof OfferArchiveRoute
+  '/offer-preview': typeof OfferPreviewRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
@@ -270,6 +288,8 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/forgot-password'
     | '/offer'
+    | '/offer-archive'
+    | '/offer-preview'
     | '/privacy'
     | '/profile'
     | '/register'
@@ -298,6 +318,8 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/forgot-password'
     | '/offer'
+    | '/offer-archive'
+    | '/offer-preview'
     | '/privacy'
     | '/profile'
     | '/register'
@@ -327,6 +349,8 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/forgot-password'
     | '/offer'
+    | '/offer-archive'
+    | '/offer-preview'
     | '/privacy'
     | '/profile'
     | '/register'
@@ -357,6 +381,8 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   OfferRoute: typeof OfferRoute
+  OfferArchiveRoute: typeof OfferArchiveRoute
+  OfferPreviewRoute: typeof OfferPreviewRoute
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   RegisterRoute: typeof RegisterRoute
@@ -415,6 +441,20 @@ declare module '@tanstack/react-router' {
       path: '/offer'
       fullPath: '/offer'
       preLoaderRoute: typeof OfferRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/offer-archive': {
+      id: '/offer-archive'
+      path: '/offer-archive'
+      fullPath: '/offer-archive'
+      preLoaderRoute: typeof OfferArchiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/offer-preview': {
+      id: '/offer-preview'
+      path: '/offer-preview'
+      fullPath: '/offer-preview'
+      preLoaderRoute: typeof OfferPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -602,6 +642,8 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   OfferRoute: OfferRoute,
+  OfferArchiveRoute: OfferArchiveRoute,
+  OfferPreviewRoute: OfferPreviewRoute,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   RegisterRoute: RegisterRoute,
