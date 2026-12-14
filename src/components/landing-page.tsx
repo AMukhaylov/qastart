@@ -822,14 +822,14 @@ export function PublicLandingPage({
                 <p className="mt-1 text-center font-sans text-base leading-6 text-muted-foreground">
                   {credentials
                     ? "Аккаунт создан, ты уже вошёл. Сохрани логин и пароль — они понадобятся для следующих входов."
-                    : "Создай аккаунт и получи доступ к первым урокам. Подтверждать email не нужно."}
+                    : "Создай аккаунт, познакомься с платформой и пройди первый урок "}
+                  {!credentials && <strong className="font-bold text-foreground">БЕСПЛАТНО</strong>}
+                  {!credentials && "."}
                 </p>
                 {!credentials && (
                   <p className="mt-1 text-center font-sans text-base leading-6 text-muted-foreground">
-                    {trialLessonPrefix} БЕСПЛАТНО.{" "}
-                    <strong className="font-bold text-foreground">
-                      Полный курс со всеми описанными преимуществами — {price}.
-                    </strong>
+                    Если захочешь продолжить обучение, полный курс со всеми описанными
+                    преимуществами обойдётся в {price}.
                   </p>
                 )}
                 {credentials ? (
