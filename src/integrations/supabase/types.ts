@@ -1554,6 +1554,7 @@ export type Database = {
       mentor_messages: {
         Row: {
           attachment_path: string | null;
+          attachments: Json;
           body: string;
           client_request_id: string;
           conversation_id: string;
@@ -1567,6 +1568,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           attachment_path?: string | null;
+          attachments?: Json;
           body: string;
           client_request_id: string;
           conversation_id: string;
@@ -1579,6 +1581,7 @@ export type Database = {
         };
         Update: {
           attachment_path?: string | null;
+          attachments?: Json;
           body?: string;
           client_request_id?: string;
           conversation_id?: string;
@@ -1982,6 +1985,19 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_mentor_chat_summaries: {
+        Args: { p_conversation_ids: string[] };
+        Returns: {
+          conversation_id: string;
+          latest_message_id: string | null;
+          latest_sender_role: string | null;
+          latest_sender_name: string | null;
+          latest_body: string | null;
+          latest_created_at: string | null;
+          latest_read_at: string | null;
+          unread_count: number;
+        }[];
+      };
       admin_archive_course_meeting: {
         Args: { p_actor_id: string; p_meeting_id: string };
         Returns: undefined;

@@ -10,6 +10,37 @@ const accessTokenSchema = z.string().min(20).max(4096);
 const guestTokenSchema = z.string().min(40).max(100);
 const conversationIdSchema = z.string().uuid();
 const requestIdSchema = z.string().uuid();
+const CHAT_ATTACHMENTS_BUCKET = "mentor-chat-attachments";
+const MAX_CHAT_ATTACHMENT_SIZE = 12 * 1024 * 1024;
+const MAX_CHAT_ATTACHMENTS = 5;
+const chatAttachmentTypeSchema = z.enum([
+  "image/jpeg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+  "application/pdf",
+  "text/plain",
+  "text/csv",
+  "application/rtf",
+  "application/json",
+  "application/xml",
+  "text/xml",
+  "application/zip",
+  "application/x-zip-compressed",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+]);
+const chatAttachmentSchema = z.object({
+  path: z.string().min(1).max(500),
+  name: z.string().min(1).max(180),
+  type: chatAttachmentTypeSchema,
+  size: z.number().int().positive().max(MAX_CHAT_ATTACHMENT_SIZE),
+});
+const chatAttachmentsSchema = z.array(chatAttachmentSchema).max(MAX_CHAT_ATTACHMENTS).default([]);
 const stripControlCharacters = (value: string) =>
   [...value]
     .filter((character) => {
@@ -20,6 +51,21 @@ const stripControlCharacters = (value: string) =>
 const cleanName = (value: string) =>
   stripControlCharacters(value).replace(/[<>]/g, " ").trim().slice(0, 100);
 const cleanBody = (value: string) => stripControlCharacters(value).trim();
+async function runChatSideEffect(label: string, operation: () => Promise<unknown>) {
+  try {
+    await operation();
+  } catch (error) {
+    console.error(label, error);
+  }
+}
+const messagePreview = (body: string, attachments: { name: string }[]) =>
+  body.slice(0, 1000) ||
+  (attachments.length
+    ? `📎 ${attachments
+        .map((file) => file.name)
+        .join(", ")
+        .slice(0, 900)}`
+    : "Вложение");
 
 async function hashGuestToken(token: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
@@ -139,14 +185,99 @@ async function readMessages(conversationId: string) {
   const { data, error } = await supabaseAdmin
     .from("mentor_messages")
     .select(
-      "id,conversation_id,sender_id,sender_role,sender_name,body,created_at,read_at,client_request_id",
+      "id,conversation_id,sender_id,sender_role,sender_name,body,attachments,created_at,read_at,client_request_id",
     )
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: true })
     .limit(250);
   if (error) throw error;
-  return data ?? [];
+  const rows = data ?? [];
+  const attachmentPaths = rows.flatMap((message) =>
+    Array.isArray(message.attachments)
+      ? message.attachments.flatMap((attachment) => {
+          if (!attachment || typeof attachment !== "object") return [];
+          const path = (attachment as { path?: unknown }).path;
+          return typeof path === "string" && path.startsWith(`${conversationId}/`) ? [path] : [];
+        })
+      : [],
+  );
+  const signedByPath = new Map<string, string>();
+  if (attachmentPaths.length) {
+    const { data: signed, error: signedError } = await supabaseAdmin.storage
+      .from(CHAT_ATTACHMENTS_BUCKET)
+      .createSignedUrls([...new Set(attachmentPaths)], 60 * 60);
+    if (signedError) console.error("Не удалось подписать вложения чата", signedError);
+    for (const item of signed ?? []) {
+      if (item.path && item.signedUrl) signedByPath.set(item.path, item.signedUrl);
+    }
+  }
+  return rows.map((message) => ({
+    ...message,
+    attachments: Array.isArray(message.attachments)
+      ? message.attachments.map((attachment) => {
+          if (!attachment || typeof attachment !== "object") return attachment;
+          const file = attachment as { path?: string };
+          return { ...file, url: file.path ? (signedByPath.get(file.path) ?? null) : null };
+        })
+      : [],
+  }));
 }
+
+const uploadUrlInputSchema = z.object({
+  accessToken: accessTokenSchema.optional(),
+  guestToken: guestTokenSchema.optional(),
+  name: z.string().trim().min(1).max(100).optional(),
+  email: z.string().email().max(254).optional().or(z.literal("")),
+  files: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(180),
+        type: chatAttachmentTypeSchema,
+        size: z.number().int().positive().max(MAX_CHAT_ATTACHMENT_SIZE),
+      }),
+    )
+    .min(1)
+    .max(MAX_CHAT_ATTACHMENTS),
+});
+
+export const createMentorChatUploadUrls = createServerFn({ method: "POST" })
+  .inputValidator((input) => uploadUrlInputSchema.parse(input))
+  .handler(async ({ data }) => {
+    if (data.files.reduce((sum, file) => sum + file.size, 0) > 24 * 1024 * 1024)
+      throw new Error("Общий размер вложений не должен превышать 24 МБ.");
+    const actor = await getActor(data);
+    if (actor.kind === "admin") throw new Error("Для вложений используй админ-панель чата.");
+    if (actor.kind === "guest" && !data.name?.trim())
+      throw new Error("Укажи имя, чтобы отправить сообщение.");
+    const conversationId = await getOrCreateConversation({
+      actor,
+      guestToken: data.guestToken,
+      name: data.name ? cleanName(data.name) : undefined,
+      email: data.email?.trim().toLowerCase() || undefined,
+    });
+    const uploads = await Promise.all(
+      data.files.map(async (file) => {
+        const safeName = file.name
+          .replace(/[\\/:*?"<>|]/g, "_")
+          .replace(/\p{Cc}/gu, "_")
+          .replace(/\.\.+/g, ".")
+          .slice(0, 140);
+        const path = `${conversationId}/${crypto.randomUUID()}-${safeName}`;
+        const { data: signed, error } = await supabaseAdmin.storage
+          .from(CHAT_ATTACHMENTS_BUCKET)
+          .createSignedUploadUrl(path, { upsert: false });
+        if (error) throw error;
+        return {
+          path: signed.path,
+          token: signed.token,
+          name: file.name,
+          type: file.type,
+          size: file.size,
+        };
+      }),
+    );
+    return { conversationId, uploads };
+  });
 
 export const loadMentorConversation = createServerFn({ method: "POST" })
   .inputValidator((input) =>
@@ -197,14 +328,20 @@ export const loadMentorConversation = createServerFn({ method: "POST" })
     return { conversationId, messages: await readMessages(conversationId) };
   });
 
-const sendSchema = z.object({
-  accessToken: accessTokenSchema.optional(),
-  guestToken: guestTokenSchema.optional(),
-  body: z.string().min(1).max(4000),
-  requestId: requestIdSchema,
-  name: z.string().trim().min(1).max(100).optional(),
-  email: z.string().email().max(254).optional().or(z.literal("")),
-});
+const sendSchema = z
+  .object({
+    accessToken: accessTokenSchema.optional(),
+    guestToken: guestTokenSchema.optional(),
+    body: z.string().max(4000).default(""),
+    requestId: requestIdSchema,
+    name: z.string().trim().min(1).max(100).optional(),
+    email: z.string().email().max(254).optional().or(z.literal("")),
+    attachments: chatAttachmentsSchema,
+  })
+  .refine(
+    (input) => input.body.trim().length > 0 || input.attachments.length > 0,
+    "Напиши сообщение или добавь файл.",
+  );
 
 async function queueEmail(input: {
   conversationId: string;
@@ -393,7 +530,7 @@ export const sendMentorChatMessage = createServerFn({ method: "POST" })
     const actor = await getActor(data);
     if (actor.kind === "admin") throw new Error("Для ответа используй админ-панель чата.");
     const body = cleanBody(data.body);
-    if (!body) throw new Error("Напиши сообщение перед отправкой.");
+    if (!body && !data.attachments.length) throw new Error("Напиши сообщение или добавь файл.");
     const name = data.name ? cleanName(data.name) : undefined;
     if (actor.kind === "guest" && !name) throw new Error("Укажи имя, чтобы отправить сообщение.");
     const email = data.email?.trim().toLowerCase() || undefined;
@@ -403,22 +540,18 @@ export const sendMentorChatMessage = createServerFn({ method: "POST" })
       name,
       email,
     });
+    if (data.attachments.some((file) => !file.path.startsWith(`${conversationId}/`)))
+      throw new Error("Одно из вложений не относится к этому диалогу.");
     const { data: duplicate, error: duplicateError } = await supabaseAdmin
       .from("mentor_messages")
       .select(
-        "id,conversation_id,sender_id,sender_role,sender_name,body,created_at,read_at,client_request_id",
+        "id,conversation_id,sender_id,sender_role,sender_name,body,attachments,created_at,read_at,client_request_id",
       )
       .eq("conversation_id", conversationId)
       .eq("client_request_id", data.requestId)
       .maybeSingle();
     if (duplicateError) throw duplicateError;
     if (duplicate) {
-      await notifyAdminsMentorChatMessage({
-        id: duplicate.id,
-        conversationId: duplicate.conversation_id,
-        senderName: duplicate.sender_name || "Гость",
-        body: duplicate.body,
-      });
       return { message: duplicate };
     }
 
@@ -462,44 +595,53 @@ export const sendMentorChatMessage = createServerFn({ method: "POST" })
         sender_role: role,
         sender_name: senderName,
         client_request_id: data.requestId,
-        body,
+        body: body || "",
+        attachments: data.attachments,
       })
       .select(
-        "id,conversation_id,sender_id,sender_role,sender_name,body,created_at,read_at,client_request_id",
+        "id,conversation_id,sender_id,sender_role,sender_name,body,attachments,created_at,read_at,client_request_id",
       )
       .single();
     if (insertError) throw insertError;
-    await notifyAdminsMentorChatMessage({
-      id: message.id,
-      conversationId,
-      senderName,
-      body,
-    });
-    await supabaseAdmin
-      .from("mentor_conversations")
-      .update({ last_message_at: message.created_at, archived_at: null })
-      .eq("id", conversationId);
-    await queueEmail({
-      conversationId,
-      kind: "admin",
-      email: "qastart.school@yandex.ru",
-      senderName,
-      preview: body.slice(0, 1000),
-    });
-    if (actor.kind === "guest" && recipientEmail) {
-      await supabaseAdmin
+    const preview = messagePreview(body, data.attachments);
+    await runChatSideEffect("Не удалось обновить диалог после сообщения", async () => {
+      const { error } = await supabaseAdmin
         .from("mentor_conversations")
-        .update({ guest_email: recipientEmail })
+        .update({ last_message_at: message.created_at, archived_at: null })
         .eq("id", conversationId);
+      if (error) throw error;
+    });
+    await runChatSideEffect("Не удалось создать уведомление администраторам о сообщении", () =>
+      notifyAdminsMentorChatMessage({ id: message.id, conversationId, senderName, body: preview }),
+    );
+    await runChatSideEffect("Не удалось поставить уведомление о сообщении в очередь", () =>
+      queueEmail({
+        conversationId,
+        kind: "admin",
+        email: "qastart.school@yandex.ru",
+        senderName,
+        preview,
+      }),
+    );
+    if (actor.kind === "guest" && recipientEmail) {
+      await runChatSideEffect("Не удалось сохранить email гостя чата", async () => {
+        const { error } = await supabaseAdmin
+          .from("mentor_conversations")
+          .update({ guest_email: recipientEmail })
+          .eq("id", conversationId);
+        if (error) throw error;
+      });
     }
     if (actor.kind === "student" && recipientEmail) {
-      await queueEmail({
-        conversationId,
-        kind: "student",
-        email: recipientEmail,
-        senderName,
-        preview: body.slice(0, 1000),
-      });
+      await runChatSideEffect("Не удалось поставить уведомление ученику в очередь", () =>
+        queueEmail({
+          conversationId,
+          kind: "student",
+          email: recipientEmail!,
+          senderName,
+          preview,
+        }),
+      );
     }
     scheduleOutboxProcessing();
     return { message };
@@ -511,16 +653,21 @@ export const replyToMentorConversation = createServerFn({ method: "POST" })
       .object({
         accessToken: accessTokenSchema,
         conversationId: conversationIdSchema,
-        body: z.string().min(1).max(4000),
+        body: z.string().max(4000).default(""),
+        attachments: chatAttachmentsSchema,
         requestId: requestIdSchema,
       })
+      .refine(
+        (input) => input.body.trim().length > 0 || input.attachments.length > 0,
+        "Напиши сообщение или добавь файл.",
+      )
       .parse(input),
   )
   .handler(async ({ data }) => {
     const actor = await getActor({ accessToken: data.accessToken });
     if (actor.kind !== "admin") throw new Error("Недостаточно прав для ответа в чате.");
     const body = cleanBody(data.body);
-    if (!body) throw new Error("Напиши сообщение перед отправкой.");
+    if (!body && !data.attachments.length) throw new Error("Напиши сообщение или добавь файл.");
     const [{ data: adminProfile }, { data: conversation, error: conversationError }] =
       await Promise.all([
         supabaseAdmin.from("profiles").select("full_name").eq("id", actor.userId).maybeSingle(),
@@ -532,10 +679,12 @@ export const replyToMentorConversation = createServerFn({ method: "POST" })
       ]);
     if (conversationError) throw conversationError;
     if (!conversation) throw new Error("Диалог не найден.");
+    if (data.attachments.some((file) => !file.path.startsWith(`${data.conversationId}/`)))
+      throw new Error("Одно из вложений не относится к этому диалогу.");
     const { data: duplicate, error: duplicateError } = await supabaseAdmin
       .from("mentor_messages")
       .select(
-        "id,conversation_id,sender_id,sender_role,sender_name,body,created_at,read_at,client_request_id",
+        "id,conversation_id,sender_id,sender_role,sender_name,body,attachments,created_at,read_at,client_request_id",
       )
       .eq("conversation_id", data.conversationId)
       .eq("client_request_id", data.requestId)
@@ -551,32 +700,39 @@ export const replyToMentorConversation = createServerFn({ method: "POST" })
         sender_role: "mentor",
         sender_name: senderName,
         client_request_id: data.requestId,
-        body,
+        body: body || "",
+        attachments: data.attachments,
       })
       .select(
-        "id,conversation_id,sender_id,sender_role,sender_name,body,created_at,read_at,client_request_id",
+        "id,conversation_id,sender_id,sender_role,sender_name,body,attachments,created_at,read_at,client_request_id",
       )
       .single();
     if (insertError) throw insertError;
-    await supabaseAdmin
-      .from("mentor_conversations")
-      .update({ last_message_at: message.created_at, archived_at: null })
-      .eq("id", data.conversationId);
-    let recipientEmail = conversation.guest_email;
-    if (conversation.student_id) {
-      const { data: user } = await supabaseAdmin.auth.admin.getUserById(conversation.student_id);
-      recipientEmail = user.user?.email ?? null;
-    }
-    if (recipientEmail) {
-      await queueEmail({
-        conversationId: data.conversationId,
-        kind: conversation.student_id ? "student" : "guest",
-        email: recipientEmail,
-        senderName,
-        preview: body.slice(0, 1000),
-      });
-      scheduleOutboxProcessing();
-    }
+    await runChatSideEffect("Не удалось выполнить обработку после ответа наставника", async () => {
+      const { error: conversationUpdateError } = await supabaseAdmin
+        .from("mentor_conversations")
+        .update({ last_message_at: message.created_at, archived_at: null })
+        .eq("id", data.conversationId);
+      if (conversationUpdateError) throw conversationUpdateError;
+      let recipientEmail = conversation.guest_email;
+      if (conversation.student_id) {
+        const { data: user, error: userError } = await supabaseAdmin.auth.admin.getUserById(
+          conversation.student_id,
+        );
+        if (userError) throw userError;
+        recipientEmail = user.user?.email ?? null;
+      }
+      if (recipientEmail) {
+        await queueEmail({
+          conversationId: data.conversationId,
+          kind: conversation.student_id ? "student" : "guest",
+          email: recipientEmail,
+          senderName,
+          preview: messagePreview(body, data.attachments),
+        });
+        scheduleOutboxProcessing();
+      }
+    });
     return { message };
   });
 
@@ -652,13 +808,9 @@ export const listAdminMentorConversations = createServerFn({ method: "POST" })
     if (error) throw error;
     const ids = (conversations ?? []).map((item) => item.id);
     if (!ids.length) return { conversations: [] };
-    const [{ data: messages, error: messagesError }, { data: profiles, error: profilesError }] =
+    const [{ data: summaries, error: summariesError }, { data: profiles, error: profilesError }] =
       await Promise.all([
-        supabaseAdmin
-          .from("mentor_messages")
-          .select("conversation_id,sender_role,sender_name,body,created_at,read_at")
-          .in("conversation_id", ids)
-          .order("created_at", { ascending: false }),
+        supabaseAdmin.rpc("admin_mentor_chat_summaries", { p_conversation_ids: ids }),
         supabaseAdmin
           .from("profiles")
           .select("id,full_name,login")
@@ -667,23 +819,28 @@ export const listAdminMentorConversations = createServerFn({ method: "POST" })
             (conversations ?? []).flatMap((item) => (item.student_id ? [item.student_id] : [])),
           ),
       ]);
-    if (messagesError) throw messagesError;
+    if (summariesError) throw summariesError;
     if (profilesError) throw profilesError;
     const profileMap = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
-    const latestMap = new Map<string, NonNullable<typeof messages>[number]>();
-    const unreadMap = new Map<string, number>();
-    for (const message of messages ?? []) {
-      if (!latestMap.has(message.conversation_id)) latestMap.set(message.conversation_id, message);
-      if (message.sender_role !== "mentor" && !message.read_at) {
-        unreadMap.set(message.conversation_id, (unreadMap.get(message.conversation_id) ?? 0) + 1);
-      }
-    }
+    const summaryMap = new Map(
+      (summaries ?? []).map((summary) => [summary.conversation_id, summary]),
+    );
     return {
       conversations: (conversations ?? []).map((conversation) => ({
         ...conversation,
         profile: conversation.student_id ? (profileMap.get(conversation.student_id) ?? null) : null,
-        latestMessage: latestMap.get(conversation.id) ?? null,
-        unreadCount: unreadMap.get(conversation.id) ?? 0,
+        latestMessage: summaryMap.get(conversation.id)
+          ? {
+              id: summaryMap.get(conversation.id)!.latest_message_id,
+              conversation_id: conversation.id,
+              sender_role: summaryMap.get(conversation.id)!.latest_sender_role,
+              sender_name: summaryMap.get(conversation.id)!.latest_sender_name,
+              body: summaryMap.get(conversation.id)!.latest_body,
+              created_at: summaryMap.get(conversation.id)!.latest_created_at,
+              read_at: summaryMap.get(conversation.id)!.latest_read_at,
+            }
+          : null,
+        unreadCount: Number(summaryMap.get(conversation.id)?.unread_count ?? 0),
       })),
     };
   });

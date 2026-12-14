@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   LoaderCircle,
   MessageCircle,
+  Paperclip,
   Search,
   Send,
   UserRound,
@@ -20,6 +21,13 @@ import {
   markMentorConversationRead,
   replyToMentorConversation,
 } from "@/server/mentor-chat.functions";
+import { MentorChatAttachmentList } from "@/components/mentor-chat-attachment-list";
+import {
+  CHAT_ATTACHMENT_ACCEPT,
+  uploadMentorChatFiles,
+  validateChatFiles,
+  type ChatAttachmentView,
+} from "@/lib/mentor-chat-attachments";
 
 export const Route = createFileRoute("/admin/chat")({
   validateSearch: z.object({ conversation: z.string().uuid().optional() }),
@@ -29,7 +37,10 @@ export const Route = createFileRoute("/admin/chat")({
 type Conversation = Awaited<
   ReturnType<typeof listAdminMentorConversations>
 >["conversations"][number];
-type Message = Awaited<ReturnType<typeof listMentorConversationMessages>>["messages"][number];
+type Message = Omit<
+  Awaited<ReturnType<typeof listMentorConversationMessages>>["messages"][number],
+  "attachments"
+> & { attachments: ChatAttachmentView[] };
 
 function formatTime(value: string | null | undefined) {
   if (!value) return "Нет сообщений";
@@ -60,12 +71,14 @@ function AdminMentorChat() {
   const [userType, setUserType] = useState<"all" | "guest" | "student">("all");
   const [statusFilter, setStatusFilter] = useState<"active" | "unread" | "archived">("active");
   const [draft, setDraft] = useState("");
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
   const [errorText, setErrorText] = useState("");
   const [mobile, setMobile] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const token = session?.access_token;
 
   useEffect(() => {
@@ -105,7 +118,7 @@ function AdminMentorChat() {
         const result = await listMentorConversationMessages({
           data: { accessToken: token, conversationId: id },
         });
-        setMessages(result.messages);
+        setMessages(result.messages as Message[]);
       } catch (error) {
         if (!quiet)
           setErrorText(error instanceof Error ? error.message : "Не удалось загрузить переписку.");
@@ -183,20 +196,27 @@ function AdminMentorChat() {
 
   async function sendReply(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!token || !activeConversation || !draft.trim() || sending) return;
+    if (!token || !activeConversation || (!draft.trim() && !pendingFiles.length) || sending) return;
     const body = draft.trim();
     setSending(true);
     setErrorText("");
     try {
+      let attachments: { path: string; name: string; type: string; size: number }[] = [];
+      if (pendingFiles.length) {
+        const uploaded = await uploadMentorChatFiles(pendingFiles, { accessToken: token });
+        attachments = uploaded.attachments;
+      }
       await replyToMentorConversation({
         data: {
           accessToken: token,
           conversationId: activeConversation.id,
           body,
+          attachments,
           requestId: crypto.randomUUID(),
         },
       });
       setDraft("");
+      setPendingFiles([]);
       await Promise.all([loadMessages(activeConversation.id, true), loadList(true)]);
     } catch (error) {
       setErrorText(error instanceof Error ? error.message : "Не удалось отправить ответ.");
@@ -422,6 +442,7 @@ function AdminMentorChat() {
                           className={`rounded-2xl px-4 py-3 text-sm leading-6 ${message.sender_role === "mentor" ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md border border-primary/10 bg-card"}`}
                         >
                           {message.body}
+                          <MentorChatAttachmentList attachments={message.attachments ?? []} />
                         </div>
                         <p
                           className={`mt-1 text-[11px] text-muted-foreground ${message.sender_role === "mentor" ? "text-right" : "text-left"}`}
@@ -452,10 +473,63 @@ function AdminMentorChat() {
                   {errorText}
                 </p>
               )}
+              {pendingFiles.length > 0 && (
+                <div className="flex flex-wrap gap-2 border-t border-border bg-card px-3 py-2 sm:px-4">
+                  {pendingFiles.map((file, index) => (
+                    <span
+                      key={`${file.name}-${index}`}
+                      className="flex max-w-full items-center gap-1 rounded-full bg-primary-soft px-2.5 py-1 text-xs text-foreground"
+                    >
+                      <Paperclip className="size-3 shrink-0 text-primary" />
+                      <span className="max-w-40 truncate">{file.name}</span>
+                      <button
+                        type="button"
+                        className="ml-1 rounded-full p-0.5 hover:bg-primary/10"
+                        aria-label={`Убрать ${file.name}`}
+                        onClick={() =>
+                          setPendingFiles((current) =>
+                            current.filter((_, fileIndex) => fileIndex !== index),
+                          )
+                        }
+                      >
+                        <span aria-hidden="true">×</span>
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
               <form
                 onSubmit={(event) => void sendReply(event)}
                 className="flex items-end gap-2 border-t border-border bg-card p-3 sm:p-4"
               >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept={CHAT_ATTACHMENT_ACCEPT}
+                  className="hidden"
+                  onChange={(event) => {
+                    const added = Array.from(event.currentTarget.files ?? []);
+                    const error = validateChatFiles(added, pendingFiles);
+                    if (error) setErrorText(error);
+                    else {
+                      setErrorText("");
+                      setPendingFiles((current) => [...current, ...added]);
+                    }
+                    event.currentTarget.value = "";
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  disabled={sending || Boolean(activeConversation.archived_at)}
+                  aria-label="Добавить вложения"
+                  title="Добавить изображения или файлы"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Paperclip className="size-4" />
+                </Button>
                 <textarea
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
@@ -472,7 +546,11 @@ function AdminMentorChat() {
                 <Button
                   type="submit"
                   size="icon"
-                  disabled={!draft.trim() || sending || Boolean(activeConversation.archived_at)}
+                  disabled={
+                    (!draft.trim() && !pendingFiles.length) ||
+                    sending ||
+                    Boolean(activeConversation.archived_at)
+                  }
                   aria-label="Отправить ответ"
                 >
                   <Send className="size-4" />

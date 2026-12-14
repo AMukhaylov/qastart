@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
-import { LoaderCircle, MessageCircle, MessageSquare, Send, X } from "lucide-react";
+import { LoaderCircle, MessageCircle, MessageSquare, Paperclip, Send, X } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -8,6 +8,13 @@ import {
   markMentorConversationRead,
   sendMentorChatMessage,
 } from "@/server/mentor-chat.functions";
+import { MentorChatAttachmentList } from "@/components/mentor-chat-attachment-list";
+import {
+  CHAT_ATTACHMENT_ACCEPT,
+  uploadMentorChatFiles,
+  validateChatFiles,
+  type ChatAttachmentView,
+} from "@/lib/mentor-chat-attachments";
 
 type Message = {
   id: string;
@@ -16,6 +23,7 @@ type Message = {
   sender_role: "guest" | "student" | "mentor";
   sender_name: string | null;
   body: string;
+  attachments: ChatAttachmentView[];
   created_at: string;
   read_at: string | null;
   client_request_id: string;
@@ -49,12 +57,14 @@ export function MentorChatWidget() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [hasSentFirstMessage, setHasSentFirstMessage] = useState(false);
   const [draft, setDraft] = useState("");
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [panelOpen, setPanelOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [errorText, setErrorText] = useState("");
   const [connectionLost, setConnectionLost] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const requestInFlight = useRef(false);
 
   useEffect(() => {
@@ -175,7 +185,7 @@ export function MentorChatWidget() {
   async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const body = draft.trim();
-    if (!body || busy) return;
+    if ((!body && !pendingFiles.length) || busy) return;
     if (!user && !guestName.trim()) {
       setErrorText("Укажи имя, чтобы отправить сообщение.");
       return;
@@ -190,6 +200,7 @@ export function MentorChatWidget() {
       sender_role: user ? "student" : "guest",
       sender_name: user?.user_metadata?.full_name ?? guestName ?? "Гость",
       body,
+      attachments: [],
       created_at: new Date().toISOString(),
       read_at: null,
       client_request_id: requestId,
@@ -197,6 +208,17 @@ export function MentorChatWidget() {
     setMessages((current) => [...current, optimistic]);
     setDraft("");
     try {
+      let attachments: { path: string; name: string; type: string; size: number }[] = [];
+      if (pendingFiles.length) {
+        const uploaded = await uploadMentorChatFiles(pendingFiles, {
+          accessToken: session?.access_token,
+          guestToken,
+          name: guestName || undefined,
+          email: guestEmail || undefined,
+        });
+        setConversationId(uploaded.conversationId);
+        attachments = uploaded.attachments;
+      }
       await sendMentorChatMessage({
         data: {
           accessToken: session?.access_token,
@@ -205,9 +227,11 @@ export function MentorChatWidget() {
           requestId,
           name: guestName || undefined,
           email: guestEmail || undefined,
+          attachments,
         },
       });
       setHasSentFirstMessage(true);
+      setPendingFiles([]);
       await refresh(true);
     } catch (error) {
       setDraft(body);
@@ -299,6 +323,7 @@ export function MentorChatWidget() {
                   className={`rounded-2xl px-3 py-2.5 text-sm leading-6 ${message.sender_role === "mentor" ? "rounded-tl-md bg-primary-soft text-foreground" : "rounded-tr-md bg-primary text-primary-foreground"}`}
                 >
                   {message.body}
+                  <MentorChatAttachmentList attachments={message.attachments ?? []} compact />
                 </div>
                 <div
                   className={`mt-1 text-[11px] text-muted-foreground ${message.sender_role === "mentor" ? "text-left" : "text-right"}`}
@@ -328,11 +353,63 @@ export function MentorChatWidget() {
               Ответ появится здесь. Укажи email, чтобы получить уведомление.
             </p>
           )}
+          {pendingFiles.length > 0 && (
+            <div className="flex flex-wrap gap-2 border-t border-border bg-card px-3 py-2">
+              {pendingFiles.map((file, index) => (
+                <span
+                  key={`${file.name}-${index}`}
+                  className="flex max-w-full items-center gap-1 rounded-full bg-primary-soft px-2.5 py-1 text-xs text-foreground"
+                >
+                  <Paperclip className="size-3 shrink-0 text-primary" />
+                  <span className="max-w-40 truncate">{file.name}</span>
+                  <button
+                    type="button"
+                    className="ml-1 rounded-full p-0.5 hover:bg-primary/10"
+                    aria-label={`Убрать ${file.name}`}
+                    onClick={() =>
+                      setPendingFiles((current) =>
+                        current.filter((_, fileIndex) => fileIndex !== index),
+                      )
+                    }
+                  >
+                    <X className="size-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
           <form
             id="mentor-chat-message-form"
             onSubmit={(event) => void sendMessage(event)}
             className="flex items-center gap-2 border-t border-border bg-card p-3"
           >
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept={CHAT_ATTACHMENT_ACCEPT}
+              className="hidden"
+              onChange={(event) => {
+                const added = Array.from(event.currentTarget.files ?? []);
+                const error = validateChatFiles(added, pendingFiles);
+                if (error) setErrorText(error);
+                else {
+                  setErrorText("");
+                  setPendingFiles((current) => [...current, ...added]);
+                }
+                event.currentTarget.value = "";
+              }}
+            />
+            <button
+              type="button"
+              aria-label="Добавить вложения"
+              title="Добавить изображения или файлы"
+              disabled={busy}
+              onClick={() => fileInputRef.current?.click()}
+              className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground transition hover:border-primary hover:text-primary disabled:opacity-50"
+            >
+              <Paperclip className="size-4" />
+            </button>
             <input
               aria-label="Сообщение наставнику"
               value={draft}
@@ -343,7 +420,7 @@ export function MentorChatWidget() {
             />
             <button
               type="submit"
-              disabled={busy || !draft.trim()}
+              disabled={busy || (!draft.trim() && !pendingFiles.length)}
               aria-label="Отправить сообщение"
               className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
