@@ -13,7 +13,7 @@ def test_full_course_highlights_individual_start_without_group_waiting_first():
     individual_course = "Индивидуальный курс — без ожидания группы"
     assert individual_course in dialog
     assert dialog.index(individual_course) < dialog.index("Все 14 уроков и практические задания")
-    assert "Бессрочный доступ к материалам курса" in dialog
+    assert "Бессрочный доступ к материалам курса" not in dialog
 
 
 def test_paid_student_can_reopen_payment_details_without_a_repeat_payment_action():
