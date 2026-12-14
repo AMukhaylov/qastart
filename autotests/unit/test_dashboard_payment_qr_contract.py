@@ -4,6 +4,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def test_full_course_highlights_individual_start_without_group_waiting_first():
+    source = (ROOT / "src/routes/dashboard.tsx").read_text(encoding="utf-8")
+    dialog_start = source.index('<DialogContent id="full-course"')
+    dialog_end = source.index("</DialogContent>", dialog_start)
+    dialog = source[dialog_start:dialog_end]
+
+    individual_course = "Индивидуальный курс — начинай в удобное время, без ожидания группы"
+    assert individual_course in dialog
+    assert dialog.index(individual_course) < dialog.index("Все 14 уроков и практические задания")
+    assert "Бессрочный доступ к материалам курса" in dialog
+
+
 def test_paid_student_can_reopen_payment_details_without_a_repeat_payment_action():
     source = (ROOT / "src/routes/dashboard.tsx").read_text(encoding="utf-8")
     dialog_start = source.index('<DialogContent id="full-course"')

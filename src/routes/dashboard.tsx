@@ -35,6 +35,7 @@ import {
   Infinity as InfinityIcon,
   MessageCircle,
   Copy,
+  HeartHandshake,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -620,6 +621,10 @@ function Dashboard() {
           <div className="grid gap-3 md:grid-cols-2">
             <ul className="grid content-start gap-2 rounded-2xl border border-primary/15 bg-card p-3 sm:p-4">
               {[
+                {
+                  icon: HeartHandshake,
+                  label: "Индивидуальный курс — начинай в удобное время, без ожидания группы",
+                },
                 { icon: BookOpen, label: "Все 14 уроков и практические задания" },
                 { icon: Users, label: "2 личные консультации по 60 минут с QA-инженером" },
                 { icon: ClipboardCheck, label: "9 домашних заданий с персональной проверкой" },
