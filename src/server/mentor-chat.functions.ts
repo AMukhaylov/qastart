@@ -4,6 +4,7 @@ import { Resend } from "resend";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getRolesForAccessToken, getUserIdForAccessToken } from "./admin-auth.server";
 import { renderAdminEmail } from "@/lib/admin-email";
+import { notifyAdminsMentorChatMessage } from "./notifications.server";
 
 const accessTokenSchema = z.string().min(20).max(4096);
 const guestTokenSchema = z.string().min(40).max(100);
@@ -411,7 +412,15 @@ export const sendMentorChatMessage = createServerFn({ method: "POST" })
       .eq("client_request_id", data.requestId)
       .maybeSingle();
     if (duplicateError) throw duplicateError;
-    if (duplicate) return { message: duplicate };
+    if (duplicate) {
+      await notifyAdminsMentorChatMessage({
+        id: duplicate.id,
+        conversationId: duplicate.conversation_id,
+        senderName: duplicate.sender_name || "Гость",
+        body: duplicate.body,
+      });
+      return { message: duplicate };
+    }
 
     const role = actor.kind === "guest" ? "guest" : "student";
     const { data: recent, error: recentError } = await supabaseAdmin
@@ -460,6 +469,12 @@ export const sendMentorChatMessage = createServerFn({ method: "POST" })
       )
       .single();
     if (insertError) throw insertError;
+    await notifyAdminsMentorChatMessage({
+      id: message.id,
+      conversationId,
+      senderName,
+      body,
+    });
     await supabaseAdmin
       .from("mentor_conversations")
       .update({ last_message_at: message.created_at, archived_at: null })

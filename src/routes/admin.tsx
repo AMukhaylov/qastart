@@ -187,9 +187,18 @@ function AdminLayout() {
     };
     void refresh();
     const timer = window.setInterval(() => void refresh(), 15_000);
+    const channel = supabase
+      .channel("admin-mentor-chat-unread-count")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "mentor_messages" },
+        () => void refresh(),
+      )
+      .subscribe();
     return () => {
       active = false;
       window.clearInterval(timer);
+      void supabase.removeChannel(channel);
     };
   }, [isAdmin, session?.access_token]);
   const isAdminIndex = location.pathname === "/admin" || location.pathname === "/admin/";

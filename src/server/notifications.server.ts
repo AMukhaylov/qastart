@@ -17,7 +17,8 @@ type NotificationType =
   | "meeting_booked"
   | "meeting_changed"
   | "meeting_cancelled"
-  | "meeting_link_added";
+  | "meeting_link_added"
+  | "mentor_chat_message";
 
 type NotificationInput = {
   recipientUserId: string;
@@ -175,6 +176,38 @@ export async function notifyAdminsCourseApplication(application: { id: string; n
           targetType: "course_application",
           targetId: application.id,
           applicantName: application.name,
+        },
+      }),
+    ),
+  );
+}
+
+export async function notifyAdminsMentorChatMessage(message: {
+  id: string;
+  conversationId: string;
+  senderName: string;
+  body: string;
+}) {
+  const { data: admins, error } = await supabaseAdmin
+    .from("user_roles")
+    .select("user_id")
+    .eq("role", "admin");
+  if (error) throw error;
+
+  const preview = message.body.trim().replace(/\s+/g, " ").slice(0, 180);
+  await Promise.all(
+    (admins ?? []).map((admin) =>
+      createNotification({
+        recipientUserId: admin.user_id,
+        type: "mentor_chat_message",
+        title: "Новое сообщение в чате",
+        body: `${message.senderName}: ${preview}`,
+        link: `/admin/chat?conversation=${message.conversationId}`,
+        eventKey: `mentor-chat:${message.id}:admin:${admin.user_id}`,
+        metadata: {
+          targetType: "mentor_chat",
+          targetId: message.conversationId,
+          conversationId: message.conversationId,
         },
       }),
     ),

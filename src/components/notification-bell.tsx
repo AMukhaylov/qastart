@@ -90,6 +90,7 @@ export function NotificationBell() {
   const [pushBusy, setPushBusy] = useState(false);
   const audioContextRef = useRef<AudioContext | null>(null);
   const pendingMeetingReminderSoundRef = useRef(false);
+  const pendingNotificationSoundRef = useRef(false);
   const seenNotificationIdsRef = useRef<Set<string>>(new Set());
   const announcedNotificationIdsRef = useRef<Set<string>>(new Set());
   const soundEnabledRef = useRef(true);
@@ -143,8 +144,11 @@ export function NotificationBell() {
     const unlockAudio = () => {
       if (!audioContextRef.current) audioContextRef.current = createAudioContext();
       void audioContextRef.current?.resume().then(() => {
-        if (pendingMeetingReminderSoundRef.current && soundEnabledRef.current) {
-          pendingMeetingReminderSoundRef.current = false;
+        const shouldPlay =
+          pendingMeetingReminderSoundRef.current || pendingNotificationSoundRef.current;
+        pendingMeetingReminderSoundRef.current = false;
+        pendingNotificationSoundRef.current = false;
+        if (shouldPlay && soundEnabledRef.current) {
           playNotificationSound(audioContextRef.current);
         }
       });
@@ -223,7 +227,13 @@ export function NotificationBell() {
             description: incoming.body,
             action: { label: "Открыть", onClick: () => openNotification(incoming) },
           });
-          if (soundEnabledRef.current) playNotificationSound(audioContextRef.current);
+          if (soundEnabledRef.current) {
+            if (audioContextRef.current?.state === "running") {
+              playNotificationSound(audioContextRef.current);
+            } else {
+              pendingNotificationSoundRef.current = true;
+            }
+          }
           if (
             document.visibilityState !== "visible" &&
             "Notification" in window &&
@@ -434,6 +444,10 @@ export function NotificationBell() {
               const next = !soundEnabled;
               setSoundEnabled(next);
               soundEnabledRef.current = next;
+              if (!next) {
+                pendingMeetingReminderSoundRef.current = false;
+                pendingNotificationSoundRef.current = false;
+              }
               window.localStorage.setItem(SOUND_KEY, next ? "on" : "off");
             }}
           >
