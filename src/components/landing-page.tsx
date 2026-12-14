@@ -474,7 +474,7 @@ export function PublicLandingPage({
                 {
                   icon: HeartHandshake,
                   title: "Индивидуальный курс",
-                  desc: "Разберём твои вопросы и дадим обратную связь по твоим работам.",
+                  desc: "Начинай обучение в удобное время, без ожидания набора группы.",
                 },
                 {
                   icon: PlayCircle,
