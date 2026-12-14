@@ -41,14 +41,6 @@ export function CookieConsentBanner() {
   }, []);
 
   useEffect(() => {
-    window.dispatchEvent(
-      new CustomEvent("qastart:cookie-banner-visibility", {
-        detail: ready && visible && !chatOpen,
-      }),
-    );
-  }, [ready, visible, chatOpen]);
-
-  useEffect(() => {
     const updateChoice = (event: Event) => {
       const choice = (event as CustomEvent<CookieConsentChoice>).detail;
       if (choice === "necessary" || choice === "all") setVisible(false);
@@ -67,7 +59,7 @@ export function CookieConsentBanner() {
   return (
     <aside
       aria-label="Настройки cookies"
-      className="fixed inset-x-3 bottom-24 z-[65] mx-auto flex max-w-[min(860px,calc(100vw-1.5rem))] flex-col gap-3 rounded-2xl border border-primary/15 bg-primary-soft p-3 shadow-[0_12px_40px_-16px_hsl(var(--foreground)/0.28)] sm:bottom-24 sm:left-5 sm:right-5 sm:max-w-none sm:items-stretch sm:gap-3 sm:px-4 sm:py-3 xl:bottom-6 xl:left-1/2 xl:right-auto xl:w-[min(1120px,calc(100vw-3rem))] xl:-translate-x-1/2 xl:flex-row xl:items-center xl:gap-4"
+      className="fixed inset-x-3 bottom-4 z-[75] mx-auto flex max-w-[min(860px,calc(100vw-1.5rem))] flex-col gap-3 rounded-2xl border border-primary/15 bg-primary-soft p-3 shadow-[0_12px_40px_-16px_hsl(var(--foreground)/0.28)] sm:bottom-6 sm:left-5 sm:right-5 sm:max-w-none sm:items-stretch sm:gap-3 sm:px-4 sm:py-3 xl:left-1/2 xl:right-auto xl:w-[min(1440px,calc(100vw-3rem))] xl:-translate-x-1/2 xl:flex-row xl:items-center xl:gap-4"
     >
       <Cookie className="hidden size-5 shrink-0 text-primary xl:block" aria-hidden="true" />
       <div className="min-w-0 flex-1 text-xs leading-5 text-foreground sm:text-sm">
