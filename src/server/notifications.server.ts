@@ -183,7 +183,12 @@ export async function notifyAdminsCourseApplication(application: { id: string; n
 
 async function sendAdminEmailNotification(
   adminIds: string[],
-  message: { subject: string; text: string; html: string },
+  message: {
+    subject: string;
+    text: string;
+    html: string;
+    attachments: { path: string; filename: string; contentId: string }[];
+  },
   eventKey: string,
 ) {
   const apiKey = process.env.RESEND_API_KEY;
@@ -205,6 +210,7 @@ async function sendAdminEmailNotification(
             subject: message.subject,
             text: message.text,
             html: message.html,
+            attachments: message.attachments,
           },
           { idempotencyKey: `admin-notification/${eventKey}/admin/${adminId}` },
         );

@@ -19,6 +19,7 @@ function escapeHtml(value: string) {
 }
 
 export function renderAdminEmail(content: AdminEmailContent) {
+  const logoContentId = "qastart-logo";
   const fieldsHtml = content.fields
     .map(
       ({ label, value }) => `
@@ -38,8 +39,13 @@ export function renderAdminEmail(content: AdminEmailContent) {
       <tr><td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff;border:1px solid #e6e2fb;border-radius:20px;overflow:hidden">
           <tr><td style="padding:22px 28px;background:#f8f7ff;border-bottom:1px solid #ece9fa">
-            <div style="color:#5135f5;font-size:12px;font-weight:700;letter-spacing:1.2px">QA START</div>
-            <div style="margin-top:5px;color:#6b7188;font-size:13px">Уведомление администратора</div>
+            <table role="presentation" cellspacing="0" cellpadding="0"><tr>
+              <td style="vertical-align:middle"><img src="cid:${logoContentId}" alt="QA Start" width="40" height="40" style="display:block;width:40px;height:40px;border:0;border-radius:50%"></td>
+              <td style="padding-left:12px;vertical-align:middle">
+                <div style="color:#11152d;font-size:14px;font-weight:700;letter-spacing:.2px">QA START</div>
+                <div style="margin-top:5px;color:#6b7188;font-size:13px">Уведомление администратора</div>
+              </td>
+            </tr></table>
           </td></tr>
           <tr><td style="padding:30px 28px 14px">
             <h1 style="margin:0;color:#11152d;font-size:24px;line-height:1.3">${escapeHtml(content.title)}</h1>
@@ -70,5 +76,15 @@ export function renderAdminEmail(content: AdminEmailContent) {
     `${content.actionLabel}: ${content.actionUrl}`,
   ].join("\n");
 
-  return { html, text };
+  return {
+    html,
+    text,
+    attachments: [
+      {
+        path: "https://startqa.ru/favicon.png?v=12",
+        filename: "qastart-logo.png",
+        contentId: logoContentId,
+      },
+    ],
+  };
 }

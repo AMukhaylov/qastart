@@ -16,6 +16,14 @@ test("admin email has branded HTML and a plain-text alternative", () => {
   });
 
   assert.match(message.html, /QA START/);
+  assert.match(message.html, /src="cid:qastart-logo"/);
+  assert.deepEqual(message.attachments, [
+    {
+      path: "https://startqa.ru/favicon.png?v=12",
+      filename: "qastart-logo.png",
+      contentId: "qastart-logo",
+    },
+  ]);
   assert.match(message.html, /border-radius:20px/);
   assert.match(message.html, /background:#5135f5/);
   assert.match(message.html, /Иван Иванов/);
@@ -34,7 +42,7 @@ test("admin email escapes user-provided HTML in all visible content", () => {
     actionUrl: "https://startqa.ru/admin/commerce?a=1&b=2",
   });
 
-  assert.doesNotMatch(message.html, /<script>|<img|<b>тест/);
+  assert.doesNotMatch(message.html, /<script>|<img src=x|<b>тест/);
   assert.match(message.html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.match(message.html, /Иван &lt;b&gt;тест&lt;\/b&gt; &amp; &#39;QA&#39;/);
   assert.match(message.html, /a=1&amp;b=2/);
