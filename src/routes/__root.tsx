@@ -14,8 +14,12 @@ import { Toaster } from "@/components/ui/sonner";
 import { HolidayGarland } from "@/components/holiday-garland";
 import { SiteActivityTracker } from "@/components/site-activity-tracker";
 import { MentorChatWidget } from "@/components/mentor-chat-widget";
+import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { VK_PIXEL_ID } from "@/lib/vk-pixel";
-const VK_PIXEL_BASE_CODE = `
+import { hasOptionalTrackingConsent } from "@/lib/cookie-consent";
+const VK_PIXEL_CONSENT_BOOTSTRAP = `
+try {
+if (localStorage.getItem("qastart:cookie-consent:v1") === "all") {
 var _tmr = window._tmr || (window._tmr = []);
 _tmr.push({id: "${VK_PIXEL_ID}", type: "pageView", start: (new Date()).getTime()});
 (function (d, w, id) {
@@ -25,6 +29,8 @@ _tmr.push({id: "${VK_PIXEL_ID}", type: "pageView", start: (new Date()).getTime()
   var f = function () {var s = d.getElementsByTagName("script")[0]; s.parentNode.insertBefore(ts, s);};
   if (w.opera == "[object Opera]") { d.addEventListener("DOMContentLoaded", f, false); } else { f(); }
 })(document, window, "tmr-code");
+}
+} catch (error) {}
 `;
 
 function NotFoundComponent() {
@@ -103,18 +109,12 @@ function RootShell({ children }: { children: React.ReactNode }) {
     <html lang="ru">
       <head>
         <HeadContent />
-        <script type="text/javascript" dangerouslySetInnerHTML={{ __html: VK_PIXEL_BASE_CODE }} />
+        <script
+          type="text/javascript"
+          dangerouslySetInnerHTML={{ __html: VK_PIXEL_CONSENT_BOOTSTRAP }}
+        />
       </head>
       <body>
-        <noscript>
-          <div>
-            <img
-              src={`https://top-fwz1.mail.ru/counter?id=${VK_PIXEL_ID};js=na`}
-              style={{ position: "absolute", left: "-9999px" }}
-              alt="Top.Mail.Ru"
-            />
-          </div>
-        </noscript>
         {children}
         <Scripts />
       </body>
@@ -129,6 +129,7 @@ function RootComponent() {
       <VkPixelPageViews />
       <Outlet />
       <MentorChatWidget />
+      <CookieConsentBanner />
       <Toaster richColors position="top-center" />
     </AuthProvider>
   );
@@ -142,7 +143,8 @@ function VkPixelPageViews() {
       router.subscribe("onResolved", ({ hrefChanged, toLocation }) => {
         if (!hrefChanged) return;
         const queue = window._tmr ?? (window._tmr = []);
-        queue.push({ id: VK_PIXEL_ID, type: "pageView", url: toLocation.href });
+        if (hasOptionalTrackingConsent())
+          queue.push({ id: VK_PIXEL_ID, type: "pageView", url: toLocation.href });
       }),
     [router],
   );

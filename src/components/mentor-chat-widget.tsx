@@ -84,6 +84,9 @@ export function MentorChatWidget() {
     return () => window.removeEventListener("qastart:open-mentor-chat", openChat);
   }, []);
   useEffect(() => {
+    window.dispatchEvent(new CustomEvent("qastart:mentor-chat-visibility", { detail: panelOpen }));
+  }, [panelOpen]);
+  useEffect(() => {
     if (new URLSearchParams(window.location.search).get("chat") === "open") setPanelOpen(true);
   }, [location.pathname]);
 
