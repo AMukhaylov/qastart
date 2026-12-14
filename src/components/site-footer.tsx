@@ -6,7 +6,16 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-border/60 bg-background">
       <div className="container-page py-10 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
-        <div>© {new Date().getFullYear()} QA школа. Все права защищены.</div>
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+          <span>© {new Date().getFullYear()} QA школа. Все права защищены.</span>
+          <button
+            type="button"
+            onClick={openCookieSettings}
+            className="hover:text-foreground transition-colors"
+          >
+            Настройки cookies
+          </button>
+        </div>
         <div className="flex items-center gap-6">
           <Link to="/privacy" className="hover:text-foreground transition-colors">
             Политика
@@ -17,13 +26,6 @@ export function SiteFooter() {
           <a href="/contacts" className="hover:text-foreground transition-colors">
             Контакты
           </a>
-          <button
-            type="button"
-            onClick={openCookieSettings}
-            className="hover:text-foreground transition-colors"
-          >
-            Настройки cookies
-          </button>
           <a
             href="https://vk.ru/qa_school"
             target="_blank"
