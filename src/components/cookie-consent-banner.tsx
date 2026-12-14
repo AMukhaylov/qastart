@@ -79,22 +79,24 @@ export function CookieConsentBanner() {
       aria-label="Настройки cookies"
       aria-hidden={!isActive}
       inert={!isActive}
-      className={`fixed bottom-3 left-3 right-3 z-[65] mx-auto flex w-auto flex-col gap-3 rounded-[20px] border border-primary/25 bg-[#e7e0ff] p-4 shadow-[0_12px_40px_-16px_hsl(var(--foreground)/0.28)] transition-[opacity,transform] duration-300 ease-out sm:bottom-6 sm:left-1/2 sm:right-auto sm:w-[min(400px,calc(100vw-3rem))] sm:-translate-x-1/2 ${isActive ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}
+      className={`fixed bottom-3 left-3 right-3 z-[65] mx-auto flex w-auto flex-col gap-3 rounded-[20px] border border-primary/25 bg-[#e7e0ff] p-4 shadow-[0_12px_40px_-16px_hsl(var(--foreground)/0.28)] transition-[opacity,transform] duration-300 ease-out sm:bottom-6 sm:left-1/2 sm:right-auto sm:w-[min(400px,calc(100vw-3rem))] sm:-translate-x-1/2 xl:w-[min(900px,calc(100vw-3rem))] xl:flex-row xl:items-center xl:gap-6 ${isActive ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}
     >
-      <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-        <Cookie className="size-4 shrink-0 text-primary" aria-hidden="true" />
-        <h2>Использование cookies</h2>
+      <div className="min-w-0 flex-1">
+        <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
+          <Cookie className="size-4 shrink-0 text-primary" aria-hidden="true" />
+          <h2>Использование cookies</h2>
+        </div>
+        <div className="text-xs leading-5 text-foreground sm:text-sm">
+          <p>Мы используем cookies для работы сайта, анализа посещаемости и рекламы.</p>
+          <Link
+            to="/privacy"
+            className="text-primary underline underline-offset-2 hover:text-primary/80"
+          >
+            Политика конфиденциальности
+          </Link>
+        </div>
       </div>
-      <div className="min-w-0 text-xs leading-5 text-foreground sm:text-sm">
-        <p>Мы используем cookies для работы сайта, анализа посещаемости и рекламы.</p>
-        <Link
-          to="/privacy"
-          className="text-primary underline underline-offset-2 hover:text-primary/80"
-        >
-          Политика конфиденциальности
-        </Link>
-      </div>
-      <div className="flex w-full gap-2">
+      <div className="flex w-full shrink-0 gap-2 xl:w-[300px]">
         <Button
           variant="outline"
           size="sm"
