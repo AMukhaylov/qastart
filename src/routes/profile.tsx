@@ -250,7 +250,9 @@ function ProfilePage() {
                     Познакомься с курсом бесплатно
                   </p>
                   <Button asChild variant="hero" className="mt-4 w-full">
-                    <Link to="/dashboard">Подробнее о курсе</Link>
+                    <Link to="/dashboard" hash="full-course">
+                      Перейти на полный курс
+                    </Link>
                   </Button>
                 </>
               ) : null}

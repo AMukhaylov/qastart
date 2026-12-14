@@ -31,6 +31,16 @@ def test_paid_student_can_reopen_payment_details_without_a_repeat_payment_action
     assert (ROOT / "public/images/payment-sbp-qr.png").is_file()
 
 
+def test_profile_full_course_action_opens_existing_dashboard_payment_dialog():
+    profile = (ROOT / "src/routes/profile.tsx").read_text(encoding="utf-8")
+    dashboard = (ROOT / "src/routes/dashboard.tsx").read_text(encoding="utf-8")
+
+    assert '<Link to="/dashboard" hash="full-course">' in profile
+    assert "Перейти на полный курс" in profile
+    assert 'window.location.hash === "#full-course"' in dashboard
+    assert '<DialogContent id="full-course"' in dashboard
+
+
 def test_admin_commerce_uses_existing_qr_without_recipient_setup_prompt_or_fields():
     source = (ROOT / "src/routes/admin.commerce.tsx").read_text(encoding="utf-8")
 
