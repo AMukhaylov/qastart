@@ -15,10 +15,10 @@ export function AuthPageLayout({ children }: { children: ReactNode }) {
       <SiteHeader showPublicNavigation={false} showHomeButton />
       <main className="container-page flex flex-1 items-center py-8 md:py-12">
         <div className="mx-auto grid w-full max-w-6xl items-start gap-8 lg:grid-cols-[minmax(0,0.92fr)_minmax(420px,1.08fr)] lg:gap-14">
-          <section className="px-1 py-2 md:px-4 lg:py-10" aria-labelledby="auth-promo-title">
+          <section className="px-1 py-2 md:px-4 lg:py-8" aria-labelledby="auth-promo-title">
             <h1
               id="auth-promo-title"
-              className="max-w-xl font-display text-4xl font-extrabold leading-tight tracking-tight text-foreground md:text-5xl"
+              className="font-display text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl"
             >
               Разберись в QA за 14 дней
             </h1>
