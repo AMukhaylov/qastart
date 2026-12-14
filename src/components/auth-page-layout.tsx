@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { BookOpenCheck, Check, GraduationCap, UserRoundCheck } from "lucide-react";
+import { BookOpenCheck, Check, UserRoundCheck } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
@@ -16,12 +17,12 @@ export function AuthPageLayout({ children }: { children: ReactNode }) {
       <main className="container-page flex flex-1 items-center py-8 md:py-12">
         <div className="mx-auto grid w-full max-w-6xl items-center gap-8 lg:grid-cols-[minmax(0,0.92fr)_minmax(420px,1.08fr)] lg:gap-14">
           <section className="px-1 py-2 md:px-4 lg:py-10" aria-labelledby="auth-promo-title">
-            <div className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <GraduationCap className="h-7 w-7" aria-hidden="true" />
+            <div className="mb-8 flex flex-wrap items-center gap-x-8 gap-y-4">
+              <BrandLogo />
+              <p className="text-sm font-semibold tracking-wide text-primary">
+                Индивидуальный курс QA
+              </p>
             </div>
-            <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-primary">
-              Индивидуальный курс QA Start
-            </p>
             <h1
               id="auth-promo-title"
               className="max-w-xl font-display text-4xl font-extrabold leading-tight tracking-tight text-foreground md:text-5xl"
