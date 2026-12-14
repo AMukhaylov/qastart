@@ -46,6 +46,7 @@ function OfferPage() {
       revision="Редакция от 25 августа 2026 года."
       icon={FileText}
       tocLabel="Содержание оферты"
+      showPrint={false}
       sections={sections}
     >
       <LegalDocumentSection id="operator" number={1} title="Исполнитель" icon={UserRound}>
