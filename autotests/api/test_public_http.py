@@ -131,7 +131,7 @@ def test_avatar_upload_requires_authentication(http, settings):
 @pytest.mark.parametrize(
     "path,media_type,signature",
     [
-        ("/favicon.png?v=12", "image/png", b"\x89PNG\r\n\x1a\n"),
+        ("/favicon.png?v=13", "image/png", b"\x89PNG\r\n\x1a\n"),
         ("/images/holiday-garland-transparent.webp", "image/webp", b"RIFF"),
         *[
             (f"/images/register-benefits/{name}.webp", "image/webp", b"RIFF")

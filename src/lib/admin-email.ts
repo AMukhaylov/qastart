@@ -81,7 +81,7 @@ export function renderAdminEmail(content: AdminEmailContent) {
     text,
     attachments: [
       {
-        path: "https://startqa.ru/favicon.png?v=12",
+        path: "https://startqa.ru/favicon.png?v=13",
         filename: "qastart-logo.png",
         contentId: logoContentId,
       },

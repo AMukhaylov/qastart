@@ -19,7 +19,7 @@ test("admin email has branded HTML and a plain-text alternative", () => {
   assert.match(message.html, /src="cid:qastart-logo"/);
   assert.deepEqual(message.attachments, [
     {
-      path: "https://startqa.ru/favicon.png?v=12",
+      path: "https://startqa.ru/favicon.png?v=13",
       filename: "qastart-logo.png",
       contentId: "qastart-logo",
     },
