@@ -472,6 +472,11 @@ export function PublicLandingPage({
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
               {[
                 {
+                  icon: HeartHandshake,
+                  title: "Индивидуальный курс",
+                  desc: "Разберём твои вопросы и дадим обратную связь по твоим работам.",
+                },
+                {
                   icon: PlayCircle,
                   title: "14 уроков",
                   desc: "Теория, примеры, схемы и вопросы по ходу урока.",
@@ -485,11 +490,6 @@ export function PublicLandingPage({
                   icon: UserCheck,
                   title: "Поддержка наставника",
                   desc: "Поможем, если что-то останется непонятным.",
-                },
-                {
-                  icon: HeartHandshake,
-                  title: "Индивидуальный подход",
-                  desc: "Разберём твои вопросы и дадим обратную связь по твоим работам.",
                 },
                 {
                   icon: ClipboardCheck,
