@@ -13,6 +13,7 @@ import {
   Target,
   CheckCircle2,
   Heart,
+  HeartHandshake,
   Sprout,
   ShieldCheck,
   BookOpen,
@@ -362,7 +363,7 @@ export function PublicLandingPage({
             <div className="py-2">
               <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm">
                 <Heart className="h-3.5 w-3.5 text-primary" />
-                Интенсивный курс QA Start
+                Индивидуальный интенсив QA Start
               </div>
               <h1 className="mt-6 max-w-2xl font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground md:text-6xl">
                 <span className="text-gradient-brand">Твой путь в тестирование</span>
@@ -370,8 +371,9 @@ export function PublicLandingPage({
                 начинается здесь
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground md:text-xl">
-                14 дней интерактивных уроков, домашних заданий, обратной связи наставника и итоговый
-                сертификат. Всё, чтобы спокойно познакомиться с QA.
+                Индивидуальный 14-дневный интенсив: интерактивные уроки, домашние задания с
+                персональной обратной связью наставника и итоговый сертификат. Всё, чтобы спокойно
+                познакомиться с QA.
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
@@ -467,7 +469,7 @@ export function PublicLandingPage({
               title="Всё для старта в QA"
               subtitle="Понятный путь от первого урока до итоговой проверки знаний."
             />
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
               {[
                 {
                   icon: PlayCircle,
@@ -483,6 +485,11 @@ export function PublicLandingPage({
                   icon: UserCheck,
                   title: "Поддержка наставника",
                   desc: "Поможем, если что-то останется непонятным.",
+                },
+                {
+                  icon: HeartHandshake,
+                  title: "Индивидуальный подход",
+                  desc: "Разберём твои вопросы и дадим обратную связь по твоим работам.",
                 },
                 {
                   icon: ClipboardCheck,

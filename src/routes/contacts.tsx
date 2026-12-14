@@ -1,14 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import {
-  ArrowLeft,
-  Clipboard,
-  FileText,
-  Mail,
-  MessageCircle,
-  ShieldCheck,
-  UserRound,
-} from "lucide-react";
+import { ArrowLeft, Clipboard, FileText, Mail, MessageCircle, ShieldCheck } from "lucide-react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { publicSeo } from "@/lib/seo";
@@ -88,9 +80,9 @@ function ContactsPage() {
                 href={vkGroupUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 md:mt-auto md:self-start md:pt-2"
+                className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 md:mt-auto"
               >
-                <MessageCircle className="h-4 w-4" aria-hidden="true" /> Написать во ВКонтакте
+                Написать во ВКонтакте
               </a>
             </section>
 
@@ -122,7 +114,7 @@ function ContactsPage() {
                   onClick={() => void copyEmail()}
                   aria-label="Скопировать адрес почты"
                   title="Скопировать адрес почты"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                 >
                   <Clipboard className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -132,9 +124,9 @@ function ContactsPage() {
               </div>
               <a
                 href={`mailto:${supportEmail}`}
-                className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-primary px-5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 md:mt-auto md:self-start md:pt-2"
+                className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-md border border-primary px-5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 md:mt-auto"
               >
-                <Mail className="h-4 w-4" aria-hidden="true" /> Написать на почту
+                Написать на почту
               </a>
             </section>
           </div>
@@ -143,32 +135,27 @@ function ContactsPage() {
             className="mt-5 rounded-xl border border-border bg-card p-5 shadow-sm md:p-7"
             aria-labelledby="requisites-title"
           >
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <UserRound className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <h2
-                id="requisites-title"
-                className="font-display text-xl font-bold text-foreground md:text-2xl"
-              >
-                Реквизиты исполнителя
-              </h2>
-            </div>
-            <dl className="mt-4 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-3 md:text-base">
+            <h2
+              id="requisites-title"
+              className="font-display text-xl font-bold text-foreground md:text-2xl"
+            >
+              Реквизиты исполнителя
+            </h2>
+            <dl className="mt-3 space-y-0.5 text-base">
               <div>
-                <dt className="text-muted-foreground">Исполнитель</dt>
-                <dd className="font-medium text-foreground">Мухайлов Артур Рашитович</dd>
+                <dt className="sr-only">Исполнитель</dt>
+                <dd className="text-foreground">Мухайлов Артур Рашитович</dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">Статус</dt>
-                <dd className="font-medium text-foreground">Самозанятый, плательщик НПД</dd>
+                <dt className="sr-only">Статус</dt>
+                <dd className="text-muted-foreground">Самозанятый, плательщик НПД</dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">ИНН</dt>
-                <dd className="font-medium text-foreground">595703525241</dd>
+                <dt className="sr-only">ИНН</dt>
+                <dd className="text-muted-foreground">ИНН 595703525241</dd>
               </div>
             </dl>
-            <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-4 text-sm font-medium">
+            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium">
               <a
                 href="/offer"
                 className="inline-flex items-center gap-2 text-primary hover:underline"

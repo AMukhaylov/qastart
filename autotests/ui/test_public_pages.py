@@ -95,6 +95,20 @@ def test_contacts_cards_stack_on_mobile_and_email_can_be_copied(page):
     expect(page.get_by_role("status")).to_have_text("Скопировано")
 
 
+def test_contacts_requisites_are_vertical_and_email_action_fills_card(page):
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto("/contacts", wait_until="load")
+
+    details = page.locator('section[aria-labelledby="requisites-title"] dd')
+    assert details.count() == 3
+    positions = [details.nth(index).bounding_box()["y"] for index in range(3)]
+    assert positions == sorted(positions) and len(set(positions)) == 3
+
+    card = page.locator('section[aria-labelledby="official-title"]')
+    action = card.get_by_role("link", name="Написать на почту")
+    assert action.bounding_box()["width"] > card.bounding_box()["width"] - 80
+
+
 def test_privacy_page_has_responsive_toc_without_print_action(page):
     page.set_viewport_size({"width": 390, "height": 844})
     response = page.goto("/privacy", wait_until="domcontentloaded")
@@ -111,6 +125,27 @@ def test_privacy_page_has_responsive_toc_without_print_action(page):
     expect(toc.get_by_role("link", name=re.compile("Оплата обучения"))).to_have_attribute(
         "aria-current", "location"
     )
+
+
+def test_offer_uses_document_navigation_and_keeps_current_terms(page):
+    response = page.goto("/offer", wait_until="load")
+    assert response and response.status == 200
+
+    toc = page.get_by_role("navigation", name="Содержание оферты")
+    expect(toc.get_by_role("link")).to_have_count(9)
+    expect(page.get_by_role("button", name="Печать")).to_be_visible()
+    expect(page.get_by_text("Стоимость курса составляет 5 000", exact=False)).to_be_visible()
+    expect(page.get_by_text("Доступ к материалам курса предоставляется на 1 год", exact=False)).to_be_visible()
+    toc.get_by_role("link", name=re.compile("Отказ от услуги и возврат")).click()
+    expect(toc.get_by_role("link", name=re.compile("Отказ от услуги и возврат"))).to_have_attribute(
+        "aria-current", "location"
+    )
+
+
+def test_landing_describes_individual_intensive(page):
+    page.goto("/", wait_until="load")
+    expect(page.get_by_text("Индивидуальный интенсив QA Start")).to_be_visible()
+    expect(page.get_by_role("heading", name="Индивидуальный подход")).to_be_visible()
 
 
 def test_homepage_is_usable_on_mobile(page, browser_supabase_config):
