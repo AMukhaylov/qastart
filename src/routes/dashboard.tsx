@@ -9,7 +9,6 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock3,
-  XCircle,
   Lock,
   Award,
   ExternalLink,
@@ -34,7 +33,6 @@ import {
   Hourglass,
   MessageCircle,
   Copy,
-  HeartHandshake,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -46,9 +44,9 @@ import { HolidayGarland } from "@/components/holiday-garland";
 import archieWelcome from "@/assets/archie-welcome-laptop.png";
 import mentorPhoto from "@/assets/mentor-mukhailov.jpg";
 import { ArchieChat } from "@/components/archie-chat";
+import { CoursePurchaseDialog } from "@/components/course-purchase-dialog";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -66,7 +64,6 @@ import { useAutoRefresh } from "@/hooks/use-auto-refresh";
 import { supabase } from "@/integrations/supabase/client";
 import { ensureCurrentUserCertificate } from "@/server/certificates.functions";
 import { getStudentDashboardData } from "@/server/dashboard.functions";
-import { submitStudentPaymentRequest } from "@/server/student-payment.functions";
 import { applyFinalQuizCompletion } from "@/lib/course-completion";
 import { getAcceptedSqlHomeworkLessonIds } from "@/lib/homework-status";
 import { openCoursePaymentEventName } from "@/lib/notification-navigation";
@@ -198,7 +195,6 @@ function Dashboard() {
   const [paymentRequestPending, setPaymentRequestPending] = useState(false);
   const [paymentRequestConfirmed, setPaymentRequestConfirmed] = useState(false);
   const [paymentRequestRejected, setPaymentRequestRejected] = useState(false);
-  const [paymentSubmitting, setPaymentSubmitting] = useState(false);
   const autoPurchaseShownRef = useRef(false);
   const [dataLoading, setDataLoading] = useState(true);
   const loadedUserIdRef = useRef<string | null>(null);
@@ -497,7 +493,6 @@ function Dashboard() {
       ["active", "completed"].includes(enrollment.status ?? "") &&
       Boolean(enrollment.accessUntil && Date.parse(enrollment.accessUntil) > Date.now())) ||
     (enrollment.kind === "legacy" && ["active", "completed"].includes(enrollment.status ?? ""));
-  const paymentIsConfirmed = paymentRequestConfirmed || hasFullCourseAccess;
   const certificateRevoked = Boolean(certificate?.revoked_at);
   const currentDay = availableDay;
   const nextLesson =
@@ -521,33 +516,6 @@ function Dashboard() {
   const nextOpeningDay = availableDay < totalDays ? availableDay + 1 : null;
   const nextOpeningAt =
     courseStartAt && nextOpeningDay ? lessonOpensAt(courseStartAt, nextOpeningDay) : null;
-
-  async function submitPaymentRequest() {
-    if (!session?.access_token || paymentSubmitting || paymentRequestPending) return;
-    setPaymentSubmitting(true);
-    try {
-      await submitStudentPaymentRequest({ data: { accessToken: session.access_token } });
-      setPaymentRequestPending(true);
-      setPaymentRequestConfirmed(false);
-      setPaymentRequestRejected(false);
-      setPurchaseDialogOpen(false);
-      toast.success("Заявка отправлена. Наставник проверит оплату.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Не удалось отправить заявку");
-    } finally {
-      setPaymentSubmitting(false);
-    }
-  }
-
-  async function copyPaymentMemo() {
-    const memo = `Оплата QA Start, ${name}`;
-    try {
-      await navigator.clipboard.writeText(memo);
-      toast.success("Комментарий к платежу скопирован");
-    } catch {
-      toast.error("Не удалось скопировать комментарий");
-    }
-  }
 
   return (
     <div className="min-h-screen bg-[var(--gradient-soft)] text-foreground">
@@ -600,133 +568,30 @@ function Dashboard() {
           )}
         </DialogContent>
       </Dialog>
-      <Dialog open={purchaseDialogOpen} onOpenChange={setPurchaseDialogOpen}>
-        <DialogContent id="full-course" className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
-          <DialogHeader className="pr-7 text-center sm:text-center">
-            <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold uppercase text-primary">
-              <CheckCircle2 className="h-4 w-4" />
-              {isPostTrialLesson ? "Первый урок пройден" : "Полный курс QA Start"}
-            </div>
-            <DialogTitle className="pt-1 text-2xl font-extrabold sm:text-3xl">
-              {isPostTrialLesson ? `Отличное начало, ${firstName}!` : "Продолжи обучение"}
-            </DialogTitle>
-            <DialogDescription className="text-sm sm:text-base">
-              {isPostTrialLesson
-                ? "Ты сделал первый шаг в профессию QA-инженера. Продолжим?"
-                : "Открой все уроки и практику курса QA Start."}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="grid gap-3 md:grid-cols-2">
-            <ul className="grid content-start gap-2 rounded-2xl border border-primary/15 bg-card p-3 sm:p-4">
-              {[
-                {
-                  icon: HeartHandshake,
-                  label: "Индивидуальный курс — без ожидания группы",
-                },
-                { icon: BookOpen, label: "Все 14 уроков и практические задания" },
-                { icon: Users, label: "2 личные консультации по 60 минут с QA-инженером" },
-                { icon: ClipboardCheck, label: "9 домашних заданий с персональной проверкой" },
-                { icon: MessageCircle, label: "Поддержка наставника и Арчи" },
-                { icon: Award, label: "Сертификат после успешного прохождения" },
-              ].map(({ icon: Icon, label }) => (
-                <li
-                  key={label}
-                  className="flex items-center gap-3 rounded-xl bg-primary/[0.04] p-3"
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <span className="text-sm font-semibold leading-snug">{label}</span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="flex flex-col items-center rounded-2xl bg-primary/[0.06] p-4 text-center sm:p-5">
-              <div className="font-semibold">Полный курс QA Start</div>
-              <div className="mt-1 text-3xl font-extrabold text-primary">
-                {new Intl.NumberFormat("ru-RU", {
-                  style: "currency",
-                  currency: "RUB",
-                  maximumFractionDigits: 0,
-                }).format(coursePriceKopecks / 100)}
-              </div>
-              <div className="mt-3 flex w-52 flex-col items-center rounded-2xl bg-white p-3 shadow-sm sm:w-56">
-                <img
-                  src="/images/sbp.svg"
-                  alt="СБП — Система быстрых платежей"
-                  className="mb-2 h-7 w-14 object-contain"
-                />
-                <img
-                  src="/images/payment-sbp-qr.png"
-                  alt="Действующий QR-код оплаты QA Start по СБП"
-                  className="h-40 w-40 object-contain sm:h-44 sm:w-44"
-                />
-              </div>
-              <div className="mt-2 w-full rounded-xl border border-primary/15 bg-white/80 p-3">
-                <p className="text-center text-xs leading-relaxed text-muted-foreground">
-                  Отсканируй QR-код в приложении банка и
-                  <br />
-                  укажи это сообщение при переводе:
-                </p>
-                <div className="mt-2 flex w-full items-center justify-between gap-2 rounded-lg border border-primary/10 bg-white px-3 py-2 text-left text-xs">
-                  <span className="min-w-0 break-words">Оплата QA Start, {name}</span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 shrink-0"
-                    aria-label="Скопировать комментарий к платежу"
-                    onClick={() => void copyPaymentMemo()}
-                  >
-                    <Copy className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {paymentRequestPending && (
-            <div className="flex items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-amber-900">
-              <Clock3 className="h-4 w-4 shrink-0" /> Оплата ожидает подтверждения
-            </div>
-          )}
-          {paymentIsConfirmed && (
-            <div className="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-semibold text-emerald-800">
-              <CheckCircle2 className="h-4 w-4 shrink-0" /> Оплата подтверждена
-            </div>
-          )}
-          {paymentRequestRejected && (
-            <div className="flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-center text-sm font-semibold text-rose-800">
-              <XCircle className="h-4 w-4 shrink-0" /> Оплата не подтверждена. Перевод не найден.
-            </div>
-          )}
-          <div className="space-y-2">
-            {!paymentRequestPending && !paymentIsConfirmed && (
-              <Button
-                className="w-full"
-                size="lg"
-                disabled={paymentSubmitting}
-                onClick={() => void submitPaymentRequest()}
-              >
-                {paymentSubmitting ? "Отправляем…" : "Я оплатил"}
-              </Button>
-            )}
-            <DialogClose asChild>
-              <Button type="button" variant="ghost" className="w-full text-primary">
-                {paymentRequestPending || paymentRequestRejected || paymentIsConfirmed
-                  ? "Вернуться в личный кабинет"
-                  : "Продолжу позже"}
-              </Button>
-            </DialogClose>
-          </div>
-          {!paymentRequestPending && !paymentIsConfirmed && !paymentRequestRejected && (
-            <p className="border-t border-border pt-3 text-center text-xs text-muted-foreground">
-              Доступ откроется после подтверждения оплаты администратором.
-            </p>
-          )}
-        </DialogContent>
-      </Dialog>
+      <CoursePurchaseDialog
+        open={purchaseDialogOpen}
+        onOpenChange={setPurchaseDialogOpen}
+        accessToken={session?.access_token ?? null}
+        studentName={name}
+        coursePriceKopecks={coursePriceKopecks}
+        paymentRequestStatus={
+          paymentRequestPending
+            ? "awaiting_confirmation"
+            : paymentRequestRejected
+              ? "rejected"
+              : paymentRequestConfirmed
+                ? "confirmed"
+                : null
+        }
+        hasFullCourseAccess={hasFullCourseAccess}
+        isPostTrialLesson={isPostTrialLesson}
+        firstName={firstName}
+        onPaymentRequestSubmitted={() => {
+          setPaymentRequestPending(true);
+          setPaymentRequestConfirmed(false);
+          setPaymentRequestRejected(false);
+        }}
+      />{" "}
       <header className="sticky top-0 z-40 border-b border-primary/10 bg-background/85 shadow-[0_4px_18px_-14px_rgba(29,35,90,0.28)] backdrop-blur-xl">
         <div className="container-page flex min-h-[68px] items-center justify-between gap-4 py-2">
           <BrandLogo className="shrink-0" />
@@ -820,7 +685,6 @@ function Dashboard() {
         </nav>
       </header>
       <HolidayGarland />
-
       <main className="container-page space-y-6 py-6 md:py-8">
         <section
           id="top"

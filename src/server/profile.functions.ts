@@ -16,7 +16,19 @@ export const getProfileCourseAccess = createServerFn({ method: "POST" })
   .inputValidator((data) => profileAccessInput.parse(data))
   .handler(async ({ data }) => {
     const userId = await getUserIdForAccessToken(data.accessToken);
-    const schedule = await getCourseScheduleForUser(userId);
+    const [schedule, { data: paymentRequests, error: paymentRequestError }] = await Promise.all([
+      getCourseScheduleForUser(userId),
+      // The generated Supabase client types predate the additive commerce tables.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (supabaseAdmin as never as { from: (name: string) => any })
+        .from("course_payment_requests")
+        .select("status,created_at")
+        .eq("user_id", userId)
+        .in("status", ["awaiting_confirmation", "confirmed", "rejected"])
+        .order("created_at", { ascending: false })
+        .limit(1),
+    ]);
+    if (paymentRequestError) throw paymentRequestError;
     const courseEnrollment = ["individual", "group"].includes(schedule.enrollmentKind ?? "");
     const enrollmentStatus = schedule.enrollmentStatus;
     const fullCourseAccess =
@@ -28,7 +40,11 @@ export const getProfileCourseAccess = createServerFn({ method: "POST" })
       (schedule.enrollmentKind === "legacy" &&
         ["active", "completed"].includes(enrollmentStatus ?? ""));
 
-    return { fullCourseAccess };
+    return {
+      fullCourseAccess,
+      coursePriceKopecks: schedule.coursePriceKopecks,
+      paymentRequestStatus: paymentRequests?.[0]?.status ?? null,
+    };
   });
 
 export const updatePresetAvatarForCurrentUser = createServerFn({ method: "POST" })

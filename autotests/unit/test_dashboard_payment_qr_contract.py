@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_full_course_highlights_individual_start_without_group_waiting_first():
-    source = (ROOT / "src/routes/dashboard.tsx").read_text(encoding="utf-8")
+    source = (ROOT / "src/components/course-purchase-dialog.tsx").read_text(encoding="utf-8")
     dialog_start = source.index('<DialogContent id="full-course"')
     dialog_end = source.index("</DialogContent>", dialog_start)
     dialog = source[dialog_start:dialog_end]
@@ -17,28 +17,33 @@ def test_full_course_highlights_individual_start_without_group_waiting_first():
 
 
 def test_paid_student_can_reopen_payment_details_without_a_repeat_payment_action():
-    source = (ROOT / "src/routes/dashboard.tsx").read_text(encoding="utf-8")
+    source = (ROOT / "src/components/course-purchase-dialog.tsx").read_text(encoding="utf-8")
+    dashboard = (ROOT / "src/routes/dashboard.tsx").read_text(encoding="utf-8")
     dialog_start = source.index('<DialogContent id="full-course"')
     dialog_end = source.index("</DialogContent>", dialog_start)
     dialog = source[dialog_start:dialog_end]
 
     assert 'src="/images/payment-sbp-qr.png"' in dialog
-    assert "Оплата QA Start, {name}" in dialog
+    assert "Оплата QA Start, {studentName}" in dialog
     assert "{!paymentRequestPending && !paymentIsConfirmed && (" in dialog
     assert '"Вернуться в личный кабинет"' in dialog
-    assert "Реквизиты и статус оплаты" in source
-    assert "setPurchaseDialogOpen(true)" in source[source.index("Реквизиты и статус оплаты") - 150 :]
+    assert "Реквизиты и статус оплаты" in dashboard
+    assert "setPurchaseDialogOpen(true)" in dashboard[
+        dashboard.index("Реквизиты и статус оплаты") - 150 :
+    ]
     assert (ROOT / "public/images/payment-sbp-qr.png").is_file()
 
 
-def test_profile_full_course_action_opens_existing_dashboard_payment_dialog():
+def test_profile_full_course_action_opens_payment_dialog_without_leaving_profile():
     profile = (ROOT / "src/routes/profile.tsx").read_text(encoding="utf-8")
-    dashboard = (ROOT / "src/routes/dashboard.tsx").read_text(encoding="utf-8")
+    dialog = (ROOT / "src/components/course-purchase-dialog.tsx").read_text(encoding="utf-8")
 
-    assert '<Link to="/dashboard" hash="full-course">' in profile
+    assert 'onClick={() => setPurchaseDialogOpen(true)}' in profile
     assert "Перейти на полный курс" in profile
-    assert 'window.location.hash === "#full-course"' in dashboard
-    assert '<DialogContent id="full-course"' in dashboard
+    assert "<CoursePurchaseDialog" in profile
+    assert 'id="full-course"' in dialog
+    assert "coursePriceKopecks={coursePriceKopecks}" in profile
+    assert "paymentRequestStatus={paymentRequestStatus}" in profile
 
 
 def test_admin_commerce_uses_existing_qr_without_recipient_setup_prompt_or_fields():
@@ -69,11 +74,11 @@ def test_admin_commerce_displays_existing_sbp_qr_at_increased_size():
 
 
 def test_student_report_and_admin_manual_confirmation_paths_remain_wired():
-    dashboard = (ROOT / "src/routes/dashboard.tsx").read_text(encoding="utf-8")
+    purchase_dialog = (ROOT / "src/components/course-purchase-dialog.tsx").read_text(encoding="utf-8")
     student_payment = (ROOT / "src/server/student-payment.functions.ts").read_text(encoding="utf-8")
     commerce = (ROOT / "src/server/commerce.functions.ts").read_text(encoding="utf-8")
 
-    assert "Я оплатил" in dashboard
-    assert "submitStudentPaymentRequest({ data: { accessToken: session.access_token } })" in dashboard
+    assert "Я оплатил" in purchase_dialog
+    assert "submitStudentPaymentRequest({ data: { accessToken } })" in purchase_dialog
     assert "from(\"course_payment_requests\")" in student_payment
     assert 'rpc("confirm_course_order"' in commerce

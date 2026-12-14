@@ -15,6 +15,10 @@ import {
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BrandLogo } from "@/components/brand-logo";
+import {
+  CoursePurchaseDialog,
+  type PaymentRequestStatus,
+} from "@/components/course-purchase-dialog";
 import { HolidayGarland } from "@/components/holiday-garland";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,6 +48,9 @@ function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileLoading, setProfileLoading] = useState(true);
   const [fullCourseAccess, setFullCourseAccess] = useState<boolean | null>(null);
+  const [coursePriceKopecks, setCoursePriceKopecks] = useState(500000);
+  const [paymentRequestStatus, setPaymentRequestStatus] = useState<PaymentRequestStatus>(null);
+  const [purchaseDialogOpen, setPurchaseDialogOpen] = useState(false);
   const [courseAccessError, setCourseAccessError] = useState(false);
   const [avatarSaving, setAvatarSaving] = useState(false);
   const [avatarDialogOpen, setAvatarDialogOpen] = useState(false);
@@ -75,6 +82,8 @@ function ProfilePage() {
           setProfile(profileResult.data as Profile | null);
         }
         setFullCourseAccess(accessResult.fullCourseAccess);
+        setCoursePriceKopecks(accessResult.coursePriceKopecks);
+        setPaymentRequestStatus(accessResult.paymentRequestStatus);
         setCourseAccessError(false);
       })
       .catch(() => {
@@ -249,10 +258,13 @@ function ProfilePage() {
                   <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
                     Познакомься с курсом бесплатно
                   </p>
-                  <Button asChild variant="hero" className="mt-4 w-full">
-                    <Link to="/dashboard" hash="full-course">
-                      Перейти на полный курс
-                    </Link>
+                  <Button
+                    type="button"
+                    variant="hero"
+                    className="mt-4 w-full"
+                    onClick={() => setPurchaseDialogOpen(true)}
+                  >
+                    Перейти на полный курс
                   </Button>
                 </>
               ) : null}
@@ -307,6 +319,17 @@ function ProfilePage() {
           </div>
         </div>
       </main>
+
+      <CoursePurchaseDialog
+        open={purchaseDialogOpen}
+        onOpenChange={setPurchaseDialogOpen}
+        accessToken={session?.access_token ?? null}
+        studentName={fullName}
+        coursePriceKopecks={coursePriceKopecks}
+        paymentRequestStatus={paymentRequestStatus}
+        hasFullCourseAccess={fullCourseAccess === true}
+        onPaymentRequestSubmitted={() => setPaymentRequestStatus("awaiting_confirmation")}
+      />
 
       <Dialog open={avatarDialogOpen} onOpenChange={handleAvatarDialogChange}>
         <DialogContent className="max-h-[min(90vh,760px)] w-[calc(100vw-2rem)] overflow-y-auto p-5 sm:max-w-lg sm:p-6">
