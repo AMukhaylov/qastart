@@ -59,7 +59,7 @@ def test_production_compresses_html_for_faster_page_loads(http, settings):
 
 def test_public_seo_pages_have_unique_indexable_canonicals(http, settings):
     expected_pages = {
-        "/": "Онлайн-курс QA с нуля",
+        "/": "Тест-драйв профессии тестировщика за 14 дней",
         "/offer": "Публичная оферта онлайн-курса QA Start",
         "/privacy": "Политика конфиденциальности | QA Start",
         "/contacts": "Контакты QA Start",

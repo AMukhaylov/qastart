@@ -44,9 +44,9 @@ def test_homepage_has_current_search_metadata(page):
     response = page.goto(f"/?qa_regression={time.time_ns()}", wait_until="domcontentloaded")
 
     assert response and response.status == 200
-    expect(page).to_have_title(re.compile("Онлайн-курс QA с нуля"))
+    expect(page).to_have_title(re.compile("Тест-драйв профессии тестировщика за 14 дней"))
     expect(page.locator('meta[name="description"]')).to_have_attribute(
-        "content", re.compile("Курс тестировщика для начинающих")
+        "content", re.compile("Попробуй профессию тестировщика за 14 дней")
     )
     expect(page.locator('meta[name="robots"]')).to_have_attribute("content", "index,follow")
     expect(page.locator('link[rel="canonical"]')).to_have_attribute("href", "https://startqa.ru/")
@@ -133,7 +133,7 @@ def test_offer_uses_document_navigation_and_keeps_current_terms(page):
 
     toc = page.get_by_role("navigation", name="Содержание оферты")
     expect(toc.get_by_role("link")).to_have_count(9)
-    expect(page.get_by_role("button", name="Печать")).to_be_visible()
+    expect(page.get_by_role("button", name="Печать")).to_have_count(0)
     expect(page.get_by_text("Стоимость курса составляет 5 000", exact=False)).to_be_visible()
     expect(page.get_by_text("Доступ к материалам курса предоставляется на 1 год", exact=False)).to_be_visible()
     toc.get_by_role("link", name=re.compile("Отказ от услуги и возврат")).click()
@@ -160,7 +160,11 @@ def test_offer_draft_is_separate_from_current_and_archived_terms(page):
 def test_landing_describes_individual_intensive(page):
     page.goto("/", wait_until="load")
     expect(page.get_by_text("Индивидуальный интенсив QA Start")).to_be_visible()
-    expect(page.get_by_role("heading", name="Индивидуальный подход")).to_be_visible()
+    first_feature = page.locator("#how article").first
+    expect(first_feature.get_by_role("heading", name="Индивидуальный курс")).to_be_visible()
+    expect(first_feature).to_contain_text(
+        "Начинай обучение в удобное время, без ожидания набора группы."
+    )
 
 
 def test_homepage_is_usable_on_mobile(page, browser_supabase_config):
