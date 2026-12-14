@@ -595,7 +595,7 @@ export const sendMentorChatMessage = createServerFn({ method: "POST" })
         sender_role: role,
         sender_name: senderName,
         client_request_id: data.requestId,
-        body: body || "",
+        body: body || messagePreview(body, data.attachments),
         attachments: data.attachments,
       })
       .select(
@@ -700,7 +700,7 @@ export const replyToMentorConversation = createServerFn({ method: "POST" })
         sender_role: "mentor",
         sender_name: senderName,
         client_request_id: data.requestId,
-        body: body || "",
+        body: body || messagePreview(body, data.attachments),
         attachments: data.attachments,
       })
       .select(
