@@ -1,12 +1,22 @@
 import type { ReactNode } from "react";
-import { BookOpenCheck, Check, UserRoundCheck } from "lucide-react";
+import {
+  Award,
+  BookOpen,
+  ClipboardCheck,
+  HeartHandshake,
+  MessageCircle,
+  Users,
+} from "lucide-react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
 const benefits = [
-  { icon: BookOpenCheck, text: "14 интерактивных уроков" },
-  { icon: UserRoundCheck, text: "Практика и поддержка наставника" },
-  { icon: Check, text: "Сертификат после завершения курса" },
+  { icon: HeartHandshake, text: "Индивидуальный курс — без ожидания группы" },
+  { icon: BookOpen, text: "Все 14 уроков и практические задания" },
+  { icon: Users, text: "2 личные консультации по 60 минут с QA-инженером" },
+  { icon: ClipboardCheck, text: "9 домашних заданий с персональной проверкой" },
+  { icon: MessageCircle, text: "Поддержка наставника и Арчи" },
+  { icon: Award, text: "Сертификат после успешного прохождения" },
 ];
 
 export function AuthPageLayout({ children }: { children: ReactNode }) {
@@ -25,7 +35,7 @@ export function AuthPageLayout({ children }: { children: ReactNode }) {
             <p className="mt-4 max-w-xl text-lg leading-7 text-muted-foreground">
               Изучи основы тестирования и попробуй себя в роли QA-инженера.
             </p>
-            <ul className="mt-7 space-y-4">
+            <ul className="mt-7 space-y-3">
               {benefits.map(({ icon: Icon, text }) => (
                 <li
                   key={text}
