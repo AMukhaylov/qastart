@@ -41,6 +41,14 @@ export function CookieConsentBanner() {
   }, []);
 
   useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent("qastart:cookie-banner-visibility", {
+        detail: ready && visible && !chatOpen,
+      }),
+    );
+  }, [ready, visible, chatOpen]);
+
+  useEffect(() => {
     const updateChoice = (event: Event) => {
       const choice = (event as CustomEvent<CookieConsentChoice>).detail;
       if (choice === "necessary" || choice === "all") setVisible(false);
@@ -49,7 +57,9 @@ export function CookieConsentBanner() {
     return () => window.removeEventListener(COOKIE_CONSENT_EVENT, updateChoice);
   }, []);
 
-  if (!ready || !visible || chatOpen) return null;
+  if (!ready) return null;
+
+  const isActive = visible && !chatOpen;
 
   const choose = (choice: CookieConsentChoice) => {
     setCookieConsent(choice);
@@ -59,10 +69,15 @@ export function CookieConsentBanner() {
   return (
     <aside
       aria-label="Настройки cookies"
-      className="fixed inset-x-3 bottom-4 z-[75] mx-auto flex max-w-[min(860px,calc(100vw-1.5rem))] flex-col gap-3 rounded-2xl border border-primary/15 bg-primary-soft p-3 shadow-[0_12px_40px_-16px_hsl(var(--foreground)/0.28)] sm:bottom-6 sm:left-5 sm:right-5 sm:max-w-none sm:items-stretch sm:gap-3 sm:px-4 sm:py-3 xl:left-1/2 xl:right-auto xl:w-[min(1440px,calc(100vw-3rem))] xl:-translate-x-1/2 xl:flex-row xl:items-center xl:gap-4"
+      aria-hidden={!isActive}
+      inert={!isActive}
+      className={`fixed bottom-3 left-3 right-3 z-[65] mx-auto flex w-auto flex-col gap-3 rounded-[20px] border border-primary/25 bg-[#e7e0ff] p-4 shadow-[0_12px_40px_-16px_hsl(var(--foreground)/0.28)] transition-[opacity,transform] duration-300 ease-out sm:bottom-6 sm:left-6 sm:right-auto sm:w-[min(400px,calc(100vw-3rem))] ${isActive ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}
     >
-      <Cookie className="hidden size-5 shrink-0 text-primary xl:block" aria-hidden="true" />
-      <div className="min-w-0 flex-1 text-xs leading-5 text-foreground sm:text-sm">
+      <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        <Cookie className="size-4 shrink-0 text-primary" aria-hidden="true" />
+        <h2>Использование cookies</h2>
+      </div>
+      <div className="min-w-0 text-xs leading-5 text-foreground sm:text-sm">
         <p>Мы используем cookies для работы сайта, анализа посещаемости и рекламы.</p>
         <Link
           to="/privacy"
@@ -71,18 +86,18 @@ export function CookieConsentBanner() {
           Политика конфиденциальности
         </Link>
       </div>
-      <div className="flex shrink-0 gap-2">
+      <div className="flex w-full gap-2">
         <Button
           variant="outline"
           size="sm"
-          className="h-10 flex-1 rounded-xl border-border bg-white px-3 text-xs sm:flex-none sm:text-sm"
+          className="h-10 min-w-0 flex-1 rounded-xl border-border bg-white px-2 text-[11px] sm:px-3 sm:text-xs"
           onClick={() => choose("necessary")}
         >
           Только необходимые
         </Button>
         <Button
           size="sm"
-          className="h-10 flex-1 rounded-xl px-3 text-xs sm:flex-none sm:text-sm"
+          className="h-10 min-w-0 flex-1 rounded-xl px-2 text-[11px] sm:px-3 sm:text-xs"
           onClick={() => choose("all")}
         >
           Принять все
