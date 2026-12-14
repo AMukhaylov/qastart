@@ -190,6 +190,11 @@ function Dashboard() {
   }>({ kind: null, status: null, accessUntil: null });
   const [coursePriceKopecks, setCoursePriceKopecks] = useState(500000);
   const [purchaseDialogOpen, setPurchaseDialogOpen] = useState(false);
+  const [registrationCredentials, setRegistrationCredentials] = useState<{
+    login: string;
+    password: string;
+    email: string;
+  } | null>(null);
   const [paymentRequestPending, setPaymentRequestPending] = useState(false);
   const [paymentRequestConfirmed, setPaymentRequestConfirmed] = useState(false);
   const [paymentRequestRejected, setPaymentRequestRejected] = useState(false);
@@ -198,6 +203,57 @@ function Dashboard() {
   const [dataLoading, setDataLoading] = useState(true);
   const loadedUserIdRef = useRef<string | null>(null);
   const [dashboardRefreshTick, setDashboardRefreshTick] = useState(0);
+
+  useEffect(() => {
+    const storageKey = "qastart.registration-credentials";
+    try {
+      const saved = window.sessionStorage.getItem(storageKey);
+      if (!saved) return;
+      window.sessionStorage.removeItem(storageKey);
+      const parsed = JSON.parse(saved) as {
+        login?: unknown;
+        password?: unknown;
+        email?: unknown;
+        createdAt?: unknown;
+      };
+      if (
+        typeof parsed.login === "string" &&
+        typeof parsed.password === "string" &&
+        typeof parsed.email === "string" &&
+        typeof parsed.createdAt === "number" &&
+        Date.now() - parsed.createdAt >= 0 &&
+        Date.now() - parsed.createdAt < 10 * 60 * 1000
+      ) {
+        setRegistrationCredentials({
+          login: parsed.login,
+          password: parsed.password,
+          email: parsed.email,
+        });
+      }
+    } catch {
+      try {
+        window.sessionStorage.removeItem(storageKey);
+      } catch {
+        // Storage can be unavailable in restricted browser contexts.
+      }
+    }
+  }, []);
+
+  async function copyRegistrationCredentials() {
+    if (!registrationCredentials) return;
+    try {
+      await navigator.clipboard.writeText(
+        `Логин: ${registrationCredentials.login}\nEmail для восстановления: ${registrationCredentials.email}\nПароль: ${registrationCredentials.password}`,
+      );
+      toast.success("Данные для входа скопированы");
+    } catch {
+      toast.error("Не удалось скопировать. Сохрани данные вручную.");
+    }
+  }
+
+  function closeRegistrationCredentials() {
+    setRegistrationCredentials(null);
+  }
 
   useEffect(() => {
     const intervalId = window.setInterval(() => setMeetingNow(Date.now()), 30_000);
@@ -496,6 +552,54 @@ function Dashboard() {
   return (
     <div className="min-h-screen bg-[var(--gradient-soft)] text-foreground">
       <CompletionConfetti enabled={isCourseCompleted} storageKey={user.id} />
+      <Dialog
+        open={Boolean(registrationCredentials)}
+        onOpenChange={(open) => {
+          if (!open) closeRegistrationCredentials();
+        }}
+      >
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+          <DialogHeader className="pr-7">
+            <DialogTitle className="text-2xl font-extrabold">Аккаунт создан</DialogTitle>
+            <DialogDescription>
+              Ты уже вошёл в личный кабинет. Сохрани данные — они понадобятся для следующих входов.
+            </DialogDescription>
+          </DialogHeader>
+          {registrationCredentials && (
+            <div className="space-y-4 rounded-2xl bg-primary/[0.04] p-4 sm:p-5">
+              <div>
+                <p className="text-sm text-muted-foreground">Логин</p>
+                <p className="mt-1 break-all font-mono text-lg font-semibold">
+                  {registrationCredentials.login}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Email для восстановления</p>
+                <p className="mt-1 break-all text-sm font-medium">
+                  {registrationCredentials.email}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Пароль</p>
+                <p className="mt-1 break-all font-mono text-lg font-semibold">
+                  {registrationCredentials.password}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => void copyRegistrationCredentials()}
+              >
+                <Copy className="h-4 w-4" /> Скопировать данные для входа
+              </Button>
+              <Button type="button" className="w-full" onClick={closeRegistrationCredentials}>
+                Перейти к урокам
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
       <Dialog open={purchaseDialogOpen} onOpenChange={setPurchaseDialogOpen}>
         <DialogContent id="full-course" className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
           <DialogHeader className="pr-7 text-center sm:text-center">

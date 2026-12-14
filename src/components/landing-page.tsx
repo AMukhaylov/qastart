@@ -314,14 +314,31 @@ export function PublicLandingPage({
         access_token: result.session.access_token,
         refresh_token: result.session.refresh_token,
       });
-      setCredentials({ login: result.login, password });
       if (error) {
+        setCredentials({ login: result.login, password });
         setSubmitError(
           "Аккаунт создан, но автоматический вход не сработал. Сохрани данные и войди вручную.",
         );
         return;
       }
-      toast.success("Аккаунт создан. Первые уроки уже ждут тебя!");
+      try {
+        sessionStorage.setItem(
+          "qastart.registration-credentials",
+          JSON.stringify({
+            login: result.login,
+            password,
+            email: email.trim().toLowerCase(),
+            createdAt: Date.now(),
+          }),
+        );
+      } catch {
+        setCredentials({ login: result.login, password });
+        setSubmitError(
+          "Аккаунт создан, ты уже вошёл. Браузер не открыл окно с данными автоматически — сохрани их на этой странице.",
+        );
+        return;
+      }
+      await navigate({ to: "/dashboard", replace: true });
     } catch (error) {
       setSubmitError(
         error instanceof Error ? error.message : "Не удалось создать аккаунт. Попробуй ещё раз.",

@@ -218,7 +218,7 @@ def test_student_login_has_a_separate_registration_route_and_no_email_field(
     page.goto("/auth", wait_until="domcontentloaded")
     page.locator('[data-testid="student-login-ready"][data-hydrated="true"]').wait_for()
 
-    expect(page.get_by_role("heading", name="Добро пожаловать в QA Start")).to_be_visible()
+    expect(page.get_by_role("heading", name="Вход в личный кабинет")).to_be_visible()
     expect(page.locator("#login")).to_be_visible()
     expect(page.locator("#password")).to_be_visible()
     expect(page.get_by_role("link", name="Создать аккаунт", exact=True)).to_have_attribute(
