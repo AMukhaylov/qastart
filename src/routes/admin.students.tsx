@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
+import { z } from "zod";
 import {
   Activity,
   Archive,
@@ -88,7 +89,10 @@ import {
   restoreAdminStudentGroup,
 } from "@/server/student-groups.functions";
 
-export const Route = createFileRoute("/admin/students")({ component: AdminStudents });
+export const Route = createFileRoute("/admin/students")({
+  validateSearch: z.object({ studentId: z.string().uuid().optional() }),
+  component: AdminStudents,
+});
 
 type Row = {
   id: string;
@@ -154,6 +158,7 @@ function credentialsText(item: Credentials) {
 
 function AdminStudents() {
   const { session, isAdmin } = useAuth();
+  const { studentId } = Route.useSearch();
   const [rows, setRows] = useState<Row[]>([]);
   const [totalLessons, setTotalLessons] = useState(14);
   const [loading, setLoading] = useState(true);
@@ -254,6 +259,11 @@ function AdminStudents() {
   useEffect(() => {
     if (isAdmin) void load();
   }, [isAdmin, load]);
+  useEffect(() => {
+    if (!studentId || loading) return;
+    const target = rows.find((row) => row.id === studentId);
+    if (target) setSelectedStudent(target);
+  }, [studentId, loading, rows]);
   useEffect(() => {
     const userId = session?.user?.id;
     if (!isAdmin || !userId) return;

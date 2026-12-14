@@ -896,7 +896,7 @@ export type Database = {
         Update: {
           created_at?: string;
           group_id?: string;
-          student_id?: string;
+          student_id?: string | null;
         };
         Relationships: [
           {
@@ -1519,20 +1519,35 @@ export type Database = {
       };
       mentor_conversations: {
         Row: {
+          archived_at: string | null;
           created_at: string;
+          guest_email: string | null;
+          guest_name: string | null;
+          guest_token_hash: string | null;
           id: string;
-          student_id: string;
+          last_message_at: string | null;
+          student_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          archived_at?: string | null;
           created_at?: string;
+          guest_email?: string | null;
+          guest_name?: string | null;
+          guest_token_hash?: string | null;
           id?: string;
-          student_id: string;
+          last_message_at?: string | null;
+          student_id?: string | null;
         };
         Update: {
+          archived_at?: string | null;
           created_at?: string;
+          guest_email?: string | null;
+          guest_name?: string | null;
+          guest_token_hash?: string | null;
           id?: string;
-          student_id?: string;
+          last_message_at?: string | null;
+          student_id?: string | null;
         };
         Relationships: [];
       };
@@ -1545,7 +1560,9 @@ export type Database = {
           created_at: string;
           id: string;
           read_at: string | null;
-          sender_id: string;
+          sender_id: string | null;
+          sender_name: string | null;
+          sender_role: string;
         };
         ComputedFields: never;
         Insert: {
@@ -1556,7 +1573,9 @@ export type Database = {
           created_at?: string;
           id?: string;
           read_at?: string | null;
-          sender_id: string;
+          sender_id?: string | null;
+          sender_name?: string | null;
+          sender_role?: string;
         };
         Update: {
           attachment_path?: string | null;
@@ -1566,7 +1585,9 @@ export type Database = {
           created_at?: string;
           id?: string;
           read_at?: string | null;
-          sender_id?: string;
+          sender_id?: string | null;
+          sender_name?: string | null;
+          sender_role?: string;
         };
         Relationships: [
           {
@@ -1577,6 +1598,57 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      chat_email_outbox: {
+        Row: {
+          attempts: number;
+          available_at: string;
+          conversation_id: string;
+          created_at: string;
+          group_key: string;
+          id: string;
+          last_error: string | null;
+          message_count: number;
+          message_preview: string;
+          recipient_email: string;
+          recipient_kind: "admin" | "guest" | "student";
+          sender_name: string;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          attempts?: number;
+          available_at?: string;
+          conversation_id: string;
+          created_at?: string;
+          group_key: string;
+          id?: string;
+          last_error?: string | null;
+          message_count?: number;
+          message_preview: string;
+          recipient_email: string;
+          recipient_kind: "admin" | "guest" | "student";
+          sender_name: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          attempts?: number;
+          available_at?: string;
+          conversation_id?: string;
+          created_at?: string;
+          group_key?: string;
+          id?: string;
+          last_error?: string | null;
+          message_count?: number;
+          message_preview?: string;
+          recipient_email?: string;
+          recipient_kind?: "admin" | "guest" | "student";
+          sender_name?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
       notifications: {
         Row: {

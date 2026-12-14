@@ -311,9 +311,9 @@ function ProfilePage() {
               icon={<MessageCircle className="h-6 w-6" />}
               title="Поддержка"
               description="Есть вопросы? Напиши наставнику"
-              buttonLabel="Написать в VK"
-              buttonIcon={<ExternalLink className="h-4 w-4" />}
-              link="https://vk.ru/qa_school"
+              buttonLabel="Написать наставнику"
+              buttonIcon={<MessageCircle className="h-4 w-4" />}
+              onClick={() => window.dispatchEvent(new Event("qastart:open-mentor-chat"))}
               outline
             />
           </div>

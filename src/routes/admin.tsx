@@ -13,6 +13,7 @@ import {
   UserRound,
   LogOut,
   Menu,
+  MessageCircle,
   MessageSquareText,
   MousePointerClick,
   PanelLeftClose,
@@ -37,6 +38,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminProfileContext, type AdminProfile } from "@/lib/admin-profile-context";
+import { getMentorChatUnreadCount } from "@/server/mentor-chat.functions";
 
 export const Route = createFileRoute("/admin")({
   component: AdminLayout,
@@ -50,6 +52,7 @@ const navigationGroups = [
       { to: "/admin/students", label: "Студенты", icon: Users },
       { to: "/admin/lessons", label: "Уроки", icon: BookOpen },
       { to: "/admin/meetings", label: "Встречи", icon: CalendarDays },
+      { to: "/admin/chat", label: "Чат", icon: MessageCircle },
       { to: "/admin/archie", label: "Арчи", icon: Bot },
     ],
   },
@@ -71,10 +74,12 @@ function AdminNavigation({
   pathname,
   onNavigate,
   collapsed = false,
+  unreadChatCount = 0,
 }: {
   pathname: string;
   onNavigate?: () => void;
   collapsed?: boolean;
+  unreadChatCount?: number;
 }) {
   const { signOut } = useAuth();
   return (
@@ -118,6 +123,14 @@ function AdminNavigation({
                     >
                       <Icon className="h-5 w-5 shrink-0" />
                       <span className={collapsed ? "sr-only" : ""}>{item.label}</span>
+                      {item.to === "/admin/chat" && unreadChatCount > 0 && (
+                        <span
+                          className={`ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-white ${collapsed ? "sr-only" : ""}`}
+                          aria-label={`${unreadChatCount} непрочитанных сообщений`}
+                        >
+                          {unreadChatCount > 99 ? "99+" : unreadChatCount}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 );
@@ -147,13 +160,38 @@ function AdminNavigation({
 function AdminLayout() {
   const adminShellRef = useRef<HTMLDivElement | null>(null);
   const adminHeaderRef = useRef<HTMLElement | null>(null);
-  const { user, loading, rolesLoading, isAdmin, signOut } = useAuth();
+  const { user, session, loading, rolesLoading, isAdmin, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [adminProfile, setAdminProfile] = useState<AdminProfile | null>(null);
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
   const userId = user?.id;
+
+  useEffect(() => {
+    if (!isAdmin || !session?.access_token) {
+      setUnreadChatCount(0);
+      return;
+    }
+    let active = true;
+    const refresh = async () => {
+      try {
+        const result = await getMentorChatUnreadCount({
+          data: { accessToken: session.access_token },
+        });
+        if (active) setUnreadChatCount(result.count);
+      } catch (error) {
+        console.error("Не удалось обновить счётчик чата", error);
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 15_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [isAdmin, session?.access_token]);
   const isAdminIndex = location.pathname === "/admin" || location.pathname === "/admin/";
   const adminName =
     adminProfile?.full_name?.trim() ||
@@ -253,7 +291,11 @@ function AdminLayout() {
         <aside
           className={`sticky top-0 z-40 hidden h-screen min-h-0 border-r border-border/80 bg-background/95 shadow-[var(--shadow-soft)] backdrop-blur lg:flex lg:flex-col ${sidebarCollapsed ? "w-[4.5rem]" : "w-64"}`}
         >
-          <AdminNavigation pathname={location.pathname} collapsed={sidebarCollapsed} />
+          <AdminNavigation
+            pathname={location.pathname}
+            collapsed={sidebarCollapsed}
+            unreadChatCount={unreadChatCount}
+          />
         </aside>
 
         <div className="min-w-0">
@@ -279,6 +321,7 @@ function AdminLayout() {
                     <AdminNavigation
                       pathname={location.pathname}
                       onNavigate={() => setMobileMenuOpen(false)}
+                      unreadChatCount={unreadChatCount}
                     />
                   </SheetContent>
                 </Sheet>

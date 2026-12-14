@@ -1228,13 +1228,11 @@ function Dashboard() {
               </p>
               {session?.access_token && <StudentMeetingPortal accessToken={session.access_token} />}
               <Button
-                asChild
                 variant="outline"
                 className="mt-4 w-full border-primary/35 text-primary hover:bg-primary/5"
+                onClick={() => window.dispatchEvent(new Event("qastart:open-mentor-chat"))}
               >
-                <a href="https://vk.ru/qa_school" target="_blank" rel="noopener noreferrer">
-                  <MessageCircle className="h-4 w-4" /> Написать наставнику
-                </a>
+                <MessageCircle className="h-4 w-4" /> Написать наставнику
               </Button>
             </section>
           </aside>

@@ -13,6 +13,7 @@ import { AuthProvider } from "@/hooks/use-auth";
 import { Toaster } from "@/components/ui/sonner";
 import { HolidayGarland } from "@/components/holiday-garland";
 import { SiteActivityTracker } from "@/components/site-activity-tracker";
+import { MentorChatWidget } from "@/components/mentor-chat-widget";
 import { VK_PIXEL_ID } from "@/lib/vk-pixel";
 const VK_PIXEL_BASE_CODE = `
 var _tmr = window._tmr || (window._tmr = []);
@@ -127,6 +128,7 @@ function RootComponent() {
       <SiteActivityTracker />
       <VkPixelPageViews />
       <Outlet />
+      <MentorChatWidget />
       <Toaster richColors position="top-center" />
     </AuthProvider>
   );
