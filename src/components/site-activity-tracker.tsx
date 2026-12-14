@@ -101,5 +101,15 @@ export function SiteActivityTracker() {
     return () => document.removeEventListener("click", handleClick, true);
   }, [loading, rolesLoading, record]);
 
+  useEffect(() => {
+    const handleCookieConsentChoice = (event: Event) => {
+      const detail = (event as CustomEvent<{ actionLabel?: string }>).detail;
+      const pagePath = normalizeActivityPath(window.location.pathname);
+      if (pagePath && detail?.actionLabel) record("click", pagePath, detail.actionLabel, null);
+    };
+    window.addEventListener("qastart:site-activity", handleCookieConsentChoice);
+    return () => window.removeEventListener("qastart:site-activity", handleCookieConsentChoice);
+  }, [record]);
+
   return null;
 }

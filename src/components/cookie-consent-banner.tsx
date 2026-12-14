@@ -62,7 +62,15 @@ export function CookieConsentBanner() {
   const isActive = visible && !chatOpen;
 
   const choose = (choice: CookieConsentChoice) => {
+    const hadAnalyticsConsent = getCookieConsent() === "all";
     setCookieConsent(choice);
+    if (choice === "all" && !hadAnalyticsConsent) {
+      window.dispatchEvent(
+        new CustomEvent("qastart:site-activity", {
+          detail: { actionLabel: "Принять все" },
+        }),
+      );
+    }
     setVisible(false);
   };
 
@@ -71,7 +79,7 @@ export function CookieConsentBanner() {
       aria-label="Настройки cookies"
       aria-hidden={!isActive}
       inert={!isActive}
-      className={`fixed bottom-3 left-3 right-3 z-[65] mx-auto flex w-auto flex-col gap-3 rounded-[20px] border border-primary/25 bg-[#e7e0ff] p-4 shadow-[0_12px_40px_-16px_hsl(var(--foreground)/0.28)] transition-[opacity,transform] duration-300 ease-out sm:bottom-6 sm:left-6 sm:right-auto sm:w-[min(400px,calc(100vw-3rem))] ${isActive ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}
+      className={`fixed bottom-3 left-3 right-3 z-[65] mx-auto flex w-auto flex-col gap-3 rounded-[20px] border border-primary/25 bg-[#e7e0ff] p-4 shadow-[0_12px_40px_-16px_hsl(var(--foreground)/0.28)] transition-[opacity,transform] duration-300 ease-out sm:bottom-6 sm:left-1/2 sm:right-auto sm:w-[min(400px,calc(100vw-3rem))] sm:-translate-x-1/2 ${isActive ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}
     >
       <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <Cookie className="size-4 shrink-0 text-primary" aria-hidden="true" />
