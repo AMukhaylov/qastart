@@ -201,7 +201,7 @@ const sendSchema = z.object({
   guestToken: guestTokenSchema.optional(),
   body: z.string().min(1).max(4000),
   requestId: requestIdSchema,
-  name: z.string().max(100).optional(),
+  name: z.string().trim().min(1).max(100).optional(),
   email: z.string().email().max(254).optional().or(z.literal("")),
 });
 
@@ -394,6 +394,7 @@ export const sendMentorChatMessage = createServerFn({ method: "POST" })
     const body = cleanBody(data.body);
     if (!body) throw new Error("Напиши сообщение перед отправкой.");
     const name = data.name ? cleanName(data.name) : undefined;
+    if (actor.kind === "guest" && !name) throw new Error("Укажи имя, чтобы отправить сообщение.");
     const email = data.email?.trim().toLowerCase() || undefined;
     const conversationId = await getOrCreateConversation({
       actor,

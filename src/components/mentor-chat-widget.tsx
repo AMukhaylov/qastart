@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
-import { LoaderCircle, MessageCircle, MessageSquare, Minimize2, Send, X } from "lucide-react";
+import { LoaderCircle, MessageCircle, MessageSquare, Send, X } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -47,6 +47,7 @@ export function MentorChatWidget() {
   const [guestEmail, setGuestEmail] = useState("");
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [hasSentFirstMessage, setHasSentFirstMessage] = useState(false);
   const [draft, setDraft] = useState("");
   const [panelOpen, setPanelOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -92,6 +93,10 @@ export function MentorChatWidget() {
         });
         setConversationId(result.conversationId);
         setMessages(result.messages as Message[]);
+        setHasSentFirstMessage(
+          (current) =>
+            current || result.messages.some((message) => message.sender_role !== "mentor"),
+        );
         setConnectionLost(false);
         setErrorText("");
         if (panelOpen && result.conversationId) {
@@ -171,6 +176,10 @@ export function MentorChatWidget() {
     event.preventDefault();
     const body = draft.trim();
     if (!body || busy) return;
+    if (!user && !guestName.trim()) {
+      setErrorText("Укажи имя, чтобы отправить сообщение.");
+      return;
+    }
     setBusy(true);
     setErrorText("");
     const requestId = crypto.randomUUID();
@@ -198,6 +207,7 @@ export function MentorChatWidget() {
           email: guestEmail || undefined,
         },
       });
+      setHasSentFirstMessage(true);
       await refresh(true);
     } catch (error) {
       setDraft(body);
@@ -229,35 +239,28 @@ export function MentorChatWidget() {
                 <p className="text-xs text-primary-foreground/80">Поддержка и вопросы о курсе</p>
               </div>
             </div>
-            <div className="flex items-center">
-              <button
-                type="button"
-                className="rounded-md p-1.5 hover:bg-white/15"
-                aria-label="Свернуть чат"
-                onClick={() => setPanelOpen(false)}
-              >
-                <Minimize2 className="size-4" />
-              </button>
-              <button
-                type="button"
-                className="rounded-md p-1.5 hover:bg-white/15"
-                aria-label="Закрыть чат"
-                onClick={() => setPanelOpen(false)}
-              >
-                <X className="size-4" />
-              </button>
-            </div>
+            <button
+              type="button"
+              className="rounded-md p-1.5 hover:bg-white/15"
+              aria-label="Закрыть чат"
+              onClick={() => setPanelOpen(false)}
+            >
+              <X className="size-4" />
+            </button>
           </header>
 
-          {!user && (
+          {!user && !hasSentFirstMessage && (
             <div className="grid grid-cols-2 gap-2 border-b border-border bg-background p-3">
               <input
                 aria-label="Имя для чата"
                 autoComplete="name"
+                form="mentor-chat-message-form"
+                required
+                aria-required="true"
                 maxLength={100}
                 value={guestName}
                 onChange={(event) => setGuestName(event.target.value)}
-                placeholder="Имя (необязательно)"
+                placeholder="Имя *"
                 className="min-w-0 rounded-lg border border-border bg-card px-2.5 py-2 text-xs outline-none focus:border-primary"
               />
               <input
@@ -326,6 +329,7 @@ export function MentorChatWidget() {
             </p>
           )}
           <form
+            id="mentor-chat-message-form"
             onSubmit={(event) => void sendMessage(event)}
             className="flex items-center gap-2 border-t border-border bg-card p-3"
           >
@@ -352,8 +356,8 @@ export function MentorChatWidget() {
           </form>
         </section>
       )}
-      <div className="flex items-center gap-2">
-        {!panelOpen && (
+      {!panelOpen && (
+        <div className="flex items-center gap-2">
           <button
             type="button"
             aria-label="Есть вопрос? Напишите"
@@ -365,28 +369,24 @@ export function MentorChatWidget() {
           >
             Есть вопрос? Напишите
           </button>
-        )}
-        <button
-          type="button"
-          aria-label={
-            panelOpen
-              ? "Свернуть чат с наставником"
-              : `Открыть чат с наставником${unreadCount ? `, непрочитанных сообщений: ${unreadCount}` : ""}`
-          }
-          onClick={() => {
-            setPanelOpen((open) => !open);
-            if (!panelOpen) void refresh(true);
-          }}
-          className="relative flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_14px_40px_-12px_hsl(var(--primary)/0.7)] transition hover:scale-105 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
-        >
-          {panelOpen ? <X className="size-6" /> : <MessageCircle className="size-6" />}
-          {unreadCount > 0 && (
-            <span className="absolute -right-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full border-2 border-background bg-destructive px-1 text-[10px] font-bold text-white">
-              {unreadCount > 9 ? "9+" : unreadCount}
-            </span>
-          )}
-        </button>
-      </div>
+          <button
+            type="button"
+            aria-label={`Открыть чат с наставником${unreadCount ? `, непрочитанных сообщений: ${unreadCount}` : ""}`}
+            onClick={() => {
+              setPanelOpen(true);
+              void refresh(true);
+            }}
+            className="relative flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_14px_40px_-12px_hsl(var(--primary)/0.7)] transition hover:scale-105 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
+          >
+            <MessageCircle className="size-6" />
+            {unreadCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full border-2 border-background bg-destructive px-1 text-[10px] font-bold text-white">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
