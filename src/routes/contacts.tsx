@@ -102,7 +102,7 @@ function ContactsPage() {
               <p className="mt-2 text-muted-foreground">
                 Вопросы по документам, возвратам и обработке персональных данных.
               </p>
-              <div className="mt-4 flex flex-wrap items-center gap-2">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <a
                   href={`mailto:${supportEmail}`}
                   className="break-all font-medium text-primary hover:underline"
