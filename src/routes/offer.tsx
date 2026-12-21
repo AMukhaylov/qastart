@@ -69,8 +69,9 @@ function OfferPage() {
   return (
     <LegalDocument
       title="Публичная оферта"
-      revision="Проект новой редакции · действующая редакция от 25 августа 2026 года"
+      revision="Актуальная редакция"
       tocLabel="Содержание оферты"
+      showPrint={false}
       icon={FileText}
       sections={sections}
     >
