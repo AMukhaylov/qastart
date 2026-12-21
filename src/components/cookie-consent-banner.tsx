@@ -18,7 +18,7 @@ export function CookieConsentBanner() {
   return (
     <aside
       aria-label="Настройки cookies"
-      className="fixed bottom-4 left-1/2 z-[80] w-[min(920px,calc(100vw-24px))] -translate-x-1/2 rounded-2xl border border-primary/20 bg-[#eeeaff]/95 p-4 shadow-xl shadow-primary/15 backdrop-blur-md animate-in fade-in slide-in-from-bottom-2 duration-300 sm:bottom-6 sm:w-[min(920px,calc(100vw-48px))] sm:rounded-[20px] sm:px-5 sm:py-4"
+      className="fixed bottom-4 left-1/2 z-[80] w-[min(920px,calc(100vw-24px))] -translate-x-1/2 rounded-2xl border border-primary/25 bg-[#dcd6ff]/95 p-4 shadow-xl shadow-primary/15 backdrop-blur-md animate-in fade-in slide-in-from-bottom-2 duration-300 sm:bottom-6 sm:w-[min(920px,calc(100vw-48px))] sm:rounded-[20px] sm:px-5 sm:py-4"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
         <div className="flex min-w-0 items-start gap-3">
