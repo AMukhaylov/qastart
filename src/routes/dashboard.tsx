@@ -12,6 +12,7 @@ import {
   XCircle,
   Lock,
   Award,
+  HeartHandshake,
   ExternalLink,
   ShieldCheck,
   TriangleAlert,
@@ -32,7 +33,6 @@ import {
   ChevronDown,
   Home,
   Hourglass,
-  Infinity as InfinityIcon,
   MessageCircle,
   Copy,
 } from "lucide-react";
@@ -526,12 +526,15 @@ function Dashboard() {
           <div className="grid gap-3 md:grid-cols-2">
             <ul className="grid content-start gap-2 rounded-2xl border border-primary/15 bg-card p-3 sm:p-4">
               {[
-                { icon: BookOpen, label: "Все 14 уроков и практические задания" },
-                { icon: Users, label: "Индивидуальная встреча 1 на 1 с QA-инженером, 60 минут" },
+                {
+                  icon: HeartHandshake,
+                  label: "Индивидуальное обучение без ожидания набора группы",
+                },
+                { icon: BookOpen, label: "14 интерактивных уроков с практикой" },
+                { icon: Users, label: "Индивидуальная консультация с QA-инженером (1 час)" },
                 { icon: ClipboardCheck, label: "9 домашних заданий с персональной проверкой" },
-                { icon: MessageCircle, label: "Поддержка наставника 24/7 и Арчи" },
-                { icon: Award, label: "Сертификат после успешного прохождения" },
-                { icon: InfinityIcon, label: "Бессрочный доступ к материалам курса" },
+                { icon: MessageCircle, label: "Поддержка наставника и ИИ-помощника Арчи" },
+                { icon: Award, label: "Сертификат об успешном прохождении курса" },
               ].map(({ icon: Icon, label }) => (
                 <li
                   key={label}
