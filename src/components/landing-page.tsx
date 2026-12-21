@@ -438,11 +438,6 @@ export function PublicLandingPage({
     }
   }
 
-  const trialCount = offer?.trialDays.length ?? 1;
-  const trialLessonPrefix =
-    trialCount === 1
-      ? "Первый урок"
-      : `Первые ${trialCount} ${trialCount <= 4 ? "урока" : "уроков"}`;
   const price = new Intl.NumberFormat("ru-RU", {
     style: "currency",
     currency: "RUB",
@@ -920,15 +915,17 @@ export function PublicLandingPage({
                   «Большие перемены начинаются с маленьких шагов!»
                 </h2>
                 <p className="mt-3 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
-                  Познакомься с профессией тестировщика и начни обучение в QA Start.
+                  Попробуй себя в роли тестировщика. Сделай первый шаг в IT вместе с QA Start.
                 </p>
-                <img
-                  src="/images/archie-learning-path-portrait.png"
-                  alt="Арчи приглашает начать обучение и показывает путь к первому уроку"
-                  className="mt-3 max-h-[22rem] w-full max-w-[24rem] object-contain lg:mt-4"
-                  loading="lazy"
-                  decoding="async"
-                />
+                <div className="mt-3 flex w-full justify-center lg:mt-4">
+                  <img
+                    src="/images/archie-learning-path-portrait.png"
+                    alt="Арчи приглашает начать обучение и показывает путь к первому уроку"
+                    className="max-h-[27.5rem] w-full max-w-[30rem] object-contain"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
               </div>
               <div
                 id="registration-form"
@@ -940,12 +937,13 @@ export function PublicLandingPage({
                 <p className="mt-1 text-center font-sans text-base leading-6 text-muted-foreground">
                   {credentials
                     ? "Аккаунт создан, ты уже вошёл. Сохрани логин и пароль — они понадобятся для следующих входов."
-                    : "Создай аккаунт и получи доступ к первым урокам. Подтверждать email не нужно."}
+                    : "Создай аккаунт, познакомься с платформой и пройди первый урок "}
+                  {!credentials && (
+                    <strong className="font-bold text-foreground">бесплатно.</strong>
+                  )}
                 </p>
                 {!credentials && (
                   <p className="mt-1 text-center font-sans text-base leading-6 text-muted-foreground">
-                    {trialLessonPrefix}{" "}
-                    <strong className="font-bold text-foreground">БЕСПЛАТНО.</strong>{" "}
                     {promoQuote ? (
                       <>
                         Полный курс — <s>{price}</s> {finalPrice} с промокодом {promoQuote.code}.
@@ -1194,7 +1192,7 @@ export function PublicLandingPage({
                             ? "Проверяем аккаунт…"
                             : user
                               ? "У тебя уже есть аккаунт"
-                              : "Зарегистрироваться"}
+                              : "Начать обучение"}
                       </Button>
                     </form>
                   </>
