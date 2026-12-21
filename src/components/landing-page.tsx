@@ -72,8 +72,8 @@ const REGISTRATION_BENEFITS = [
     alt: "Арчи проходит уроки курса и следит за прогрессом",
   },
   {
-    title: "Наставник всегда рядом.",
-    description: "Получай поддержку практикующего QA-инженера на протяжении обучения.",
+    title: "Поддержка наставника 24/7.",
+    description: "Можно написать практикующему QA-инженеру в любое время обучения.",
     image: "/images/register-benefits/mentor.webp",
     alt: "Арчи общается с наставником по видеосвязи",
   },
@@ -479,7 +479,7 @@ export function PublicLandingPage({
             <div className="py-2">
               <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm">
                 <Heart className="h-3.5 w-3.5 text-primary" />
-                Интенсивный курс QA Start
+                Индивидуальный интенсив QA Start
               </div>
               <h1 className="mt-6 max-w-2xl font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground md:text-6xl">
                 <span className="text-gradient-brand">Твой путь в тестирование</span>
@@ -487,8 +487,9 @@ export function PublicLandingPage({
                 начинается здесь
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground md:text-xl">
-                14 дней интерактивных уроков, домашних заданий, обратной связи наставника и итоговый
-                сертификат. Всё, чтобы спокойно познакомиться с QA.
+                Индивидуальный 14-дневный интенсив: интерактивные уроки, домашние задания с
+                персональной обратной связью наставника и итоговый сертификат. Всё, чтобы спокойно
+                познакомиться с QA.
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
@@ -510,7 +511,7 @@ export function PublicLandingPage({
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Button asChild size="xl" variant="hero">
                   <a href="#registration-form">
-                    Начать бесплатный урок <ArrowLeft className="h-5 w-5 rotate-[-90deg]" />
+                    Попробовать бесплатно <ArrowLeft className="h-5 w-5 rotate-[-90deg]" />
                   </a>
                 </Button>
                 <Button
@@ -598,8 +599,8 @@ export function PublicLandingPage({
                 },
                 {
                   icon: UserCheck,
-                  title: "Поддержка наставника",
-                  desc: "Поможем, если что-то останется непонятным.",
+                  title: "Поддержка наставника 24/7",
+                  desc: "Наставнику можно написать в любое время.",
                 },
                 {
                   icon: ClipboardCheck,

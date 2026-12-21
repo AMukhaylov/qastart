@@ -529,7 +529,7 @@ function Dashboard() {
                 { icon: BookOpen, label: "Все 14 уроков и практические задания" },
                 { icon: Users, label: "Индивидуальная встреча 1 на 1 с QA-инженером, 60 минут" },
                 { icon: ClipboardCheck, label: "9 домашних заданий с персональной проверкой" },
-                { icon: MessageCircle, label: "Поддержка наставника и Арчи" },
+                { icon: MessageCircle, label: "Поддержка наставника 24/7 и Арчи" },
                 { icon: Award, label: "Сертификат после успешного прохождения" },
                 { icon: InfinityIcon, label: "Бессрочный доступ к материалам курса" },
               ].map(({ icon: Icon, label }) => (
@@ -1293,8 +1293,8 @@ function Dashboard() {
                 <h2 className="text-lg font-extrabold">Наставник</h2>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                Опытный QA-специалист поддержит на курсе, ответит на вопросы и поможет, если что-то
-                не получается.
+                Опытный QA-специалист на связи 24/7, ответит на вопросы и поможет, если что-то не
+                получается.
               </p>
               {session?.access_token && <StudentMeetingPortal accessToken={session.access_token} />}
               <Button
