@@ -940,7 +940,7 @@ export function PublicLandingPage({
                 Попробовать бесплатно
               </span>
             </p>
-            <div className="mx-auto grid max-w-6xl gap-5 rounded-[2rem] bg-gradient-to-br from-primary via-primary to-[#3925dc] p-4 text-primary-foreground shadow-xl shadow-primary/20 sm:p-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center lg:gap-8 lg:p-8">
+            <div className="mx-auto grid max-w-5xl gap-4 rounded-[2rem] bg-gradient-to-br from-primary via-primary to-[#3925dc] p-4 text-primary-foreground shadow-xl shadow-primary/20 sm:p-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-5 lg:p-8">
               <div className="flex min-w-0 flex-col items-center justify-center px-2 py-2 text-center sm:px-5 lg:px-3">
                 <h2 className="max-w-xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">
                   «Большие перемены начинаются с маленьких шагов!»
