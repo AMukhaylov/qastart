@@ -907,15 +907,28 @@ export function PublicLandingPage({
                 Попробовать бесплатно
               </span>
             </p>
-            <div className="mx-auto max-w-4xl rounded-[2rem] bg-gradient-to-br from-primary via-primary to-[#3925dc] p-5 text-primary-foreground shadow-xl shadow-primary/20 sm:p-8">
-              <h2 className="mx-auto mt-3 max-w-3xl text-center font-display text-3xl font-extrabold sm:text-4xl">
-                «Большие перемены начинаются с маленьких шагов!»
-              </h2>
+            <div className="mx-auto grid max-w-6xl gap-5 rounded-[2rem] bg-gradient-to-br from-primary via-primary to-[#3925dc] p-4 text-primary-foreground shadow-xl shadow-primary/20 sm:p-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-stretch lg:gap-8 lg:p-8">
+              <div className="flex min-w-0 flex-col items-center justify-center px-2 py-2 text-center sm:px-5 lg:items-start lg:px-3 lg:text-left">
+                <h2 className="max-w-xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">
+                  Большие перемены начинаются с маленьких шагов
+                </h2>
+                <p className="mt-3 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
+                  Познакомься с профессией тестировщика и начни обучение в QA Start. Первый урок
+                  бесплатно.
+                </p>
+                <img
+                  src="/images/archie-opens-learning-path.png"
+                  alt="Арчи приглашает начать обучение и показывает путь к первому уроку"
+                  className="mt-3 w-full max-w-[34rem] object-contain lg:mt-5"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
               <div
                 id="registration-form"
-                className="mx-auto mt-8 max-w-4xl scroll-mt-36 rounded-[1.5rem] border-2 border-primary/40 bg-white p-5 text-foreground shadow-lg shadow-slate-950/10 sm:p-8"
+                className="min-w-0 scroll-mt-36 rounded-[1.5rem] border-2 border-primary/40 bg-white p-5 text-foreground shadow-lg shadow-slate-950/10 sm:p-6 lg:p-7"
               >
-                <h2 className="mb-2 text-center font-display text-2xl font-bold leading-tight tracking-tight">
+                <h2 className="mb-2 text-center font-display text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
                   {credentials ? "Ты в QA Start!" : "Форма регистрации"}
                 </h2>
                 <p className="mt-1 text-center font-sans text-base leading-6 text-muted-foreground">
