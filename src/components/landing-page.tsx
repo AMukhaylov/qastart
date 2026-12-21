@@ -437,11 +437,6 @@ export function PublicLandingPage({
     }
   }
 
-  const trialCount = offer?.trialDays.length ?? 1;
-  const trialLessonPrefix =
-    trialCount === 1
-      ? "Первый урок"
-      : `Первые ${trialCount} ${trialCount <= 4 ? "урока" : "уроков"}`;
   const price = new Intl.NumberFormat("ru-RU", {
     style: "currency",
     currency: "RUB",
@@ -911,11 +906,10 @@ export function PublicLandingPage({
             <div className="mx-auto grid max-w-6xl gap-5 rounded-[2rem] bg-gradient-to-br from-primary via-primary to-[#3925dc] p-4 text-primary-foreground shadow-xl shadow-primary/20 sm:p-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-stretch lg:gap-8 lg:p-8">
               <div className="flex min-w-0 flex-col items-center justify-center px-2 py-2 text-center sm:px-5 lg:items-start lg:px-3 lg:text-left">
                 <h2 className="max-w-xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">
-                  Большие перемены начинаются с маленьких шагов
+                  «Большие перемены начинаются с маленьких шагов!»
                 </h2>
                 <p className="mt-3 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
-                  Познакомься с профессией тестировщика и начни обучение в QA Start. Первый урок
-                  бесплатно.
+                  Познакомься с профессией тестировщика и начни обучение в QA Start.
                 </p>
                 <img
                   src="/images/archie-opens-learning-path.png"
@@ -939,7 +933,6 @@ export function PublicLandingPage({
                 </p>
                 {!credentials && (
                   <p className="mt-1 text-center font-sans text-base leading-6 text-muted-foreground">
-                    {trialLessonPrefix} БЕСПЛАТНО.{" "}
                     <strong className="font-bold text-foreground">
                       {promoQuote ? (
                         <>
@@ -982,9 +975,9 @@ export function PublicLandingPage({
                       <Copy className="h-4 w-4" /> Скопировать логин и пароль
                     </Button>
                     <p className="text-sm leading-6 text-muted-foreground">
-                      {trialLessonPrefix} БЕСПЛАТНО. Если захочешь продолжить, стоимость полного
-                      курса — {price}; продолжение подключит наставник. Для восстановления пароля
-                      используй указанный email или напиши наставнику.
+                      Если захочешь продолжить, стоимость полного курса — {price}; продолжение
+                      подключит наставник. Для восстановления пароля используй указанный email или
+                      напиши наставнику.
                     </p>
                     <Button
                       className="w-full"
