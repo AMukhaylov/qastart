@@ -38,6 +38,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { StudentReviewsSection } from "@/components/student-reviews-section";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -905,6 +906,7 @@ export function PublicLandingPage({
             </div>
           </div>
         </section>
+        <StudentReviewsSection />
         <section id="register" className="scroll-mt-20 py-12 md:py-16">
           <div className="container-page">
             <p className="mb-3 text-center">

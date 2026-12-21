@@ -65,24 +65,6 @@ const lessons = [
   ["Итоговый тест", "Финальная проверка знаний по всему курсу", Target],
 ] as const;
 
-const reviews = [
-  {
-    name: "Наталья Е.",
-    avatar: "lavender-bob.png",
-    text: "До курса вообще не понимала, чем занимается тестировщик. Понравилось, что всё объясняется простым языком, а после теории сразу идёт практика. Теперь понимаю, в каком направлении хочу развиваться.",
-  },
-  {
-    name: "Илья А.",
-    avatar: "blue-short.png",
-    text: "Давно хотел попробовать себя в IT, но не знал, с чего начать. Особенно понравилась работа с Postman и SQL. За две недели получил хорошее представление о профессии.",
-  },
-  {
-    name: "Сергей К.",
-    avatar: "cyan-bob.png",
-    text: "Понравилось, что наставник действительно проверяет домашние задания и объясняет ошибки. Отдельный плюс за Арчи, удобно, когда можно задать вопрос прямо во время урока.",
-  },
-];
-
 const questions = [
   [
     "Подойдёт ли курс, если у меня нет опыта?",
@@ -411,37 +393,6 @@ export function HomeExperimentPage() {
                 </article>
               ))}
             </div>
-          </div>
-        </section>
-
-        <section id="home-reviews" className="container-page scroll-mt-24 py-16 md:py-20">
-          <SectionTitle
-            badge="Отзывы"
-            title="Что говорят наши ученики"
-            subtitle="Впечатления от знакомства с профессией тестировщика."
-          />
-          <div className="mt-9 grid gap-5 md:grid-cols-3">
-            {reviews.map((review) => (
-              <article
-                key={review.name}
-                className="rounded-2xl border border-border bg-white p-6 shadow-[var(--shadow-soft)]"
-              >
-                <div className="flex items-center gap-3">
-                  <img
-                    src={`/avatars/students/${review.avatar}`}
-                    alt=""
-                    className="h-12 w-12 rounded-full bg-primary-soft object-cover"
-                  />
-                  <div>
-                    <h3 className="font-semibold">{review.name}</h3>
-                    <p aria-label="Оценка 5 из 5" className="text-amber-500">
-                      ★★★★★
-                    </p>
-                  </div>
-                </div>
-                <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{review.text}</p>
-              </article>
-            ))}
           </div>
         </section>
 
