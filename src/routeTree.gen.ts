@@ -26,6 +26,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
 import { Route as AdminApplicationsRouteImport } from './routes/admin.applications'
 import { Route as AdminArchieRouteImport } from './routes/admin.archie'
+import { Route as AdminChatRouteImport } from './routes/admin.chat'
 import { Route as AdminCommerceRouteImport } from './routes/admin.commerce'
 import { Route as AdminFeedbackRouteImport } from './routes/admin.feedback'
 import { Route as AdminHomeworkRouteImport } from './routes/admin.homework'
@@ -124,6 +125,11 @@ const AdminArchieRoute = AdminArchieRouteImport.update({
   path: '/archie',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminChatRoute = AdminChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminCommerceRoute = AdminCommerceRouteImport.update({
   id: '/commerce',
   path: '/commerce',
@@ -202,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/applications': typeof AdminApplicationsRoute
   '/admin/archie': typeof AdminArchieRoute
+  '/admin/chat': typeof AdminChatRoute
   '/admin/commerce': typeof AdminCommerceRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/homework': typeof AdminHomeworkRoute
@@ -232,6 +239,7 @@ export interface FileRoutesByTo {
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/applications': typeof AdminApplicationsRoute
   '/admin/archie': typeof AdminArchieRoute
+  '/admin/chat': typeof AdminChatRoute
   '/admin/commerce': typeof AdminCommerceRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/homework': typeof AdminHomeworkRoute
@@ -264,6 +272,7 @@ export interface FileRoutesById {
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/applications': typeof AdminApplicationsRoute
   '/admin/archie': typeof AdminArchieRoute
+  '/admin/chat': typeof AdminChatRoute
   '/admin/commerce': typeof AdminCommerceRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/homework': typeof AdminHomeworkRoute
@@ -297,6 +306,7 @@ export interface FileRouteTypes {
     | '/admin/analytics'
     | '/admin/applications'
     | '/admin/archie'
+    | '/admin/chat'
     | '/admin/commerce'
     | '/admin/feedback'
     | '/admin/homework'
@@ -327,6 +337,7 @@ export interface FileRouteTypes {
     | '/admin/analytics'
     | '/admin/applications'
     | '/admin/archie'
+    | '/admin/chat'
     | '/admin/commerce'
     | '/admin/feedback'
     | '/admin/homework'
@@ -358,6 +369,7 @@ export interface FileRouteTypes {
     | '/admin/analytics'
     | '/admin/applications'
     | '/admin/archie'
+    | '/admin/chat'
     | '/admin/commerce'
     | '/admin/feedback'
     | '/admin/homework'
@@ -513,6 +525,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminArchieRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/chat': {
+      id: '/admin/chat'
+      path: '/chat'
+      fullPath: '/admin/chat'
+      preLoaderRoute: typeof AdminChatRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/commerce': {
       id: '/admin/commerce'
       path: '/commerce'
@@ -604,6 +623,7 @@ interface AdminRouteChildren {
   AdminAnalyticsRoute: typeof AdminAnalyticsRoute
   AdminApplicationsRoute: typeof AdminApplicationsRoute
   AdminArchieRoute: typeof AdminArchieRoute
+  AdminChatRoute: typeof AdminChatRoute
   AdminCommerceRoute: typeof AdminCommerceRoute
   AdminFeedbackRoute: typeof AdminFeedbackRoute
   AdminHomeworkRoute: typeof AdminHomeworkRoute
@@ -620,6 +640,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminAnalyticsRoute: AdminAnalyticsRoute,
   AdminApplicationsRoute: AdminApplicationsRoute,
   AdminArchieRoute: AdminArchieRoute,
+  AdminChatRoute: AdminChatRoute,
   AdminCommerceRoute: AdminCommerceRoute,
   AdminFeedbackRoute: AdminFeedbackRoute,
   AdminHomeworkRoute: AdminHomeworkRoute,

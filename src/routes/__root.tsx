@@ -14,6 +14,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { HolidayGarland } from "@/components/holiday-garland";
 import { SiteActivityTracker } from "@/components/site-activity-tracker";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
+import { MentorChatWidget } from "@/components/mentor-chat-widget";
 import { VK_PIXEL_ID } from "@/lib/vk-pixel";
 import { COOKIE_CONSENT_CHANGE_EVENT, hasOptionalTrackingConsent } from "@/lib/cookie-consent";
 
@@ -104,6 +105,7 @@ function RootComponent() {
       <OptionalTrackingScripts />
       <VkPixelPageViews />
       <Outlet />
+      <MentorChatWidget />
       <CookieConsentBanner />
       <Toaster richColors position="top-center" />
     </AuthProvider>

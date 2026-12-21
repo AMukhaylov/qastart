@@ -896,7 +896,7 @@ export type Database = {
         Update: {
           created_at?: string;
           group_id?: string;
-          student_id?: string;
+          student_id?: string | null;
         };
         Relationships: [
           {
@@ -1519,54 +1519,78 @@ export type Database = {
       };
       mentor_conversations: {
         Row: {
+          archived_at: string | null;
           created_at: string;
+          guest_email: string | null;
+          guest_name: string | null;
+          guest_token_hash: string | null;
           id: string;
-          student_id: string;
+          last_message_at: string | null;
+          student_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          archived_at?: string | null;
           created_at?: string;
+          guest_email?: string | null;
+          guest_name?: string | null;
+          guest_token_hash?: string | null;
           id?: string;
-          student_id: string;
+          last_message_at?: string | null;
+          student_id?: string | null;
         };
         Update: {
+          archived_at?: string | null;
           created_at?: string;
+          guest_email?: string | null;
+          guest_name?: string | null;
+          guest_token_hash?: string | null;
           id?: string;
-          student_id?: string;
+          last_message_at?: string | null;
+          student_id?: string | null;
         };
         Relationships: [];
       };
       mentor_messages: {
         Row: {
           attachment_path: string | null;
+          attachments: Json;
           body: string;
           client_request_id: string;
           conversation_id: string;
           created_at: string;
           id: string;
           read_at: string | null;
-          sender_id: string;
+          sender_id: string | null;
+          sender_name: string | null;
+          sender_role: string;
         };
         ComputedFields: never;
         Insert: {
           attachment_path?: string | null;
+          attachments?: Json;
           body: string;
           client_request_id: string;
           conversation_id: string;
           created_at?: string;
           id?: string;
           read_at?: string | null;
-          sender_id: string;
+          sender_id?: string | null;
+          sender_name?: string | null;
+          sender_role?: string;
         };
         Update: {
           attachment_path?: string | null;
+          attachments?: Json;
           body?: string;
           client_request_id?: string;
           conversation_id?: string;
           created_at?: string;
           id?: string;
           read_at?: string | null;
-          sender_id?: string;
+          sender_id?: string | null;
+          sender_name?: string | null;
+          sender_role?: string;
         };
         Relationships: [
           {
@@ -1577,6 +1601,57 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      chat_email_outbox: {
+        Row: {
+          attempts: number;
+          available_at: string;
+          conversation_id: string;
+          created_at: string;
+          group_key: string;
+          id: string;
+          last_error: string | null;
+          message_count: number;
+          message_preview: string;
+          recipient_email: string;
+          recipient_kind: "admin" | "guest" | "student";
+          sender_name: string;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          attempts?: number;
+          available_at?: string;
+          conversation_id: string;
+          created_at?: string;
+          group_key: string;
+          id?: string;
+          last_error?: string | null;
+          message_count?: number;
+          message_preview: string;
+          recipient_email: string;
+          recipient_kind: "admin" | "guest" | "student";
+          sender_name: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          attempts?: number;
+          available_at?: string;
+          conversation_id?: string;
+          created_at?: string;
+          group_key?: string;
+          id?: string;
+          last_error?: string | null;
+          message_count?: number;
+          message_preview?: string;
+          recipient_email?: string;
+          recipient_kind?: "admin" | "guest" | "student";
+          sender_name?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
       notifications: {
         Row: {
@@ -1910,6 +1985,19 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_mentor_chat_summaries: {
+        Args: { p_conversation_ids: string[] };
+        Returns: {
+          conversation_id: string;
+          latest_message_id: string | null;
+          latest_sender_role: string | null;
+          latest_sender_name: string | null;
+          latest_body: string | null;
+          latest_created_at: string | null;
+          latest_read_at: string | null;
+          unread_count: number;
+        }[];
+      };
       admin_archive_course_meeting: {
         Args: { p_actor_id: string; p_meeting_id: string };
         Returns: undefined;
