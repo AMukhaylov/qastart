@@ -437,6 +437,11 @@ export function PublicLandingPage({
     }
   }
 
+  const trialCount = offer?.trialDays.length ?? 1;
+  const trialLessonPrefix =
+    trialCount === 1
+      ? "Первый урок"
+      : `Первые ${trialCount} ${trialCount <= 4 ? "урока" : "уроков"}`;
   const price = new Intl.NumberFormat("ru-RU", {
     style: "currency",
     currency: "RUB",
@@ -933,15 +938,15 @@ export function PublicLandingPage({
                 </p>
                 {!credentials && (
                   <p className="mt-1 text-center font-sans text-base leading-6 text-muted-foreground">
-                    <strong className="font-bold text-foreground">
-                      {promoQuote ? (
-                        <>
-                          Полный курс — <s>{price}</s> {finalPrice} с промокодом {promoQuote.code}.
-                        </>
-                      ) : (
-                        <>Полный курс со всеми описанными преимуществами — {price}.</>
-                      )}
-                    </strong>
+                    {trialLessonPrefix}{" "}
+                    <strong className="font-bold text-foreground">БЕСПЛАТНО.</strong>{" "}
+                    {promoQuote ? (
+                      <>
+                        Полный курс — <s>{price}</s> {finalPrice} с промокодом {promoQuote.code}.
+                      </>
+                    ) : (
+                      <>Полный курс со всеми описанными преимуществами — {price}.</>
+                    )}
                   </p>
                 )}
                 {credentials ? (
