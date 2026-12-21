@@ -915,7 +915,7 @@ export function PublicLandingPage({
               </span>
             </p>
             <div className="mx-auto grid max-w-6xl gap-5 rounded-[2rem] bg-gradient-to-br from-primary via-primary to-[#3925dc] p-4 text-primary-foreground shadow-xl shadow-primary/20 sm:p-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-stretch lg:gap-8 lg:p-8">
-              <div className="flex min-w-0 flex-col items-center justify-center px-2 py-2 text-center sm:px-5 lg:items-start lg:px-3 lg:text-left">
+              <div className="flex min-w-0 flex-col items-center justify-center px-2 py-2 text-center sm:px-5 lg:items-start lg:justify-start lg:px-3 lg:pt-12 lg:text-left">
                 <h2 className="max-w-xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">
                   «Большие перемены начинаются с маленьких шагов!»
                 </h2>
@@ -923,9 +923,9 @@ export function PublicLandingPage({
                   Познакомься с профессией тестировщика и начни обучение в QA Start.
                 </p>
                 <img
-                  src="/images/archie-opens-learning-path.png"
+                  src="/images/archie-learning-path-portrait.png"
                   alt="Арчи приглашает начать обучение и показывает путь к первому уроку"
-                  className="mt-3 w-full max-w-[34rem] object-contain lg:mt-5"
+                  className="mt-3 max-h-[22rem] w-full max-w-[24rem] object-contain lg:mt-4"
                   loading="lazy"
                   decoding="async"
                 />
