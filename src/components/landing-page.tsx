@@ -701,8 +701,13 @@ export function PublicLandingPage({
                 {COURSE_PROGRAM.map((item, index) => (
                   <div
                     key={item.day}
-                    className="group relative rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)] transition-all hover:-translate-y-1 hover:shadow-[var(--shadow-card)]"
+                    className={`group relative rounded-2xl border bg-card p-5 shadow-[var(--shadow-soft)] transition-all hover:-translate-y-1 hover:shadow-[var(--shadow-card)] ${index === 0 ? "border-2 border-primary pt-7" : "border-border"}`}
                   >
+                    {index === 0 && (
+                      <span className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-primary-foreground shadow-[var(--shadow-glow)]">
+                        Бесплатно
+                      </span>
+                    )}
                     <div className="flex items-center justify-between">
                       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary">
                         <item.icon className="h-5 w-5" />
