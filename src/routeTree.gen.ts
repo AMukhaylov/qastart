@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ContactsRouteImport } from './routes/contacts'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as HomeRouteImport } from './routes/home'
 import { Route as OfferRouteImport } from './routes/offer'
 import { Route as OfferArchiveRouteImport } from './routes/offer-archive'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -66,6 +67,11 @@ const DashboardRoute = DashboardRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HomeRoute = HomeRouteImport.update({
+  id: '/home',
+  path: '/home',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OfferRoute = OfferRouteImport.update({
@@ -186,6 +192,7 @@ export interface FileRoutesByFullPath {
   '/contacts': typeof ContactsRoute
   '/dashboard': typeof DashboardRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/home': typeof HomeRoute
   '/offer': typeof OfferRoute
   '/offer-archive': typeof OfferArchiveRoute
   '/privacy': typeof PrivacyRoute
@@ -215,6 +222,7 @@ export interface FileRoutesByTo {
   '/contacts': typeof ContactsRoute
   '/dashboard': typeof DashboardRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/home': typeof HomeRoute
   '/offer': typeof OfferRoute
   '/offer-archive': typeof OfferArchiveRoute
   '/privacy': typeof PrivacyRoute
@@ -246,6 +254,7 @@ export interface FileRoutesById {
   '/contacts': typeof ContactsRoute
   '/dashboard': typeof DashboardRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/home': typeof HomeRoute
   '/offer': typeof OfferRoute
   '/offer-archive': typeof OfferArchiveRoute
   '/privacy': typeof PrivacyRoute
@@ -278,6 +287,7 @@ export interface FileRouteTypes {
     | '/contacts'
     | '/dashboard'
     | '/forgot-password'
+    | '/home'
     | '/offer'
     | '/offer-archive'
     | '/privacy'
@@ -307,6 +317,7 @@ export interface FileRouteTypes {
     | '/contacts'
     | '/dashboard'
     | '/forgot-password'
+    | '/home'
     | '/offer'
     | '/offer-archive'
     | '/privacy'
@@ -337,6 +348,7 @@ export interface FileRouteTypes {
     | '/contacts'
     | '/dashboard'
     | '/forgot-password'
+    | '/home'
     | '/offer'
     | '/offer-archive'
     | '/privacy'
@@ -368,6 +380,7 @@ export interface RootRouteChildren {
   ContactsRoute: typeof ContactsRoute
   DashboardRoute: typeof DashboardRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  HomeRoute: typeof HomeRoute
   OfferRoute: typeof OfferRoute
   OfferArchiveRoute: typeof OfferArchiveRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -421,6 +434,13 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/home': {
+      id: '/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof HomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/offer': {
@@ -621,6 +641,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactsRoute: ContactsRoute,
   DashboardRoute: DashboardRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  HomeRoute: HomeRoute,
   OfferRoute: OfferRoute,
   OfferArchiveRoute: OfferArchiveRoute,
   PrivacyRoute: PrivacyRoute,
