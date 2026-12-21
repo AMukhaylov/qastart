@@ -910,7 +910,7 @@ export function PublicLandingPage({
               </span>
             </p>
             <div className="mx-auto grid max-w-6xl gap-5 rounded-[2rem] bg-gradient-to-br from-primary via-primary to-[#3925dc] p-4 text-primary-foreground shadow-xl shadow-primary/20 sm:p-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-stretch lg:gap-8 lg:p-8">
-              <div className="flex min-w-0 flex-col items-center justify-center px-2 py-2 text-center sm:px-5 lg:items-start lg:justify-start lg:px-3 lg:pt-12 lg:text-left">
+              <div className="flex min-w-0 flex-col items-center justify-center px-2 py-2 text-center sm:px-5 lg:items-center lg:justify-start lg:px-3 lg:pt-12">
                 <h2 className="max-w-xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">
                   «Большие перемены начинаются с маленьких шагов!»
                 </h2>
@@ -935,24 +935,19 @@ export function PublicLandingPage({
                   {credentials ? "Ты в QA Start!" : "Форма регистрации"}
                 </h2>
                 <p className="mt-1 text-center font-sans text-base leading-6 text-muted-foreground">
-                  {credentials
-                    ? "Аккаунт создан, ты уже вошёл. Сохрани логин и пароль — они понадобятся для следующих входов."
-                    : "Создай аккаунт, познакомься с платформой и пройди первый урок "}
-                  {!credentials && (
-                    <strong className="font-bold text-foreground">бесплатно.</strong>
+                  {credentials ? (
+                    "Аккаунт создан, ты уже вошёл. Сохрани логин и пароль — они понадобятся для следующих входов."
+                  ) : (
+                    <>
+                      <span className="block">
+                        Создай аккаунт, познакомься с платформой и пройди первый урок
+                      </span>
+                      <strong className="mt-1 block text-2xl font-black uppercase tracking-wide text-foreground sm:text-3xl">
+                        БЕСПЛАТНО!
+                      </strong>
+                    </>
                   )}
                 </p>
-                {!credentials && (
-                  <p className="mt-1 text-center font-sans text-base leading-6 text-muted-foreground">
-                    {promoQuote ? (
-                      <>
-                        Полный курс — <s>{price}</s> {finalPrice} с промокодом {promoQuote.code}.
-                      </>
-                    ) : (
-                      <>Полный курс со всеми описанными преимуществами — {price}.</>
-                    )}
-                  </p>
-                )}
                 {credentials ? (
                   <div className="mt-6 space-y-4 rounded-2xl bg-primary/[0.04] p-5">
                     <p className="text-sm leading-6 text-muted-foreground">
