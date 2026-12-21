@@ -940,14 +940,11 @@ export function PublicLandingPage({
                 Попробовать бесплатно
               </span>
             </p>
-            <div className="mx-auto grid max-w-6xl gap-5 rounded-[2rem] bg-gradient-to-br from-primary via-primary to-[#3925dc] p-4 text-primary-foreground shadow-xl shadow-primary/20 sm:p-6 lg:grid-cols-2 lg:items-center lg:gap-8 lg:p-8">
+            <div className="mx-auto grid max-w-6xl gap-5 rounded-[2rem] bg-gradient-to-br from-primary via-primary to-[#3925dc] p-4 text-primary-foreground shadow-xl shadow-primary/20 sm:p-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center lg:gap-8 lg:p-8">
               <div className="flex min-w-0 flex-col items-center justify-center px-2 py-2 text-center sm:px-5 lg:px-3">
                 <h2 className="max-w-xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">
                   «Большие перемены начинаются с маленьких шагов!»
                 </h2>
-                <p className="mt-3 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
-                  Попробуй себя в роли тестировщика. Сделай первый шаг в IT вместе с QA Start.
-                </p>
                 <div className="mt-3 flex w-full justify-center lg:mt-4">
                   <img
                     src="/images/archie-learning-path-portrait.png"
@@ -972,7 +969,7 @@ export function PublicLandingPage({
                     <>
                       <span>
                         Создай аккаунт, познакомься с платформой и пройди первый урок{" "}
-                        <strong className="font-semibold">БЕСПЛАТНО</strong>
+                        <strong className="font-semibold">БЕСПЛАТНО.</strong>
                       </span>
                     </>
                   )}
