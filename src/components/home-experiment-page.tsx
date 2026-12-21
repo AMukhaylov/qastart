@@ -71,23 +71,33 @@ const lessons = [
 
 const questions = [
   [
-    "Подойдёт ли курс, если у меня нет опыта?",
-    "Да. Курс начинается с базовых понятий и рассчитан на тех, кто только знакомится с тестированием.",
+    "Подойдёт ли мне курс, если у меня нет опыта в IT?",
+    "Да! Курс рассчитан на новичков. Начнём с основ и постепенно перейдём к практическим заданиям.",
   ],
   [
     "Когда я могу начать обучение?",
-    "Первый урок доступен после регистрации, начать можно в удобное время.",
+    "В любое удобное время. Первый урок доступен сразу после регистрации, ждать набора группы не нужно.",
   ],
   [
     "Сколько времени нужно уделять обучению?",
-    "Материалы проходятся в своём темпе. На каждый день предусмотрен отдельный урок и практика.",
+    "Курс рассчитан на 14 дней, но ты можешь проходить уроки в своём темпе и совмещать обучение с работой или учёбой.",
   ],
-  ["Нужно ли оплачивать первый урок?", "Нет, первый урок доступен бесплатно."],
+  [
+    "Могу ли я попробовать обучение перед оплатой?",
+    "Да, первый урок доступен бесплатно. Познакомься с платформой, оцени формат обучения и реши, хочешь ли продолжать.",
+  ],
+  [
+    "Сколько будет стоить обучение, если я захочу продолжить?",
+    "Стоимость полного индивидуального курса составляет 5 000 ₽. Ты можешь пройти первый урок бесплатно и принять решение о дальнейшем обучении. Оплатить курс можно переводом через СБП.",
+  ],
   [
     "Что входит в полный курс?",
-    "14 уроков, 9 домашних заданий, индивидуальная встреча 1 на 1, поддержка наставника 24/7 и Арчи, итоговый тест и сертификат.",
+    "14 интерактивных уроков, 9 домашних заданий с персональной проверкой, индивидуальная консультация с QA-инженером (1 час), поддержка наставника и ИИ-помощника Арчи, итоговый тест и сертификат.",
   ],
-  ["На какой срок предоставляется доступ?", "Доступ к материалам курса сохраняется бессрочно."],
+  [
+    "На какой срок предоставляется доступ к курсу?",
+    "Доступ к учебным материалам сохраняется бессрочно. Ты можешь возвращаться к пройденным темам в любое время.",
+  ],
 ];
 
 type Offer = Awaited<ReturnType<typeof getPublicCourseOffer>>;
@@ -464,23 +474,6 @@ export function HomeExperimentPage() {
           </div>
         </section>
 
-        <section className="container-page py-16 md:py-20">
-          <SectionTitle badge="FAQ" title="Частые вопросы" />
-          <div className="mx-auto mt-8 max-w-3xl space-y-3">
-            {questions.map(([question, answerText]) => (
-              <details
-                key={question}
-                className="group rounded-xl border border-border bg-white px-5 py-4 shadow-sm"
-              >
-                <summary className="cursor-pointer list-none pr-6 font-semibold marker:hidden">
-                  {question}
-                </summary>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{answerText}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
         <section id="home-register" className="container-page scroll-mt-24 pb-16 md:pb-20">
           <div className="grid items-center gap-6 overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-[#3925dc] p-6 text-white shadow-xl shadow-primary/20 md:grid-cols-2 md:p-10">
             <div>
@@ -502,6 +495,23 @@ export function HomeExperimentPage() {
               alt="Арчи приглашает начать бесплатный урок"
               className="mx-auto max-h-64 object-contain"
             />
+          </div>
+        </section>
+
+        <section className="container-page py-16 md:py-20">
+          <SectionTitle badge="FAQ" title="Частые вопросы" />
+          <div className="mx-auto mt-8 max-w-3xl space-y-3">
+            {questions.map(([question, answerText]) => (
+              <details
+                key={question}
+                className="group rounded-xl border border-border bg-white px-5 py-4 shadow-sm"
+              >
+                <summary className="cursor-pointer list-none pr-6 font-semibold marker:hidden">
+                  {question}
+                </summary>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{answerText}</p>
+              </details>
+            ))}
           </div>
         </section>
       </main>
