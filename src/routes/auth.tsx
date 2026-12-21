@@ -76,39 +76,60 @@ function AuthPage() {
         data-hydrated={hydrated}
         className="grid min-h-[calc(100vh-7rem)] lg:grid-cols-2"
       >
-        <div
-          className="relative hidden overflow-hidden text-primary-foreground lg:flex"
-          style={{ background: "var(--gradient-hero)" }}
-        >
-          <div className="flex w-full flex-col justify-between p-12">
+        <div className="relative hidden overflow-hidden bg-[var(--gradient-soft)] text-foreground lg:flex">
+          <div className="flex w-full flex-col justify-between p-12 xl:p-16">
             <Link to="/" className="inline-flex w-fit items-center gap-2 text-sm font-medium">
               <ArrowLeft className="h-4 w-4" /> На главную
             </Link>
-            <div>
+            <div className="mx-auto w-full max-w-2xl">
               <div className="mb-6 flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
-                  <GraduationCap className="h-6 w-6" />
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+                  <GraduationCap className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <div>
                   <div className="text-xl font-bold">QA школа</div>
-                  <div className="text-sm opacity-80">Тестирование • Курс</div>
+                  <div className="text-sm text-muted-foreground">Тестирование • Курс</div>
                 </div>
               </div>
-              <h1 className="text-4xl font-extrabold leading-tight xl:text-5xl">
-                Разберись в QA за
-                <br />
-                14 дней
+              <h1 className="font-display text-4xl font-extrabold leading-tight xl:text-5xl">
+                С возвращением в QA Start
               </h1>
-              <p className="mt-4 max-w-md text-lg opacity-90">
-                Интерактивные уроки, домашние задания, обратная связь наставника и сертификат после
-                завершения.
+              <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted-foreground">
+                Продолжай обучение, возвращайся к урокам и сохраняй свой темп.
               </p>
+              <img
+                src="/images/archie-opens-learning-path.png"
+                alt="Арчи приглашает продолжить обучение в QA Start"
+                className="mt-5 w-full max-w-[39rem] object-contain"
+                fetchPriority="high"
+                decoding="async"
+              />
             </div>
-            <div className="text-sm opacity-70">© {new Date().getFullYear()} QA школа</div>
+            <div className="text-sm text-muted-foreground">
+              © {new Date().getFullYear()} QA школа
+            </div>
           </div>
         </div>
-        <main className="flex items-center justify-center p-6 md:p-12">
-          <div className="w-full max-w-md space-y-5" role="form">
+        <main className="flex items-center justify-center bg-[var(--gradient-soft)] p-5 sm:p-8 lg:p-12">
+          <div
+            className="w-full max-w-lg rounded-3xl border border-primary/10 bg-white/90 p-6 shadow-[var(--shadow-soft)] sm:p-8 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+            role="form"
+          >
+            <Link
+              to="/"
+              className="mb-6 hidden items-center gap-2 text-sm text-muted-foreground hover:text-primary lg:inline-flex"
+            >
+              <ArrowLeft className="h-4 w-4" /> На главную
+            </Link>
+            <div className="mb-5 flex items-center gap-3 lg:hidden">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+                <GraduationCap className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <div className="font-bold">QA школа</div>
+                <div className="text-xs text-muted-foreground">Тестирование • Курс</div>
+              </div>
+            </div>
             <Link
               to="/"
               className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground lg:hidden"
