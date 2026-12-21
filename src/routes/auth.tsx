@@ -1,6 +1,19 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Eye, EyeOff, GraduationCap, Loader2, Lock, UserRound } from "lucide-react";
+import {
+  Award,
+  ArrowLeft,
+  BookOpen,
+  ClipboardCheck,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  Handshake,
+  Loader2,
+  Lock,
+  MessageCircle,
+  UserRound,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +24,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { loginWithUsername } from "@/server/login.functions";
 
 export const Route = createFileRoute("/auth")({ component: AuthPage });
+
+const courseBenefits = [
+  { icon: Handshake, text: "Индивидуальное обучение без ожидания набора группы" },
+  { icon: BookOpen, text: "14 интерактивных уроков с практическими заданиями" },
+  { icon: UserRound, text: "Одна встреча 1 на 1 с QA-инженером, 60 минут" },
+  { icon: ClipboardCheck, text: "9 домашних заданий с персональной проверкой" },
+  { icon: MessageCircle, text: "Поддержка наставника и ИИ-помощника Арчи" },
+  { icon: Award, text: "Сертификат после успешного завершения курса" },
+];
 
 function AuthPage() {
   const navigate = useNavigate();
@@ -92,18 +114,22 @@ function AuthPage() {
                 </div>
               </div>
               <h1 className="font-display text-4xl font-extrabold leading-tight xl:text-5xl">
-                С возвращением в QA Start
+                Полный курс QA Start
               </h1>
               <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted-foreground">
-                Продолжай обучение, возвращайся к урокам и сохраняй свой темп.
+                Всё необходимое, чтобы освоить основы тестирования и попробовать профессию на
+                практике.
               </p>
-              <img
-                src="/images/archie-opens-learning-path.png"
-                alt="Арчи приглашает продолжить обучение в QA Start"
-                className="mt-5 w-full max-w-[39rem] object-contain"
-                fetchPriority="high"
-                decoding="async"
-              />
+              <ul className="mt-6 grid gap-3.5">
+                {courseBenefits.map(({ icon: Icon, text }) => (
+                  <li key={text} className="flex items-start gap-3 text-base leading-relaxed">
+                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="pt-1">{text}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
             <div className="text-sm text-muted-foreground">
               © {new Date().getFullYear()} QA школа
