@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -6,25 +7,18 @@ import { notifyAdminsStudentPaymentReported } from "./notifications.server";
 
 const tokenSchema = z.object({ accessToken: z.string().min(20).max(4096) });
 
-async function notifyRequest(input: { id: string; userId: string; priceKopecks: number }) {
-  const [{ data: profile, error: profileError }, { data: settings, error: settingsError }] =
-    await Promise.all([
-      supabaseAdmin.from("profiles").select("full_name").eq("id", input.userId).maybeSingle(),
-      // The generated Supabase client types predate the additive commerce tables.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (supabaseAdmin as never as { from: (name: string) => any })
-        .from("commerce_settings")
-        .select("price_kopecks")
-        .eq("id", true)
-        .maybeSingle(),
-    ]);
+async function notifyRequest(input: { id: string; userId: string; totalKopecks: number }) {
+  const { data: profile, error: profileError } = await supabaseAdmin
+    .from("profiles")
+    .select("full_name")
+    .eq("id", input.userId)
+    .maybeSingle();
   if (profileError) throw profileError;
-  if (settingsError) throw settingsError;
   await notifyAdminsStudentPaymentReported({
     requestId: input.id,
     userId: input.userId,
     studentName: profile?.full_name?.trim() || "Студент",
-    priceKopecks: Number(settings?.price_kopecks ?? input.priceKopecks),
+    priceKopecks: input.totalKopecks,
   });
 }
 
@@ -33,21 +27,17 @@ export const submitStudentPaymentRequest = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const userId = await getUserIdForAccessToken(data.accessToken);
     // The generated Supabase client types predate the additive commerce tables.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const db = supabaseAdmin as never as { from: (name: string) => any };
 
     const [
       { data: enrollment, error: enrollmentError },
       { data: firstLesson, error: lessonError },
-      { data: settings, error: settingsError },
     ] = await Promise.all([
       db.from("course_enrollments").select("kind,status").eq("user_id", userId).maybeSingle(),
       supabaseAdmin.from("lessons").select("id").eq("day_number", 1).maybeSingle(),
-      db.from("commerce_settings").select("price_kopecks").eq("id", true).maybeSingle(),
     ]);
     if (enrollmentError) throw enrollmentError;
     if (lessonError) throw lessonError;
-    if (settingsError) throw settingsError;
     if (enrollment?.kind !== "trial" || enrollment.status !== "trial") {
       throw new Error("Запрос доступен только для бесплатного доступа к первому уроку");
     }
@@ -65,7 +55,7 @@ export const submitStudentPaymentRequest = createServerFn({ method: "POST" })
 
     const { data: existing, error: existingError } = await db
       .from("course_payment_requests")
-      .select("id,price_kopecks")
+      .select("id,price_kopecks,discount_kopecks,total_kopecks")
       .eq("user_id", userId)
       .eq("status", "awaiting_confirmation")
       .maybeSingle();
@@ -74,38 +64,24 @@ export const submitStudentPaymentRequest = createServerFn({ method: "POST" })
       await notifyRequest({
         id: existing.id,
         userId,
-        priceKopecks: Number(existing.price_kopecks),
+        totalKopecks: Number(existing.total_kopecks),
       });
       return { submitted: true, alreadySubmitted: true };
     }
 
-    const priceKopecks = Number(settings?.price_kopecks ?? 500000);
-    const { data: request, error: insertError } = await db
-      .from("course_payment_requests")
-      .insert({ user_id: userId, price_kopecks: priceKopecks })
-      .select("id,price_kopecks")
-      .single();
-    if (insertError?.code === "23505") {
-      const { data: racedRequest, error: raceError } = await db
-        .from("course_payment_requests")
-        .select("id,price_kopecks")
-        .eq("user_id", userId)
-        .eq("status", "awaiting_confirmation")
-        .single();
-      if (raceError) throw raceError;
-      await notifyRequest({
-        id: racedRequest.id,
-        userId,
-        priceKopecks: Number(racedRequest.price_kopecks),
-      });
-      return { submitted: true, alreadySubmitted: true };
-    }
+    const { data: rpcResult, error: insertError } = await (
+      supabaseAdmin as never as {
+        rpc: (name: string, args: Record<string, unknown>) => any;
+      }
+    ).rpc("create_student_course_payment_request", { p_user_id: userId });
     if (insertError) throw insertError;
+    const request = Array.isArray(rpcResult) ? rpcResult[0] : rpcResult;
+    if (!request) throw new Error("Не удалось создать запрос на оплату");
 
     await notifyRequest({
       id: request.id,
       userId,
-      priceKopecks: Number(request.price_kopecks),
+      totalKopecks: Number(request.total_kopecks),
     });
-    return { submitted: true, alreadySubmitted: false };
+    return { submitted: true, alreadySubmitted: request.already_submitted === true };
   });

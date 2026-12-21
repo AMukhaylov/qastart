@@ -76,6 +76,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { formatCourseDate, lessonOpensAt } from "@/lib/course-schedule";
 import { formatMoscowDateTime } from "@/lib/moscow-time";
 import type { HomeworkSnapshot } from "@/lib/course-homework";
+import { trackVkGoal } from "@/lib/vk-pixel";
 
 export const Route = createFileRoute("/dashboard")({
   component: Dashboard,
@@ -189,6 +190,9 @@ function Dashboard() {
     accessUntil: string | null;
   }>({ kind: null, status: null, accessUntil: null });
   const [coursePriceKopecks, setCoursePriceKopecks] = useState(500000);
+  const [courseDiscountKopecks, setCourseDiscountKopecks] = useState(0);
+  const [courseTotalKopecks, setCourseTotalKopecks] = useState(500000);
+  const [coursePromoCode, setCoursePromoCode] = useState<string | null>(null);
   const [purchaseDialogOpen, setPurchaseDialogOpen] = useState(false);
   const [paymentRequestPending, setPaymentRequestPending] = useState(false);
   const [paymentRequestConfirmed, setPaymentRequestConfirmed] = useState(false);
@@ -306,6 +310,11 @@ function Dashboard() {
           accessUntil: dashboardData.accessUntil ?? null,
         });
         setCoursePriceKopecks(dashboardData.coursePriceKopecks ?? 500000);
+        setCourseDiscountKopecks(dashboardData.courseDiscountKopecks ?? 0);
+        setCourseTotalKopecks(
+          dashboardData.courseTotalKopecks ?? dashboardData.coursePriceKopecks ?? 500000,
+        );
+        setCoursePromoCode(dashboardData.coursePromoCode ?? null);
         const paymentRequestStatus = (dashboardData.paymentRequest as { status?: string } | null)
           ?.status;
         setPaymentRequestPending(paymentRequestStatus === "awaiting_confirmation");
@@ -471,6 +480,7 @@ function Dashboard() {
     setPaymentSubmitting(true);
     try {
       await submitStudentPaymentRequest({ data: { accessToken: session.access_token } });
+      if (coursePromoCode) trackVkGoal("promo_order_created");
       setPaymentRequestPending(true);
       setPaymentRequestConfirmed(false);
       setPaymentRequestRejected(false);
@@ -542,8 +552,38 @@ function Dashboard() {
                   style: "currency",
                   currency: "RUB",
                   maximumFractionDigits: 0,
-                }).format(coursePriceKopecks / 100)}
+                }).format(courseTotalKopecks / 100)}
               </div>
+              {courseDiscountKopecks > 0 && (
+                <div className="mt-1 space-y-0.5 text-sm">
+                  <p className="text-muted-foreground">
+                    Стоимость курса:{" "}
+                    <span className="line-through">
+                      {new Intl.NumberFormat("ru-RU", {
+                        style: "currency",
+                        currency: "RUB",
+                        maximumFractionDigits: 0,
+                      }).format(coursePriceKopecks / 100)}
+                    </span>
+                  </p>
+                  <p className="font-semibold text-primary">
+                    {coursePromoCode ? `Промокод ${coursePromoCode}: ` : "Скидка: "}−
+                    {new Intl.NumberFormat("ru-RU", {
+                      style: "currency",
+                      currency: "RUB",
+                      maximumFractionDigits: 0,
+                    }).format(courseDiscountKopecks / 100)}
+                  </p>
+                  <p className="font-bold">
+                    Итого к оплате:{" "}
+                    {new Intl.NumberFormat("ru-RU", {
+                      style: "currency",
+                      currency: "RUB",
+                      maximumFractionDigits: 0,
+                    }).format(courseTotalKopecks / 100)}
+                  </p>
+                </div>
+              )}
               <div className="mt-3 flex w-52 flex-col items-center rounded-2xl bg-white p-3 shadow-sm sm:w-56">
                 <img
                   src="/images/sbp.svg"
@@ -872,7 +912,7 @@ function Dashboard() {
                       style: "currency",
                       currency: "RUB",
                       maximumFractionDigits: 0,
-                    }).format(coursePriceKopecks / 100)}
+                    }).format(courseTotalKopecks / 100)}
                   </strong>
                 </div>
                 <Button

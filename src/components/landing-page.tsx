@@ -13,6 +13,8 @@ import {
   Target,
   CheckCircle2,
   Heart,
+  CalendarDays,
+  X,
   Sprout,
   ShieldCheck,
   BookOpen,
@@ -45,6 +47,9 @@ import {
 } from "@/lib/registration-validation";
 import { getPublicCourseOffer } from "@/server/commerce.functions";
 import { registerStudent } from "@/server/self-registration.functions";
+import { getPublicPromotionQuote } from "@/server/commerce.functions";
+import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { COOKIE_CONSENT_CHANGE_EVENT, readCookieChoice } from "@/lib/cookie-consent";
 import { trackVkGoal } from "@/lib/vk-pixel";
 import archiePortrait from "@/assets/archie-study-transparent.webp";
 import mentorPhoto from "@/assets/mentor-mukhailov.jpg";
@@ -87,8 +92,8 @@ const REGISTRATION_BENEFITS = [
   {
     title: "Твой ИИ-помощник Арчи.",
     description: "Поможет разобраться в теории и сложных терминах во время изучения уроков.",
-    image: "/images/register-benefits/archie-assistant.webp",
-    alt: "Арчи помогает ученику в диалоге во время обучения",
+    image: "/images/register-benefits/archie-assistant-robot.png",
+    alt: "Ученик QA Start изучает материалы и общается с ИИ-помощником Арчи",
   },
   {
     title: "Практические тренажёры.",
@@ -216,6 +221,17 @@ export function PublicLandingPage({
   const [busy, setBusy] = useState(false);
   const [credentials, setCredentials] = useState<{ login: string; password: string } | null>(null);
   const [activeBenefit, setActiveBenefit] = useState(0);
+  const [promoExpanded, setPromoExpanded] = useState(false);
+  const [promoCode, setPromoCode] = useState("");
+  const [promoQuote, setPromoQuote] = useState<{
+    code: string;
+    priceKopecks: number;
+    discountKopecks: number;
+    totalKopecks: number;
+  } | null>(null);
+  const [promoMessage, setPromoMessage] = useState("");
+  const [promoBusy, setPromoBusy] = useState(false);
+  const [promoDialogOpen, setPromoDialogOpen] = useState(false);
   const swipeStart = useRef<{ pointerId: number; x: number } | null>(null);
 
   useEffect(() => {
@@ -271,6 +287,89 @@ export function PublicLandingPage({
     };
   }, []);
 
+  useEffect(() => {
+    if (!offer?.promotion || authLoading || user) return;
+    const promotion = offer.promotion as { code?: string };
+    if (!promotion.code) return;
+    let timer: number | undefined;
+    const scheduleIfReady = () => {
+      if (!readCookieChoice()) return;
+      let suppressUntil = 0;
+      try {
+        suppressUntil = Number(window.localStorage.getItem("qastart:newyear-promo-snooze") || 0);
+      } catch {
+        suppressUntil = 0;
+      }
+      if (suppressUntil > Date.now()) return;
+      timer = window.setTimeout(() => setPromoDialogOpen(true), 3000);
+      window.removeEventListener(COOKIE_CONSENT_CHANGE_EVENT, scheduleIfReady);
+    };
+    scheduleIfReady();
+    if (!readCookieChoice()) window.addEventListener(COOKIE_CONSENT_CHANGE_EVENT, scheduleIfReady);
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      window.removeEventListener(COOKIE_CONSENT_CHANGE_EVENT, scheduleIfReady);
+    };
+  }, [offer, authLoading, user]);
+
+  function trackPromotionEvent(name: string) {
+    try {
+      if (window.localStorage.getItem("qastart:cookie-consent:v1") !== "all") return;
+      const queue = window._tmr ?? (window._tmr = []);
+      queue.push({ id: "3828525", type: "reachGoal", goal: name });
+    } catch {
+      // Promo analytics are optional and must not interrupt the registration flow.
+    }
+  }
+
+  async function applyPromoCode(value: string) {
+    const normalized = value.trim().toUpperCase();
+    if (!normalized) return;
+    setPromoBusy(true);
+    setPromoMessage("");
+    try {
+      const result = await getPublicPromotionQuote({ data: { code: normalized } });
+      if (!result.valid) {
+        setPromoQuote(null);
+        setPromoMessage(result.reason);
+        trackPromotionEvent("promo_code_invalid");
+        return;
+      }
+      setPromoCode(result.code);
+      setPromoQuote(result);
+      setPromoMessage(`Промокод применён. Твоя скидка — ${formatRuble(result.discountKopecks)}.`);
+      trackPromotionEvent("promo_code_applied");
+    } catch (error) {
+      setPromoQuote(null);
+      setPromoMessage(error instanceof Error ? error.message : "Не удалось проверить промокод");
+    } finally {
+      setPromoBusy(false);
+    }
+  }
+
+  function claimPromotion() {
+    const code = String((offer?.promotion as { code?: string } | null)?.code ?? "");
+    setPromoDialogOpen(false);
+    try {
+      window.localStorage.setItem(
+        "qastart:newyear-promo-snooze",
+        String(Date.now() + 24 * 60 * 60 * 1000),
+      );
+    } catch {
+      // Dismissal is still respected for this page session.
+    }
+    setPromoExpanded(true);
+    setPromoCode(code);
+    void applyPromoCode(code);
+    trackPromotionEvent("promo_claim_clicked");
+    window.setTimeout(() => {
+      document
+        .getElementById("registration-form")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById("registration-promo-code")?.focus({ preventScroll: true });
+    }, 120);
+  }
+
   function updateField<K extends keyof RegistrationValues>(key: K) {
     setErrors((current) => ({ ...current, [key]: undefined }));
     setSubmitError("");
@@ -306,9 +405,11 @@ export function PublicLandingPage({
           password,
           passwordConfirmation,
           consent: true,
+          ...(promoQuote ? { promoCode: promoQuote.code } : {}),
         },
       });
       trackVkGoal("registration_complete");
+      if (promoQuote) trackPromotionEvent("registration_with_promo");
       const { error } = await supabase.auth.setSession({
         access_token: result.session.access_token,
         refresh_token: result.session.refresh_token,
@@ -352,10 +453,32 @@ export function PublicLandingPage({
     currency: "RUB",
     maximumFractionDigits: 0,
   }).format((offer?.priceKopecks ?? 500000) / 100);
+  const finalPrice = promoQuote ? formatRuble(promoQuote.totalKopecks) : price;
 
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader showLoginButton />
+      <NewYearPromotionDialog
+        open={promoDialogOpen}
+        promotion={offer?.promotion as PromoBannerData | null}
+        onOpenChange={(open) => {
+          setPromoDialogOpen(open);
+          if (!open) {
+            trackPromotionEvent("promo_banner_closed");
+            try {
+              window.localStorage.setItem(
+                "qastart:newyear-promo-snooze",
+                String(Date.now() + 24 * 60 * 60 * 1000),
+              );
+            } catch {
+              // Session can still dismiss the dialog when storage is disabled.
+            }
+          }
+        }}
+        onClaim={claimPromotion}
+        onCopy={() => trackPromotionEvent("promo_code_copied")}
+        onShown={() => trackPromotionEvent("promo_banner_shown")}
+      />
       <main className="flex-1">
         <section className="pt-6 pb-10 md:pt-8 md:pb-14">
           <div className="container-page grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
@@ -393,7 +516,7 @@ export function PublicLandingPage({
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Button asChild size="xl" variant="hero">
                   <a href="#registration-form">
-                    Попробовать бесплатно <ArrowLeft className="h-5 w-5 rotate-[-90deg]" />
+                    Начать бесплатный урок <ArrowLeft className="h-5 w-5 rotate-[-90deg]" />
                   </a>
                 </Button>
                 <Button
@@ -804,7 +927,13 @@ export function PublicLandingPage({
                   <p className="mt-1 text-center font-sans text-base leading-6 text-muted-foreground">
                     {trialLessonPrefix} БЕСПЛАТНО.{" "}
                     <strong className="font-bold text-foreground">
-                      Полный курс со всеми описанными преимуществами — {price}.
+                      {promoQuote ? (
+                        <>
+                          Полный курс — <s>{price}</s> {finalPrice} с промокодом {promoQuote.code}.
+                        </>
+                      ) : (
+                        <>Полный курс со всеми описанными преимуществами — {price}.</>
+                      )}
                     </strong>
                   </p>
                 )}
@@ -1013,6 +1142,64 @@ export function PublicLandingPage({
                           </p>
                         )}
                       </div>
+                      <div className="space-y-2 sm:col-span-2">
+                        <button
+                          type="button"
+                          className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                          aria-expanded={promoExpanded}
+                          aria-controls="registration-promo-fields"
+                          onClick={() => setPromoExpanded((value) => !value)}
+                        >
+                          {promoExpanded ? "Скрыть поле промокода" : "Есть промокод?"}
+                        </button>
+                        {promoExpanded && (
+                          <div
+                            id="registration-promo-fields"
+                            className="space-y-2 rounded-xl bg-primary/[0.04] p-3"
+                          >
+                            <div className="flex gap-2">
+                              <Input
+                                id="registration-promo-code"
+                                value={promoCode}
+                                onChange={(event) => {
+                                  setPromoCode(event.target.value.toUpperCase());
+                                  setPromoQuote(null);
+                                  setPromoMessage("");
+                                }}
+                                maxLength={40}
+                                autoCapitalize="characters"
+                                placeholder="Введи промокод"
+                                className="h-11 min-w-0 rounded-xl bg-white"
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                disabled={promoBusy || !promoCode.trim()}
+                                onClick={() => void applyPromoCode(promoCode)}
+                              >
+                                {promoBusy ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  "Применить"
+                                )}
+                              </Button>
+                            </div>
+                            {promoMessage && (
+                              <p
+                                className={`text-sm ${promoQuote ? "text-emerald-700" : "text-destructive"}`}
+                                role="status"
+                              >
+                                {promoMessage}
+                              </p>
+                            )}
+                            {promoQuote && (
+                              <p className="text-sm font-semibold text-foreground">
+                                Полная стоимость курса: {finalPrice} вместо {price}.
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
                       <div className="sm:col-span-2">
                         <label className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 font-sans text-sm leading-6 text-slate-900 sm:text-base">
                           <input
@@ -1050,7 +1237,7 @@ export function PublicLandingPage({
                       <Button
                         className={`w-full rounded-xl font-sans text-base transition-transform sm:col-span-2 ${user || authLoading ? "bg-muted text-muted-foreground shadow-none hover:bg-muted" : "shadow-lg shadow-primary/20 hover:-translate-y-0.5"}`}
                         size="lg"
-                        disabled={busy || authLoading || Boolean(user)}
+                        disabled={busy || promoBusy || authLoading || Boolean(user)}
                       >
                         {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                         {busy
@@ -1095,5 +1282,156 @@ function SectionHeading({
       </h2>
       {subtitle && <p className="mt-4 text-lg text-muted-foreground">{subtitle}</p>}
     </header>
+  );
+}
+
+type PromoBannerData = {
+  code: string;
+  title: string;
+  subtitle: string;
+  imagePath: string | null;
+  expiresAt: string | null;
+  priceKopecks: number;
+  discountKopecks: number;
+  totalKopecks: number;
+};
+
+function formatRuble(kopecks: number) {
+  return new Intl.NumberFormat("ru-RU", {
+    style: "currency",
+    currency: "RUB",
+    maximumFractionDigits: 0,
+  }).format(kopecks / 100);
+}
+
+function NewYearPromotionDialog({
+  open,
+  promotion,
+  onOpenChange,
+  onClaim,
+  onCopy,
+  onShown,
+}: {
+  open: boolean;
+  promotion: PromoBannerData | null;
+  onOpenChange: (open: boolean) => void;
+  onClaim: () => void;
+  onCopy: () => void;
+  onShown: () => void;
+}) {
+  const hasTrackedShown = useRef(false);
+  useEffect(() => {
+    if (open && !hasTrackedShown.current) {
+      hasTrackedShown.current = true;
+      onShown();
+    } else if (!open) {
+      hasTrackedShown.current = false;
+    }
+  }, [open, onShown]);
+
+  if (!promotion) return null;
+  const promo = promotion;
+  const discount = promo.priceKopecks - promo.totalKopecks;
+  const expiry = promo.expiresAt
+    ? new Intl.DateTimeFormat("ru-RU", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "Europe/Moscow",
+      }).format(new Date(promo.expiresAt))
+    : null;
+
+  async function copyPromoCode() {
+    try {
+      await navigator.clipboard.writeText(promo.code);
+      toast.success("Промокод скопирован");
+      onCopy();
+    } catch {
+      toast.error("Не удалось скопировать промокод");
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-[94dvh] max-w-[640px] gap-0 overflow-y-auto rounded-[28px] border-primary/15 bg-white p-0 shadow-2xl shadow-primary/20 sm:rounded-[32px] [&>button:last-of-type]:hidden"
+      >
+        <DialogTitle className="sr-only">{promo.title}</DialogTitle>
+        <div className="relative overflow-hidden rounded-t-[28px] bg-[#ece7ff] sm:rounded-t-[32px]">
+          <img
+            src={promo.imagePath || "/images/newyear-archie-hero.webp"}
+            alt="Арчи в новогодней шапке поздравляет с праздником рядом с ёлкой и подарками"
+            className="block aspect-[2.9/1] w-full object-cover object-center"
+          />
+          <DialogClose
+            aria-label="Закрыть новогоднюю акцию"
+            className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-foreground shadow-md transition hover:scale-105 sm:right-5 sm:top-5 sm:h-12 sm:w-12"
+          >
+            <X className="h-5 w-5 sm:h-6 sm:w-6" />
+          </DialogClose>
+        </div>
+        <div className="bg-gradient-to-b from-white to-[#f8f6ff] px-4 pb-4 pt-3 text-center sm:px-7 sm:pb-6 sm:pt-4">
+          <h2 className="font-display text-xl font-extrabold leading-tight text-[#19105d] sm:text-[27px]">
+            {promo.title}
+          </h2>
+          <p className="mt-1 text-sm text-[#29216e] sm:text-lg">{promo.subtitle}</p>
+          <div className="relative mx-auto mt-3 max-w-[390px]">
+            <span className="absolute -left-2 top-1/2 -translate-y-1/2 text-xl font-black text-amber-400 sm:-left-5 sm:text-3xl">
+              ✦
+            </span>
+            <div className="rounded-[22px] border-y-[5px] border-white bg-gradient-to-r from-[#5e19ec] via-[#7026ff] to-[#4a13de] px-3 py-1 text-[42px] font-black leading-none tracking-tight text-white shadow-[0_8px_24px_rgba(80,35,230,.3)] sm:rounded-[28px] sm:py-2 sm:text-[64px]">
+              −{formatRuble(discount)}
+            </div>
+            <span className="absolute -right-2 top-1/2 -translate-y-1/2 text-xl font-black text-amber-400 sm:-right-5 sm:text-3xl">
+              ✦
+            </span>
+          </div>
+          <p className="mt-1 text-base font-semibold text-[#201662] sm:text-xl">
+            на полный курс QA Start
+          </p>
+          <div className="mt-1 flex items-center justify-center gap-3 text-xl font-black text-[#291180] sm:gap-5 sm:text-3xl">
+            <span className="text-gray-500 line-through decoration-2">
+              {formatRuble(promo.priceKopecks)}
+            </span>
+            <span className="rounded-full bg-[#e8dfff] px-5 py-1.5 sm:px-8 sm:py-2">
+              {formatRuble(promo.totalKopecks)}
+            </span>
+          </div>
+          <div className="mt-3 rounded-2xl border-2 border-dashed border-primary/70 bg-white/70 px-3 py-2 sm:mt-4 sm:px-5 sm:py-3">
+            <p className="text-base font-medium text-[#24166e] sm:text-lg">Твой промокод</p>
+            <div className="mx-auto mt-1 flex max-w-[420px] items-center justify-center gap-2 rounded-full bg-[#eee8ff] py-1 pl-4 pr-1 sm:pl-7">
+              <span className="min-w-0 break-all text-lg font-black tracking-wide text-[#3512ad] sm:text-[27px]">
+                {promo.code}
+              </span>
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon"
+                className="h-9 w-9 shrink-0 rounded-full bg-white text-primary shadow-sm sm:h-11 sm:w-11"
+                aria-label="Скопировать промокод"
+                onClick={() => void copyPromoCode()}
+              >
+                <Copy className="h-4 w-4 sm:h-5 sm:w-5" />
+              </Button>
+            </div>
+          </div>
+          <Button
+            type="button"
+            size="lg"
+            onClick={onClaim}
+            className="mt-3 h-12 w-full rounded-2xl bg-gradient-to-r from-[#7423fa] to-[#4b12df] text-lg font-extrabold shadow-lg shadow-primary/25 hover:brightness-105 sm:mt-4 sm:h-[58px] sm:text-2xl"
+          >
+            Получить скидку <ArrowLeft className="h-5 w-5 rotate-180 sm:h-6 sm:w-6" />
+          </Button>
+          {expiry && (
+            <p className="mt-2 text-xs text-[#484078] sm:text-sm">
+              <CalendarDays className="mr-1 inline h-4 w-4 text-primary" />
+              Акция действует до {expiry} включительно
+            </p>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

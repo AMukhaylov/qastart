@@ -4,21 +4,81 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getRolesForAccessToken, getUserIdForAccessToken } from "./admin-auth.server";
 import { notifyAdminsCourseOrderPaymentReported } from "./notifications.server";
+import { getPromotionPrice, getPromotionState } from "@/lib/promotions";
 
 const tokenSchema = z.object({ accessToken: z.string().min(20).max(4096) });
+type PublicPromotion = {
+  code: string;
+  name: string;
+  title: string;
+  subtitle: string;
+  imagePath: string | null;
+  discountType: "fixed" | "percent";
+  expiresAt: string | null;
+  priceKopecks: number;
+  discountKopecks: number;
+  totalKopecks: number;
+};
 
 export const getPublicCourseOffer = createServerFn({ method: "GET" }).handler(async () => {
-  const [{ data: settings, error }, { data: lessons, error: lessonError }] = await Promise.all([
+  const db = supabaseAdmin as never as { from: (name: string) => any };
+  const [
+    { data: settings, error },
+    { data: lessons, error: lessonError },
+    { data: campaigns, error: campaignError },
+  ] = await Promise.all([
     supabaseAdmin
       .from("commerce_settings" as never)
       .select("*")
       .eq("id", true)
       .maybeSingle(),
     supabaseAdmin.from("lessons").select("day_number,title,description").order("day_number"),
+    db
+      .from("promotion_codes")
+      .select(
+        "code,campaign_name,discount_type,discount_kopecks,discount_percent,starts_at,expires_at,enabled,banner_enabled,banner_title,banner_subtitle,banner_image_path,max_uses",
+      )
+      .eq("enabled", true)
+      .eq("banner_enabled", true)
+      .order("starts_at", { ascending: true }),
   ]);
   if (error) throw error;
   if (lessonError) throw lessonError;
+  if (campaignError) throw campaignError;
   const offer = settings as unknown as Record<string, unknown> | null;
+  const priceKopecks = Number(offer?.price_kopecks ?? 500000);
+  const now = new Date();
+  let promotion: PublicPromotion | null = null;
+  for (const campaign of campaigns ?? []) {
+    const terms = {
+      enabled: campaign.enabled === true,
+      startsAt: String(campaign.starts_at),
+      expiresAt: campaign.expires_at ? String(campaign.expires_at) : null,
+      discountType: campaign.discount_type as "fixed" | "percent",
+      discountKopecks: Number(campaign.discount_kopecks),
+      discountPercent: campaign.discount_percent == null ? null : Number(campaign.discount_percent),
+    };
+    if (getPromotionState(terms, now) !== "active") continue;
+    if (campaign.max_uses != null) {
+      const { count, error: usageError } = await db
+        .from("promotion_code_applications")
+        .select("user_id", { count: "exact", head: true })
+        .eq("promo_code", campaign.code);
+      if (usageError) throw usageError;
+      if ((count ?? 0) >= Number(campaign.max_uses)) continue;
+    }
+    promotion = {
+      code: String(campaign.code),
+      name: String(campaign.campaign_name),
+      title: String(campaign.banner_title),
+      subtitle: String(campaign.banner_subtitle),
+      imagePath: campaign.banner_image_path ? String(campaign.banner_image_path) : null,
+      discountType: terms.discountType,
+      expiresAt: terms.expiresAt,
+      ...getPromotionPrice(priceKopecks, terms),
+    } as PublicPromotion;
+    break;
+  }
   return {
     registrationEnabled: offer?.registration_enabled === true,
     trialEnabled: offer?.trial_enabled === true,
@@ -27,7 +87,8 @@ export const getPublicCourseOffer = createServerFn({ method: "GET" }).handler(as
     ),
     description: String(offer?.description ?? "Первый урок бесплатно после регистрации."),
     benefits: Array.isArray(offer?.benefits) ? (offer.benefits as string[]) : [],
-    priceKopecks: Number(offer?.price_kopecks ?? 500000),
+    priceKopecks,
+    promotion,
     paymentEnabled: offer?.payment_enabled === true,
     trialDays: Array.isArray(offer?.trial_days)
       ? (offer.trial_days as unknown[])
@@ -38,6 +99,68 @@ export const getPublicCourseOffer = createServerFn({ method: "GET" }).handler(as
     lessons: lessons ?? [],
   };
 });
+
+const promotionCodeInput = z.object({ code: z.string().trim().min(2).max(40) });
+
+export const getPublicPromotionQuote = createServerFn({ method: "POST" })
+  .inputValidator((data) => promotionCodeInput.parse(data))
+  .handler(async ({ data }) => {
+    const db = supabaseAdmin as never as { from: (name: string) => any };
+    const [{ data: settings, error: settingsError }, { data: promotion, error: promotionError }] =
+      await Promise.all([
+        db.from("commerce_settings").select("price_kopecks").eq("id", true).maybeSingle(),
+        db
+          .from("promotion_codes")
+          .select(
+            "code,campaign_name,discount_type,discount_kopecks,discount_percent,starts_at,expires_at,enabled,max_uses",
+          )
+          .eq("code", data.code.toUpperCase())
+          .maybeSingle(),
+      ]);
+    if (settingsError) throw settingsError;
+    if (promotionError) throw promotionError;
+    if (!promotion) return { valid: false as const, reason: "Промокод не найден" };
+
+    const terms = {
+      enabled: promotion.enabled === true,
+      startsAt: String(promotion.starts_at),
+      expiresAt: promotion.expires_at ? String(promotion.expires_at) : null,
+      discountType: promotion.discount_type as "fixed" | "percent",
+      discountKopecks: Number(promotion.discount_kopecks),
+      discountPercent:
+        promotion.discount_percent == null ? null : Number(promotion.discount_percent),
+    };
+    const state = getPromotionState(terms);
+    if (state !== "active") {
+      return {
+        valid: false as const,
+        reason:
+          state === "scheduled"
+            ? "Акция ещё не началась"
+            : state === "expired"
+              ? "Срок действия промокода закончился"
+              : "Промокод отключён",
+      };
+    }
+
+    const priceKopecks = Number(settings?.price_kopecks ?? 500000);
+    if (promotion.max_uses != null) {
+      const { count, error } = await db
+        .from("promotion_code_applications")
+        .select("user_id", { count: "exact", head: true })
+        .eq("promo_code", promotion.code);
+      if (error) throw error;
+      if ((count ?? 0) >= Number(promotion.max_uses))
+        return { valid: false as const, reason: "Лимит применений промокода исчерпан" };
+    }
+    return {
+      valid: true as const,
+      code: String(promotion.code),
+      campaignName: String(promotion.campaign_name),
+      expiresAt: terms.expiresAt,
+      ...getPromotionPrice(priceKopecks, terms),
+    };
+  });
 
 export const getAdminCommerceData = createServerFn({ method: "POST" })
   .inputValidator((data) => tokenSchema.parse(data))
@@ -59,7 +182,7 @@ export const getAdminCommerceData = createServerFn({ method: "POST" })
       (supabaseAdmin as never as { from: (name: string) => any })
         .from("course_orders")
         .select(
-          "id,order_number,user_id,status,format,price_kopecks,discount_kopecks,total_kopecks,payment_details,admin_comment,bank_reference,created_at,reported_at,paid_at,reviewed_by,admin_recorded,access_revoked_at,access_revoked_by",
+          "id,order_number,user_id,status,format,price_kopecks,discount_kopecks,total_kopecks,promo_code,payment_details,admin_comment,bank_reference,created_at,reported_at,paid_at,reviewed_by,admin_recorded,access_revoked_at,access_revoked_by",
           { count: "exact" },
         )
         .order("created_at", { ascending: false })
@@ -80,6 +203,37 @@ export const getAdminCommerceData = createServerFn({ method: "POST" })
     if (awaitingCountError) throw awaitingCountError;
     if (paidCountError) throw paidCountError;
     if (lessonsError) throw lessonsError;
+    const db = supabaseAdmin as never as { from: (name: string) => any };
+    const { data: promotions, error: promotionsError } = await db
+      .from("promotion_codes")
+      .select("*")
+      .order("updated_at", { ascending: false });
+    if (promotionsError) throw promotionsError;
+    const promotionStats = await Promise.all(
+      (promotions ?? []).map(async (promotion: Record<string, any>) => {
+        const [applications, redemptions] = await Promise.all([
+          db
+            .from("promotion_code_applications")
+            .select("user_id", { count: "exact", head: true })
+            .eq("promo_code", promotion.code),
+          db
+            .from("promotion_redemptions")
+            .select("discount_kopecks,status", { count: "exact" })
+            .eq("promo_code", promotion.code),
+        ]);
+        if (applications.error) throw applications.error;
+        if (redemptions.error) throw redemptions.error;
+        return {
+          ...promotion,
+          applied_users: applications.count ?? 0,
+          paid_orders: (redemptions.data ?? []).filter((row: any) => row.status === "paid").length,
+          discount_total_kopecks: (redemptions.data ?? [])
+            .filter((row: any) => row.status === "paid")
+            .reduce((sum: number, row: any) => sum + Number(row.discount_kopecks), 0),
+          redemption_count: redemptions.count ?? 0,
+        };
+      }),
+    );
     const allOrders = [...(orders ?? [])];
     for (let offset = allOrders.length; offset < (orderCount ?? allOrders.length); offset += 1000) {
       const { data: nextOrders, error: nextOrdersError } = await (
@@ -87,7 +241,7 @@ export const getAdminCommerceData = createServerFn({ method: "POST" })
       )
         .from("course_orders")
         .select(
-          "id,order_number,user_id,status,format,price_kopecks,discount_kopecks,total_kopecks,payment_details,admin_comment,bank_reference,created_at,reported_at,paid_at,reviewed_by,admin_recorded,access_revoked_at,access_revoked_by",
+          "id,order_number,user_id,status,format,price_kopecks,discount_kopecks,total_kopecks,promo_code,payment_details,admin_comment,bank_reference,created_at,reported_at,paid_at,reviewed_by,admin_recorded,access_revoked_at,access_revoked_by",
         )
         .order("created_at", { ascending: false })
         .order("id", { ascending: true })
@@ -123,6 +277,7 @@ export const getAdminCommerceData = createServerFn({ method: "POST" })
         paid: paidCount ?? 0,
       },
       lessonDays: [...new Set((lessons ?? []).map((lesson) => lesson.day_number))],
+      promotions: promotionStats,
       orders: allOrders.map(
         (order: {
           user_id: string | null;
@@ -138,6 +293,86 @@ export const getAdminCommerceData = createServerFn({ method: "POST" })
         }),
       ),
     };
+  });
+
+const promotionAdminInput = tokenSchema.extend({
+  code: z
+    .string()
+    .trim()
+    .min(2)
+    .max(40)
+    .transform((value) => value.toUpperCase()),
+  campaignName: z.string().trim().min(2).max(120),
+  discountType: z.enum(["fixed", "percent"]),
+  discountKopecks: z.number().int().min(1).max(100000000),
+  discountPercent: z.number().int().min(1).max(99).nullable(),
+  startsAt: z.string().datetime({ offset: true }),
+  expiresAt: z.string().datetime({ offset: true }).nullable(),
+  enabled: z.boolean(),
+  bannerEnabled: z.boolean(),
+  bannerTitle: z.string().trim().max(180),
+  bannerSubtitle: z.string().trim().max(240),
+  bannerImagePath: z.string().trim().max(500).nullable(),
+  maxUses: z.number().int().positive().nullable(),
+});
+
+export const savePromotionCode = createServerFn({ method: "POST" })
+  .inputValidator((data) => promotionAdminInput.parse(data))
+  .handler(async ({ data }) => {
+    const roles = await getRolesForAccessToken(data.accessToken);
+    if (!roles.includes("admin")) throw new Error("Недостаточно прав");
+    if (data.discountType === "fixed" && data.discountPercent !== null)
+      throw new Error("Для фиксированной скидки не задаётся процент");
+    if (data.discountType === "percent" && data.discountPercent === null)
+      throw new Error("Укажи размер скидки в процентах");
+    if (data.expiresAt && Date.parse(data.expiresAt) <= Date.parse(data.startsAt))
+      throw new Error("Дата окончания должна быть позже даты начала");
+    const db = supabaseAdmin as never as { from: (name: string) => any };
+    const { error } = await db.from("promotion_codes").upsert({
+      code: data.code,
+      campaign_name: data.campaignName,
+      discount_type: data.discountType,
+      discount_kopecks: data.discountType === "fixed" ? data.discountKopecks : 1,
+      discount_percent: data.discountType === "percent" ? data.discountPercent : null,
+      starts_at: data.startsAt,
+      expires_at: data.expiresAt,
+      enabled: data.enabled,
+      banner_enabled: data.bannerEnabled,
+      banner_title: data.bannerTitle,
+      banner_subtitle: data.bannerSubtitle,
+      banner_image_path: data.bannerImagePath,
+      max_uses: data.maxUses,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) throw error;
+    return { saved: true };
+  });
+
+export const uploadPromotionIllustration = createServerFn({ method: "POST" })
+  .inputValidator((data) =>
+    tokenSchema
+      .extend({
+        fileName: z.string().trim().min(1).max(160),
+        contentType: z.enum(["image/png", "image/jpeg", "image/webp"]),
+        base64: z.string().min(1).max(7_000_000),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
+    const roles = await getRolesForAccessToken(data.accessToken);
+    if (!roles.includes("admin")) throw new Error("Недостаточно прав");
+    const bytes = Buffer.from(data.base64.replace(/^data:[^;]+;base64,/, ""), "base64");
+    if (bytes.length > 5 * 1024 * 1024) throw new Error("Размер файла не должен превышать 5 МБ");
+    const extension = data.contentType === "image/jpeg" ? "jpg" : data.contentType.slice(6);
+    const path = `${crypto.randomUUID()}.${extension}`;
+    const { error } = await supabaseAdmin.storage.from("promotion-assets").upload(path, bytes, {
+      contentType: data.contentType,
+      cacheControl: "31536000",
+      upsert: false,
+    });
+    if (error) throw error;
+    const { data: url } = supabaseAdmin.storage.from("promotion-assets").getPublicUrl(path);
+    return { path: url.publicUrl };
   });
 
 export const updateCommerceSettings = createServerFn({ method: "POST" })
@@ -216,52 +451,19 @@ export const createCourseOrder = createServerFn({ method: "POST" })
     if (enrollmentError) throw enrollmentError;
     if (enrollment.kind !== "trial" || enrollment.status !== "trial")
       throw new Error("Для аккаунта уже создано зачисление или обучение активировано");
-    let discount = 0;
-    let promoCode: string | null = null;
-    if (data.promoCode) {
-      promoCode = data.promoCode.toUpperCase();
-      const { data: promo, error } = await (
-        supabaseAdmin as never as { from: (name: string) => any }
-      )
-        .from("promotion_codes")
-        .select("discount_kopecks,expires_at,enabled")
-        .eq("code", promoCode)
-        .maybeSingle();
-      if (error) throw error;
-      if (!promo?.enabled || (promo.expires_at && Date.parse(promo.expires_at) <= Date.now()))
-        throw new Error("Промокод недействителен");
-      discount = Math.min(promo.discount_kopecks, settings.price_kopecks - 1);
-    }
-    const { data: order, error } = await (supabaseAdmin as never as { from: (name: string) => any })
-      .from("course_orders")
-      .upsert(
-        {
-          user_id: userId,
-          request_id: data.requestId,
-          status: "awaiting_payment",
-          format: data.format,
-          price_kopecks: settings.price_kopecks,
-          discount_kopecks: discount,
-          promo_code: promoCode,
-          legal_version: legal.id,
-          terms_accepted_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,request_id", ignoreDuplicates: true },
-      )
-      .select("id,order_number,status,price_kopecks,discount_kopecks,total_kopecks,created_at")
-      .maybeSingle();
+    const { data: order, error } = await (
+      supabaseAdmin as never as {
+        rpc: (name: string, args: Record<string, unknown>) => any;
+      }
+    ).rpc("create_course_order_with_promo", {
+      p_user_id: userId,
+      p_request_id: data.requestId,
+      p_format: data.format,
+      p_legal_version: legal.id,
+      p_promo_code: data.promoCode?.trim().toUpperCase() || null,
+    });
     if (error) throw error;
-    if (order) return order;
-    const { data: existing, error: fetchError } = await (
-      supabaseAdmin as never as { from: (name: string) => any }
-    )
-      .from("course_orders")
-      .select("id,order_number,status,price_kopecks,discount_kopecks,total_kopecks,created_at")
-      .eq("user_id", userId)
-      .eq("request_id", data.requestId)
-      .single();
-    if (fetchError) throw fetchError;
-    return existing;
+    return order;
   });
 
 export const reportCoursePayment = createServerFn({ method: "POST" })

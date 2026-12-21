@@ -15,6 +15,7 @@ import {
   ShoppingCart,
   UserRound,
   X,
+  ImagePlus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,8 @@ import {
   updateCommerceSettings,
   confirmCoursePayment,
   rejectCoursePayment,
+  savePromotionCode,
+  uploadPromotionIllustration,
 } from "@/server/commerce.functions";
 import { setAdminStudentFullPayment } from "@/server/students.functions";
 
@@ -61,6 +64,7 @@ type Order = {
   total_kopecks: number;
   price_kopecks: number;
   discount_kopecks: number;
+  promo_code: string | null;
   created_at: string;
   reported_at: string | null;
   paid_at: string | null;
@@ -89,7 +93,26 @@ type Data = {
   settings: CommerceSettings;
   counts: { total: number; awaitingConfirmation: number; paid: number };
   lessonDays: number[];
+  promotions: Promotion[];
   orders: Order[];
+};
+type Promotion = {
+  code: string;
+  campaign_name: string;
+  discount_type: "fixed" | "percent";
+  discount_kopecks: number;
+  discount_percent: number | null;
+  starts_at: string;
+  expires_at: string | null;
+  enabled: boolean;
+  banner_enabled: boolean;
+  banner_title: string;
+  banner_subtitle: string;
+  banner_image_path: string | null;
+  max_uses: number | null;
+  applied_users: number;
+  paid_orders: number;
+  discount_total_kopecks: number;
 };
 type Filters = { query: string; payment: string; access: string; from: string; to: string };
 const emptyFilters: Filters = { query: "", payment: "all", access: "all", from: "", to: "" };
@@ -106,6 +129,18 @@ function dateTime(value: string | null) {
   return value ? new Date(value).toLocaleString("ru-RU") : "Не указана";
 }
 
+function moscowDateTimeInput(value: string | null) {
+  if (!value) return "";
+  return new Date(Date.parse(value) + 3 * 60 * 60 * 1000).toISOString().slice(0, 16);
+}
+
+function moscowDateTimeToIso(value: string) {
+  const [date, time] = value.split("T");
+  const [year, month, day] = date.split("-").map(Number);
+  const [hour, minute] = time.split(":").map(Number);
+  return new Date(Date.UTC(year, month - 1, day, hour - 3, minute)).toISOString();
+}
+
 function AdminCommerce() {
   const { session } = useAuth();
   const [data, setData] = useState<Data | null>(null);
@@ -119,6 +154,8 @@ function AdminCommerce() {
   const [savingSettings, setSavingSettings] = useState(false);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
+  const [promotionDraft, setPromotionDraft] = useState<Promotion | null>(null);
+  const [savingPromotion, setSavingPromotion] = useState(false);
 
   const load = useCallback(
     async (quiet = false) => {
@@ -134,9 +171,10 @@ function AdminCommerce() {
       try {
         const next = (await getAdminCommerceData({
           data: { accessToken: session.access_token },
-        })) as Data;
+        })) as unknown as Data;
         if (settingsDirtyRef.current) return;
         setData(next);
+        setPromotionDraft((current) => current ?? next.promotions[0] ?? null);
         setPriceDraft(String(next.settings.price_kopecks / 100));
         setFreeLessonsDraft(String(next.settings.trial_days?.length ?? 1));
       } catch (error) {
@@ -257,6 +295,79 @@ function AdminCommerce() {
       toast.error(error instanceof Error ? error.message : "Не удалось сохранить настройки");
     } finally {
       setSavingSettings(false);
+    }
+  }
+
+  async function savePromotion(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!session?.access_token || !promotionDraft || savingPromotion) return;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const starts = String(fields.get("promo-start") || "");
+    const expires = String(fields.get("promo-end") || "");
+    const discountRubles = Number(fields.get("promo-discount-rubles") || 0);
+    const percent = Number(fields.get("promo-discount-percent") || 0);
+    const maxUsesValue = String(fields.get("promo-max-uses") || "").trim();
+    setSavingPromotion(true);
+    try {
+      await savePromotionCode({
+        data: {
+          accessToken: session.access_token,
+          code: String(fields.get("promo-code") || ""),
+          campaignName: String(fields.get("promo-name") || ""),
+          discountType: String(fields.get("promo-type") || "fixed") as "fixed" | "percent",
+          discountKopecks:
+            String(fields.get("promo-type")) === "fixed" ? Math.round(discountRubles * 100) : 1,
+          discountPercent: percent || null,
+          startsAt: moscowDateTimeToIso(starts),
+          expiresAt: expires ? moscowDateTimeToIso(expires) : null,
+          enabled: fields.get("promo-enabled") === "on",
+          bannerEnabled: fields.get("promo-banner-enabled") === "on",
+          bannerTitle: String(fields.get("promo-title") || ""),
+          bannerSubtitle: String(fields.get("promo-subtitle") || ""),
+          bannerImagePath: promotionDraft.banner_image_path || null,
+          maxUses: maxUsesValue ? Number(maxUsesValue) : null,
+        },
+      });
+      toast.success("Акция сохранена");
+      setPromotionDraft(null);
+      await load(true);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Не удалось сохранить акцию");
+    } finally {
+      setSavingPromotion(false);
+    }
+  }
+
+  async function uploadPromotionImage(file: File | undefined) {
+    if (!file || !session?.access_token || !promotionDraft) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      toast.error("Можно загрузить PNG, JPEG или WebP");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Размер изображения не должен превышать 5 МБ");
+      return;
+    }
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("Не удалось прочитать изображение"));
+        reader.readAsDataURL(file);
+      });
+      const result = await uploadPromotionIllustration({
+        data: {
+          accessToken: session.access_token,
+          fileName: file.name,
+          contentType: file.type as "image/png" | "image/jpeg" | "image/webp",
+          base64,
+        },
+      });
+      setPromotionDraft({ ...promotionDraft, banner_image_path: result.path });
+      toast.success("Иллюстрация загружена. Сохрани акцию, чтобы применить её.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Не удалось загрузить изображение");
     }
   }
 
@@ -446,6 +557,217 @@ function AdminCommerce() {
         </section>
       )}
 
+      <section className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Промокоды и акции</h2>
+            <p className="text-sm text-muted-foreground">
+              Настройки скидок, баннера и статистики применений.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <select
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+              value={promotionDraft?.code ?? ""}
+              onChange={(event) =>
+                setPromotionDraft(
+                  data?.promotions.find((p) => p.code === event.target.value) ?? null,
+                )
+              }
+              aria-label="Выбрать промокод"
+            >
+              {!data?.promotions.length && <option value="">Новая акция</option>}
+              {data?.promotions.map((promo) => (
+                <option key={promo.code} value={promo.code}>
+                  {promo.code} · {promo.campaign_name}
+                </option>
+              ))}
+            </select>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                setPromotionDraft({
+                  code: "",
+                  campaign_name: "",
+                  discount_type: "fixed",
+                  discount_kopecks: 0,
+                  discount_percent: null,
+                  starts_at: new Date().toISOString(),
+                  expires_at: null,
+                  enabled: false,
+                  banner_enabled: false,
+                  banner_title: "",
+                  banner_subtitle: "",
+                  banner_image_path: null,
+                  max_uses: null,
+                  applied_users: 0,
+                  paid_orders: 0,
+                  discount_total_kopecks: 0,
+                })
+              }
+            >
+              Создать промокод
+            </Button>
+          </div>
+        </div>
+        {promotionDraft && (
+          <form
+            key={promotionDraft.code || "new-promotion"}
+            onSubmit={(event) => void savePromotion(event)}
+            className="grid gap-3 rounded-xl bg-primary/[0.03] p-3 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            <label className="space-y-1 text-sm font-medium">
+              Промокод
+              <Input name="promo-code" required maxLength={40} defaultValue={promotionDraft.code} />
+            </label>
+            <label className="space-y-1 text-sm font-medium">
+              Название акции
+              <Input
+                name="promo-name"
+                required
+                maxLength={120}
+                defaultValue={promotionDraft.campaign_name}
+              />
+            </label>
+            <label className="space-y-1 text-sm font-medium">
+              Тип скидки
+              <select
+                name="promo-type"
+                defaultValue={promotionDraft.discount_type}
+                className="h-10 w-full rounded-md border border-input bg-background px-3"
+              >
+                <option value="fixed">Фиксированная</option>
+                <option value="percent">Процентная</option>
+              </select>
+            </label>
+            <label className="space-y-1 text-sm font-medium">
+              Скидка, ₽ (для фиксированной)
+              <Input
+                name="promo-discount-rubles"
+                type="number"
+                min="1"
+                step="1"
+                defaultValue={
+                  promotionDraft.discount_kopecks ? promotionDraft.discount_kopecks / 100 : ""
+                }
+              />
+            </label>
+            <label className="space-y-1 text-sm font-medium">
+              Скидка, % (для процентной)
+              <Input
+                name="promo-discount-percent"
+                type="number"
+                min="1"
+                max="99"
+                step="1"
+                defaultValue={promotionDraft.discount_percent ?? ""}
+              />
+            </label>
+            <label className="space-y-1 text-sm font-medium">
+              Начало акции (Москва)
+              <Input
+                name="promo-start"
+                type="datetime-local"
+                required
+                defaultValue={moscowDateTimeInput(promotionDraft.starts_at)}
+              />
+            </label>
+            <label className="space-y-1 text-sm font-medium">
+              Окончание (Москва)
+              <Input
+                name="promo-end"
+                type="datetime-local"
+                defaultValue={moscowDateTimeInput(promotionDraft.expires_at)}
+              />
+            </label>
+            <label className="space-y-1 text-sm font-medium">
+              Максимум применений
+              <Input
+                name="promo-max-uses"
+                type="number"
+                min="1"
+                step="1"
+                placeholder="Без ограничений"
+                defaultValue={promotionDraft.max_uses ?? ""}
+              />
+            </label>
+            <label className="space-y-1 text-sm font-medium lg:col-span-2">
+              Заголовок баннера
+              <Input
+                name="promo-title"
+                maxLength={180}
+                defaultValue={promotionDraft.banner_title}
+              />
+            </label>
+            <label className="space-y-1 text-sm font-medium lg:col-span-2">
+              Подзаголовок баннера
+              <Input
+                name="promo-subtitle"
+                maxLength={240}
+                defaultValue={promotionDraft.banner_subtitle}
+              />
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input name="promo-enabled" type="checkbox" defaultChecked={promotionDraft.enabled} />
+              Промокод включён
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                name="promo-banner-enabled"
+                type="checkbox"
+                defaultChecked={promotionDraft.banner_enabled}
+              />
+              Показывать баннер
+            </label>
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium">
+                <ImagePlus className="h-4 w-4 text-primary" />
+                Загрузить иллюстрацию
+                <input
+                  className="sr-only"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(event) => void uploadPromotionImage(event.target.files?.[0])}
+                />
+              </label>
+              {promotionDraft.banner_image_path && (
+                <img
+                  src={promotionDraft.banner_image_path}
+                  alt="Предпросмотр иллюстрации акции"
+                  className="h-12 w-24 rounded-lg border object-cover"
+                />
+              )}
+              <Button type="submit" size="sm" disabled={savingPromotion}>
+                {savingPromotion ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                Сохранить акцию
+              </Button>
+            </div>
+          </form>
+        )}
+        {data?.promotions.length ? (
+          <div className="grid gap-2 sm:grid-cols-3">
+            {data.promotions.map((promo) => (
+              <article key={promo.code} className="rounded-lg border border-border p-3 text-sm">
+                <p className="font-semibold">
+                  {promo.code} · {promo.enabled ? "Включён" : "Отключён"}
+                </p>
+                <p className="mt-1 text-muted-foreground">
+                  Применили: {promo.applied_users} · Оплачено: {promo.paid_orders}
+                </p>
+                <p className="text-muted-foreground">
+                  Скидок выдано: {rubles(promo.discount_total_kopecks)}
+                </p>
+              </article>
+            ))}
+          </div>
+        ) : null}
+      </section>
+
       <div className="space-y-4">
         <section className="grid gap-3 sm:grid-cols-3">
           <MetricCard icon={<ShoppingCart />} title="Заказов" value={data?.counts.total ?? 0} />
@@ -568,7 +890,19 @@ function AdminCommerce() {
                     </td>
                     <td className="px-3 py-3">{commerceOrderFormat(order.format)}</td>
                     <td className="px-3 py-3 font-medium tabular-nums">
-                      {rubles(order.total_kopecks)}
+                      {order.discount_kopecks > 0 ? (
+                        <div className="space-y-0.5">
+                          <div className="text-xs text-muted-foreground">
+                            {rubles(order.price_kopecks)}
+                          </div>
+                          <div className="text-xs font-medium text-primary">
+                            {order.promo_code} · −{rubles(order.discount_kopecks)}
+                          </div>
+                          <div>{rubles(order.total_kopecks)}</div>
+                        </div>
+                      ) : (
+                        rubles(order.total_kopecks)
+                      )}
                     </td>
                     <td className="px-3 py-3">
                       <StatusBadge kind="payment" value={order.status} />
@@ -682,6 +1016,10 @@ function AdminCommerce() {
                     value={commerceOrderFormat(selectedOrder.format)}
                   />
                   <Detail label="Сумма заказа" value={rubles(selectedOrder.total_kopecks)} />
+                  <Detail
+                    label="Первоначальная стоимость"
+                    value={rubles(selectedOrder.price_kopecks)}
+                  />
                   <Detail label="Дата создания" value={dateTime(selectedOrder.created_at)} />
                   <Detail
                     label="Способ оплаты"
@@ -695,6 +1033,9 @@ function AdminCommerce() {
                   />
                   {selectedOrder.discount_kopecks > 0 && (
                     <Detail label="Скидка" value={rubles(selectedOrder.discount_kopecks)} />
+                  )}
+                  {selectedOrder.promo_code && (
+                    <Detail label="Промокод" value={selectedOrder.promo_code} />
                   )}
                   {selectedOrder.bank_reference && (
                     <Detail label="Номер перевода" value={selectedOrder.bank_reference} />

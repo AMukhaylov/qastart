@@ -9,6 +9,7 @@ import {
   type SiteActivityType,
 } from "@/lib/site-activity";
 import { recordSiteActivity } from "@/server/site-activity.functions";
+import { COOKIE_CONSENT_CHANGE_EVENT, hasOptionalTrackingConsent } from "@/lib/cookie-consent";
 
 export function SiteActivityTracker() {
   const router = useRouter();
@@ -25,6 +26,7 @@ export function SiteActivityTracker() {
       targetPath?: string | null,
     ) => {
       if (!pagePath || pagePath.startsWith("/admin")) return;
+      if (!hasOptionalTrackingConsent()) return;
       if (eventType === "page_view" && lastPathRef.current === pagePath) return;
       if (eventType === "page_view") lastPathRef.current = pagePath;
       try {
@@ -54,9 +56,17 @@ export function SiteActivityTracker() {
     };
 
     reportCurrentPage(router.state.location.pathname);
-    return router.subscribe("onResolved", ({ hrefChanged, toLocation }) => {
+    const unsubscribe = router.subscribe("onResolved", ({ hrefChanged, toLocation }) => {
       if (hrefChanged) reportCurrentPage(toLocation.pathname);
     });
+    const consentChanged = () => {
+      if (hasOptionalTrackingConsent()) reportCurrentPage(router.state.location.pathname);
+    };
+    window.addEventListener(COOKIE_CONSENT_CHANGE_EVENT, consentChanged);
+    return () => {
+      unsubscribe();
+      window.removeEventListener(COOKIE_CONSENT_CHANGE_EVENT, consentChanged);
+    };
   }, [loading, rolesLoading, router, record]);
 
   useEffect(() => {

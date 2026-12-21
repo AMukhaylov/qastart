@@ -74,13 +74,13 @@ def test_legal_pages_link_home_and_contacts_offer_working_channels(page):
     expect(vk_link).to_have_attribute("href", "https://vk.ru/qa_school")
 
 
-def test_privacy_page_has_responsive_toc_and_print_action(page):
+def test_privacy_page_has_responsive_toc_without_print_action(page):
     page.set_viewport_size({"width": 390, "height": 844})
     response = page.goto("/privacy", wait_until="domcontentloaded")
 
     assert response and response.status == 200
     expect(page.get_by_role("heading", name="Политика конфиденциальности")).to_be_visible()
-    expect(page.get_by_role("button", name="Печать")).to_be_visible()
+    expect(page.get_by_role("button", name="Печать")).to_have_count(0)
     expect(page.get_by_role("link", name="На главную")).to_be_visible()
 
     toc = page.get_by_role("navigation", name="Содержание политики")
@@ -90,6 +90,21 @@ def test_privacy_page_has_responsive_toc_and_print_action(page):
     expect(toc.get_by_role("link", name=re.compile("Оплата обучения"))).to_have_attribute(
         "aria-current", "location"
     )
+
+
+def test_offer_has_document_navigation_and_archived_edition(page):
+    page.set_viewport_size({"width": 390, "height": 844})
+    response = page.goto("/offer", wait_until="domcontentloaded")
+    assert response and response.status == 200
+
+    toc = page.get_by_role("navigation", name="Содержание оферты")
+    expect(toc.get_by_role("link")).to_have_count(10)
+    expect(page.get_by_role("button", name="Печать")).to_be_visible()
+    expect(page.get_by_role("heading", name=re.compile(r"7\. Отказ от услуг"))).to_be_attached()
+    archive_link = page.get_by_role("link", name="Предыдущая редакция от 25 августа 2026 года")
+    archive_link.click()
+    expect(page).to_have_url(re.compile(r"/offer-archive$"))
+    expect(page.get_by_text("Стоимость курса составляет 5 000", exact=False)).to_be_visible()
 
 
 def test_homepage_is_usable_on_mobile(page, browser_supabase_config):

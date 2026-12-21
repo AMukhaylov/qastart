@@ -13,18 +13,9 @@ import { AuthProvider } from "@/hooks/use-auth";
 import { Toaster } from "@/components/ui/sonner";
 import { HolidayGarland } from "@/components/holiday-garland";
 import { SiteActivityTracker } from "@/components/site-activity-tracker";
+import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { VK_PIXEL_ID } from "@/lib/vk-pixel";
-const VK_PIXEL_BASE_CODE = `
-var _tmr = window._tmr || (window._tmr = []);
-_tmr.push({id: "${VK_PIXEL_ID}", type: "pageView", start: (new Date()).getTime()});
-(function (d, w, id) {
-  if (d.getElementById(id)) return;
-  var ts = d.createElement("script"); ts.type = "text/javascript"; ts.async = true; ts.id = id;
-  ts.src = "https://top-fwz1.mail.ru/js/code.js";
-  var f = function () {var s = d.getElementsByTagName("script")[0]; s.parentNode.insertBefore(ts, s);};
-  if (w.opera == "[object Opera]") { d.addEventListener("DOMContentLoaded", f, false); } else { f(); }
-})(document, window, "tmr-code");
-`;
+import { COOKIE_CONSENT_CHANGE_EVENT, hasOptionalTrackingConsent } from "@/lib/cookie-consent";
 
 function NotFoundComponent() {
   return (
@@ -97,18 +88,8 @@ function RootShell({ children }: { children: React.ReactNode }) {
     <html lang="ru">
       <head>
         <HeadContent />
-        <script type="text/javascript" dangerouslySetInnerHTML={{ __html: VK_PIXEL_BASE_CODE }} />
       </head>
       <body>
-        <noscript>
-          <div>
-            <img
-              src={`https://top-fwz1.mail.ru/counter?id=${VK_PIXEL_ID};js=na`}
-              style={{ position: "absolute", left: "-9999px" }}
-              alt="Top.Mail.Ru"
-            />
-          </div>
-        </noscript>
         {children}
         <Scripts />
       </body>
@@ -120,8 +101,10 @@ function RootComponent() {
   return (
     <AuthProvider>
       <SiteActivityTracker />
+      <OptionalTrackingScripts />
       <VkPixelPageViews />
       <Outlet />
+      <CookieConsentBanner />
       <Toaster richColors position="top-center" />
     </AuthProvider>
   );
@@ -133,12 +116,49 @@ function VkPixelPageViews() {
   useEffect(
     () =>
       router.subscribe("onResolved", ({ hrefChanged, toLocation }) => {
-        if (!hrefChanged) return;
+        if (!hrefChanged || !hasOptionalTrackingConsent()) return;
         const queue = window._tmr ?? (window._tmr = []);
         queue.push({ id: VK_PIXEL_ID, type: "pageView", url: toLocation.href });
       }),
     [router],
   );
 
+  return null;
+}
+
+function OptionalTrackingScripts() {
+  useEffect(() => {
+    const sync = () => {
+      if (hasOptionalTrackingConsent()) {
+        if (!document.getElementById("tmr-code")) {
+          const queue = window._tmr ?? (window._tmr = []);
+          queue.push({ id: VK_PIXEL_ID, type: "pageView", start: Date.now() });
+          const script = document.createElement("script");
+          script.id = "tmr-code";
+          script.async = true;
+          script.src = "https://top-fwz1.mail.ru/js/code.js";
+          document.head.appendChild(script);
+        }
+        return;
+      }
+      document.getElementById("tmr-code")?.remove();
+      if (window._tmr) window._tmr.length = 0;
+      const domains = [
+        "",
+        `; domain=${window.location.hostname}`,
+        `; domain=.${window.location.hostname}`,
+      ];
+      for (const cookie of document.cookie.split(";")) {
+        const name = cookie.split("=")[0]?.trim();
+        if (!name || !/^(_tmr|tmr|topmailru)/i.test(name)) continue;
+        for (const domain of domains) {
+          document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${domain}`;
+        }
+      }
+    };
+    sync();
+    window.addEventListener(COOKIE_CONSENT_CHANGE_EVENT, sync);
+    return () => window.removeEventListener(COOKIE_CONSENT_CHANGE_EVENT, sync);
+  }, []);
   return null;
 }

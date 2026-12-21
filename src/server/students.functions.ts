@@ -228,7 +228,9 @@ export const listAdminStudentsOverview = createServerFn({ method: "POST" })
         .maybeSingle(),
       (supabaseAdmin as any)
         .from("course_payment_requests")
-        .select("id,user_id,status,created_at")
+        .select(
+          "id,user_id,status,created_at,price_kopecks,discount_kopecks,total_kopecks,promo_code",
+        )
         .eq("status", "awaiting_confirmation")
         .order("created_at", { ascending: false }),
     ]);

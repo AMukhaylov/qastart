@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { createClient } from "@supabase/supabase-js";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
@@ -23,6 +24,7 @@ const input = z
       }),
     passwordConfirmation: z.string().min(1, "Повтори пароль."),
     consent: z.literal(true),
+    promoCode: z.string().trim().max(40).optional(),
   })
   .refine((data) => data.password === data.passwordConfirmation, {
     message: "Пароли не совпадают.",
@@ -49,6 +51,36 @@ export const registerStudent = createServerFn({ method: "POST" })
     } | null;
     if (!offer?.registration_enabled) {
       throw new Error("Самостоятельная регистрация временно закрыта.");
+    }
+
+    const promoCode = data.promoCode?.trim().toUpperCase() || null;
+    if (promoCode) {
+      // Recheck the campaign on the server. Client-side quotes are presentation only.
+      const db = supabaseAdmin as never as {
+        from: (name: string) => any;
+        rpc: (name: string, args: Record<string, unknown>) => any;
+      };
+      const { data: promo, error } = await db
+        .from("promotion_codes")
+        .select("code,enabled,starts_at,expires_at,max_uses")
+        .eq("code", promoCode)
+        .maybeSingle();
+      if (error) throw new Error("Не удалось проверить промокод. Попробуй ещё раз.");
+      if (
+        !promo?.enabled ||
+        Date.parse(promo.starts_at) > Date.now() ||
+        (promo.expires_at && Date.parse(promo.expires_at) <= Date.now())
+      ) {
+        throw new Error("Промокод недействителен или срок акции закончился.");
+      }
+      if (promo.max_uses != null) {
+        const { count, error: usageError } = await db
+          .from("promotion_code_applications")
+          .select("user_id", { count: "exact", head: true })
+          .eq("promo_code", promo.code);
+        if (usageError) throw new Error("Не удалось проверить промокод. Попробуй ещё раз.");
+        if ((count ?? 0) >= promo.max_uses) throw new Error("Лимит применений промокода исчерпан.");
+      }
     }
 
     // This RPC stores only a hash of the proxy-verified client IP and caps
@@ -119,7 +151,7 @@ export const registerStudent = createServerFn({ method: "POST" })
         contact: email,
         stage: "registered",
         consent_at: new Date().toISOString(),
-        source: { type: "self_service", privacy_version: "2026-12-11" },
+        source: { type: "self_service", privacy_version: "2026-12-11", promo_code: promoCode },
       } as never);
     if (acquisitionError) {
       await supabaseAdmin.auth.admin.deleteUser(created.user.id, false);
@@ -127,6 +159,22 @@ export const registerStudent = createServerFn({ method: "POST" })
       throw new Error(
         "Не получилось сохранить контакт для связи. Проверь данные и попробуй снова.",
       );
+    }
+
+    if (promoCode) {
+      const db = supabaseAdmin as never as {
+        from: (name: string) => any;
+        rpc: (name: string, args: Record<string, unknown>) => any;
+      };
+      const { error: applicationError } = await db.rpc("apply_promotion_code", {
+        p_user_id: created.user.id,
+        p_code: promoCode,
+      });
+      if (applicationError) {
+        await supabaseAdmin.auth.admin.deleteUser(created.user.id, false);
+        console.error("Self-service promotion application failed", applicationError);
+        throw new Error("Не получилось применить промокод к аккаунту. Попробуй ещё раз.");
+      }
     }
 
     const url = process.env.SUPABASE_URL;

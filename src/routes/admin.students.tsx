@@ -115,7 +115,15 @@ type Row = {
   access_kind: "paid" | "free_full" | "trial" | "none";
   paid_amount_kopecks: number | null;
   paid_at: string | null;
-  paymentRequest: { id: string; status: string; created_at: string } | null;
+  paymentRequest: {
+    id: string;
+    status: string;
+    created_at: string;
+    price_kopecks: number;
+    discount_kopecks: number;
+    total_kopecks: number;
+    promo_code: string | null;
+  } | null;
 };
 type Certificate = {
   id: string;
@@ -535,7 +543,7 @@ function AdminStudents() {
   async function updatePayment(row: Row, paid: boolean) {
     if (!session?.access_token) return;
     const prompt = paid
-      ? `Подтверди получение оплаты за полный курс от ${row.full_name ?? row.login}. Сумма будет взята из настроек курса.`
+      ? `Подтверди получение оплаты за полный курс от ${row.full_name ?? row.login}${row.paymentRequest ? `. К оплате: ${(row.paymentRequest.total_kopecks / 100).toLocaleString("ru-RU")} ₽.` : ". Сумма будет взята из настроек курса."}`
       : `Снять отметку оплаты и отозвать полный доступ у ${row.full_name ?? row.login}? Действие сохранится в истории.`;
     if (!window.confirm(prompt)) return;
     setSaving(true);
@@ -1835,6 +1843,17 @@ function AdminStudents() {
                               <div className="space-y-1">
                                 <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
                                   Оплата на проверке
+                                </span>
+                                <span className="block text-xs text-muted-foreground">
+                                  {row.paymentRequest.discount_kopecks > 0
+                                    ? `${(row.paymentRequest.price_kopecks / 100).toLocaleString("ru-RU")} ₽ − ${(row.paymentRequest.discount_kopecks / 100).toLocaleString("ru-RU")} ₽${row.paymentRequest.promo_code ? ` · ${row.paymentRequest.promo_code}` : ""} = `
+                                    : "К оплате: "}
+                                  <strong>
+                                    {(row.paymentRequest.total_kopecks / 100).toLocaleString(
+                                      "ru-RU",
+                                    )}{" "}
+                                    ₽
+                                  </strong>
                                 </span>
                                 <Button
                                   type="button"
