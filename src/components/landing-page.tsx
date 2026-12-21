@@ -13,6 +13,7 @@ import {
   Target,
   CheckCircle2,
   Heart,
+  HeartHandshake,
   CalendarDays,
   X,
   Sprout,
@@ -585,8 +586,13 @@ export function PublicLandingPage({
               title="Всё для старта в QA"
               subtitle="Понятный путь от первого урока до итоговой проверки знаний."
             />
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
               {[
+                {
+                  icon: HeartHandshake,
+                  title: "Индивидуальный курс",
+                  desc: "Начинай обучение в удобное время, без ожидания набора группы.",
+                },
                 {
                   icon: PlayCircle,
                   title: "14 уроков",
