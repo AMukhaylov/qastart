@@ -1307,7 +1307,7 @@ function NewYearPromotionDialog({
           />
           <span
             aria-hidden="true"
-            className="absolute right-3 top-3 z-10 h-12 w-12 rounded-full bg-[#ece7ff] sm:right-5 sm:top-5"
+            className="absolute left-[95.5%] top-[15.8%] z-10 h-[72px] w-[72px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ece7ff]"
           />
           <DialogClose
             aria-label="Закрыть новогоднюю акцию"
