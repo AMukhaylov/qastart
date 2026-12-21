@@ -24,9 +24,11 @@ function scrollToHomeSection(event: MouseEvent<HTMLAnchorElement>, sectionId: st
 export function SiteHeader({
   showPublicNavigation = true,
   showLoginButton = false,
+  showHomeButton = false,
 }: {
   showPublicNavigation?: boolean;
   showLoginButton?: boolean;
+  showHomeButton?: boolean;
 }) {
   const { user, signOut, isAdmin } = useAuth();
   const [profile, setProfile] = useState<{
@@ -63,6 +65,14 @@ export function SiteHeader({
       <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/65 backdrop-blur-xl">
         <div className="container-page flex h-16 items-center justify-between">
           <BrandLogo />
+
+          {showHomeButton && (
+            <Button asChild variant="ghost" size="sm" className="ml-auto gap-2">
+              <Link to="/">
+                <Home className="h-4 w-4" /> На главную
+              </Link>
+            </Button>
+          )}
 
           {!user && showPublicNavigation && (
             <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-muted-foreground">
