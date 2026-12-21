@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PublicLandingPage } from "@/components/landing-page";
+import { HomeExperimentPage } from "@/components/home-experiment-page";
 import { publicSeo } from "@/lib/seo";
 
 export const Route = createFileRoute("/home")({
@@ -14,5 +14,5 @@ export const Route = createFileRoute("/home")({
 });
 
 function HomePage() {
-  return <PublicLandingPage redirectAuthenticated={false} />;
+  return <HomeExperimentPage />;
 }
