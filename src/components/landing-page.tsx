@@ -909,8 +909,8 @@ export function PublicLandingPage({
                 Попробовать бесплатно
               </span>
             </p>
-            <div className="mx-auto grid max-w-6xl gap-5 rounded-[2rem] bg-gradient-to-br from-primary via-primary to-[#3925dc] p-4 text-primary-foreground shadow-xl shadow-primary/20 sm:p-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-stretch lg:gap-8 lg:p-8">
-              <div className="flex min-w-0 flex-col items-center justify-center px-2 py-2 text-center sm:px-5 lg:items-center lg:justify-start lg:px-3 lg:pt-12">
+            <div className="mx-auto grid max-w-6xl gap-5 rounded-[2rem] bg-gradient-to-br from-primary via-primary to-[#3925dc] p-4 text-primary-foreground shadow-xl shadow-primary/20 sm:p-6 lg:grid-cols-2 lg:items-center lg:gap-8 lg:p-8">
+              <div className="flex min-w-0 flex-col items-center justify-center px-2 py-2 text-center sm:px-5 lg:px-3">
                 <h2 className="max-w-xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">
                   «Большие перемены начинаются с маленьких шагов!»
                 </h2>
@@ -921,7 +921,7 @@ export function PublicLandingPage({
                   <img
                     src="/images/archie-learning-path-portrait.png"
                     alt="Арчи приглашает начать обучение и показывает путь к первому уроку"
-                    className="max-h-[34rem] w-full max-w-[36rem] object-contain"
+                    className="max-h-[27.2rem] w-full max-w-[28.8rem] object-contain"
                     loading="lazy"
                     decoding="async"
                   />
@@ -932,19 +932,17 @@ export function PublicLandingPage({
                 className="min-w-0 scroll-mt-36 rounded-[1.5rem] border-2 border-primary/40 bg-white p-4 text-foreground shadow-lg shadow-slate-950/10 sm:p-5 lg:p-5"
               >
                 <h2 className="mb-2 text-center font-display text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
-                  {credentials ? "Ты в QA Start!" : "Форма регистрации"}
+                  {credentials ? "Ты в QA Start!" : "Регистрация"}
                 </h2>
                 <p className="mt-1 text-center font-sans text-base leading-6 text-muted-foreground">
                   {credentials ? (
                     "Аккаунт создан, ты уже вошёл. Сохрани логин и пароль — они понадобятся для следующих входов."
                   ) : (
                     <>
-                      <span className="block">
-                        Создай аккаунт, познакомься с платформой и пройди первый урок
+                      <span>
+                        Создай аккаунт, познакомься с платформой и пройди первый урок{" "}
+                        <strong className="font-semibold">БЕСПЛАТНО</strong>
                       </span>
-                      <strong className="mt-1 block text-2xl font-black uppercase tracking-wide text-foreground sm:text-3xl">
-                        БЕСПЛАТНО!
-                      </strong>
                     </>
                   )}
                 </p>
