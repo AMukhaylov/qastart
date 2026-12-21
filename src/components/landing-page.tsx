@@ -1312,9 +1312,13 @@ function NewYearPromotionDialog({
             alt="Арчи в новогодней шапке поздравляет с праздником рядом с ёлкой и подарками"
             className="block aspect-[2.9/1] w-full object-cover object-center"
           />
+          <span
+            aria-hidden="true"
+            className="absolute right-3 top-3 z-10 h-12 w-12 rounded-full bg-[#ece7ff] sm:right-5 sm:top-5"
+          />
           <DialogClose
             aria-label="Закрыть новогоднюю акцию"
-            className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-foreground shadow-md transition hover:scale-105 sm:right-5 sm:top-5 sm:h-12 sm:w-12"
+            className="absolute right-3 top-3 z-20 flex h-12 w-12 items-center justify-center rounded-full bg-white text-foreground shadow-md transition hover:scale-105 sm:right-5 sm:top-5"
           >
             <X className="h-5 w-5 sm:h-6 sm:w-6" />
           </DialogClose>
