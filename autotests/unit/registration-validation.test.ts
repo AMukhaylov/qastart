@@ -7,10 +7,8 @@ import {
 
 const validRegistration: RegistrationValues = {
   firstName: "Анна",
-  lastName: "Иванова",
   email: "anna@example.com",
   password: "secure-pass-123",
-  passwordConfirmation: "secure-pass-123",
   consent: true,
 };
 
@@ -26,12 +24,10 @@ test("requires a valid recovery email", () => {
   assert.ok(validateRegistration({ ...validRegistration, email: "not-an-email" }).email);
 });
 
-test("requires a password confirmation and privacy consent", () => {
+test("accepts one password field and requires privacy consent", () => {
   const errors = validateRegistration({
     ...validRegistration,
-    passwordConfirmation: "",
     consent: false,
   });
-  assert.ok(errors.passwordConfirmation);
   assert.ok(errors.consent);
 });

@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import {
   getProfileCourseAccess,
   updatePresetAvatarForCurrentUser,
+  updateProfileNameForCurrentUser,
 } from "@/server/profile.functions";
 
 export const Route = createFileRoute("/profile")({ component: ProfilePage });
@@ -49,6 +50,9 @@ function ProfilePage() {
   const [avatarDialogOpen, setAvatarDialogOpen] = useState(false);
   const [selectedAvatarId, setSelectedAvatarId] = useState<string | null>(null);
   const [recoveryEmailBusy, setRecoveryEmailBusy] = useState(false);
+  const [firstNameDraft, setFirstNameDraft] = useState("");
+  const [lastNameDraft, setLastNameDraft] = useState("");
+  const [nameSaving, setNameSaving] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) void navigate({ to: "/auth" });
@@ -104,6 +108,31 @@ function ProfilePage() {
       ? accountEmail
       : null;
   const selectedAvatar = AVATAR_PRESETS.find((preset) => preset.id === selectedAvatarId) ?? null;
+
+  useEffect(() => {
+    setFirstNameDraft(firstName);
+    setLastNameDraft(lastName);
+  }, [firstName, lastName]);
+
+  async function saveName() {
+    if (!session?.access_token) return;
+    setNameSaving(true);
+    try {
+      const result = await updateProfileNameForCurrentUser({
+        data: {
+          accessToken: session.access_token,
+          firstName: firstNameDraft,
+          lastName: lastNameDraft,
+        },
+      });
+      setProfile((current) => (current ? { ...current, full_name: result.full_name } : current));
+      toast.success("Личные данные сохранены");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Не удалось сохранить личные данные");
+    } finally {
+      setNameSaving(false);
+    }
+  }
 
   function openAvatarDialog() {
     const currentPreset = AVATAR_PRESETS.find((preset) => preset.imageUrl === profile?.avatar_url);
@@ -267,9 +296,38 @@ function ProfilePage() {
           <div className="grid min-w-0 gap-4">
             <section className="rounded-3xl border border-primary/15 bg-card/95 p-5 shadow-[var(--shadow-soft)] sm:p-6">
               <h2 className="font-display text-2xl font-extrabold tracking-tight">Личные данные</h2>
-              <dl className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
-                <DataRow label="Имя" value={firstName || "Не указано"} />
-                <DataRow label="Фамилия" value={lastName || "Не указана"} />
+              <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
+                <label className="grid gap-1.5 text-sm text-muted-foreground">
+                  Имя
+                  <input
+                    value={firstNameDraft}
+                    onChange={(event) => setFirstNameDraft(event.target.value)}
+                    maxLength={80}
+                    className="h-11 rounded-xl border border-input bg-background px-3 text-base text-foreground shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                </label>
+                <label className="grid gap-1.5 text-sm text-muted-foreground">
+                  Фамилия
+                  <input
+                    value={lastNameDraft}
+                    onChange={(event) => setLastNameDraft(event.target.value)}
+                    maxLength={80}
+                    placeholder="Можно заполнить позже"
+                    className="h-11 rounded-xl border border-input bg-background px-3 text-base text-foreground shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                </label>
+                <Button
+                  type="button"
+                  variant="hero"
+                  className="w-full sm:col-span-2 sm:w-fit"
+                  onClick={() => void saveName()}
+                  disabled={nameSaving || !firstNameDraft.trim()}
+                >
+                  {nameSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Сохранить имя и фамилию
+                </Button>
+              </div>
+              <dl className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
                 <DataRow
                   label="Логин"
                   value={profile?.login ?? (profileLoading ? "Загрузка…" : "Не указан")}

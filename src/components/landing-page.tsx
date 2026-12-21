@@ -85,8 +85,8 @@ const REGISTRATION_BENEFITS = [
     alt: "Наставник разбирает с Арчи проверенное задание",
   },
   {
-    title: "Две индивидуальные консультации.",
-    description: "Две личные онлайн-встречи по 60 минут, посвящённые твоим вопросам и развитию.",
+    title: "Индивидуальная консультация.",
+    description: "Одна личная онлайн-встреча по 60 минут, посвящённая твоим вопросам и развитию.",
     image: "/images/register-benefits/consultations.webp",
     alt: "Арчи участвует в онлайн-консультациях и планирует время встречи",
   },
@@ -210,12 +210,9 @@ export function PublicLandingPage({
   const { user, loading: authLoading } = useAuth();
   const [offer, setOffer] = useState<Awaited<ReturnType<typeof getPublicCourseOffer>> | null>(null);
   const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<RegistrationErrors>({});
   const [submitError, setSubmitError] = useState("");
@@ -386,10 +383,8 @@ export function PublicLandingPage({
 
     const values: RegistrationValues = {
       firstName,
-      lastName,
       email,
       password,
-      passwordConfirmation,
       consent,
     };
     const validationErrors = validateRegistration(values);
@@ -401,10 +396,8 @@ export function PublicLandingPage({
       const result = await registerStudent({
         data: {
           firstName: firstName.trim(),
-          lastName: lastName.trim(),
           email: email.trim().toLowerCase(),
           password,
-          passwordConfirmation,
           consent: true,
           ...(promoQuote ? { promoCode: promoQuote.code } : {}),
         },
@@ -600,7 +593,7 @@ export function PublicLandingPage({
                 },
                 {
                   icon: Video,
-                  title: "2 встречи",
+                  title: "1 консультация",
                   desc: "Разберём вопросы и сложные темы вместе.",
                 },
                 {
@@ -994,7 +987,7 @@ export function PublicLandingPage({
                       noValidate
                       className="mt-6 grid gap-x-5 gap-y-4 text-foreground sm:grid-cols-2"
                     >
-                      <div className="space-y-2">
+                      <div className="space-y-2 sm:col-span-2">
                         <Label htmlFor="first">Имя</Label>
                         <Input
                           id="first"
@@ -1013,28 +1006,6 @@ export function PublicLandingPage({
                         {errors.firstName && (
                           <p id="first-error" className="text-sm text-destructive" role="alert">
                             {errors.firstName}
-                          </p>
-                        )}
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="last">Фамилия</Label>
-                        <Input
-                          id="last"
-                          autoComplete="family-name"
-                          maxLength={60}
-                          required
-                          className="h-11 rounded-xl border-slate-200 bg-white text-slate-950 placeholder:text-slate-400 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
-                          aria-invalid={Boolean(errors.lastName)}
-                          aria-describedby={errors.lastName ? "last-error" : undefined}
-                          value={lastName}
-                          onChange={(event) => {
-                            setLastName(event.target.value);
-                            updateField("lastName");
-                          }}
-                        />
-                        {errors.lastName && (
-                          <p id="last-error" className="text-sm text-destructive" role="alert">
-                            {errors.lastName}
                           </p>
                         )}
                       </div>
@@ -1064,7 +1035,7 @@ export function PublicLandingPage({
                           </p>
                         )}
                       </div>
-                      <div className="space-y-2">
+                      <div className="space-y-2 sm:col-span-2">
                         <Label htmlFor="password">Пароль</Label>
                         <div className="relative">
                           <Input
@@ -1080,7 +1051,6 @@ export function PublicLandingPage({
                             onChange={(event) => {
                               setPassword(event.target.value);
                               updateField("password");
-                              updateField("passwordConfirmation");
                             }}
                           />
                           <button
@@ -1099,53 +1069,6 @@ export function PublicLandingPage({
                         {errors.password && (
                           <p id="password-error" className="text-sm text-destructive" role="alert">
                             {errors.password}
-                          </p>
-                        )}
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="password-confirmation">Повтори пароль</Label>
-                        <div className="relative">
-                          <Input
-                            id="password-confirmation"
-                            type={showPasswordConfirmation ? "text" : "password"}
-                            autoComplete="new-password"
-                            maxLength={72}
-                            required
-                            className="h-11 rounded-xl border-slate-200 bg-white pr-12 text-slate-950 placeholder:text-slate-400 shadow-sm transition-shadow focus-visible:shadow-md focus-visible:shadow-primary/10"
-                            aria-invalid={Boolean(errors.passwordConfirmation)}
-                            aria-describedby={
-                              errors.passwordConfirmation
-                                ? "password-confirmation-error"
-                                : undefined
-                            }
-                            value={passwordConfirmation}
-                            onChange={(event) => {
-                              setPasswordConfirmation(event.target.value);
-                              updateField("passwordConfirmation");
-                            }}
-                          />
-                          <button
-                            type="button"
-                            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-500 hover:text-slate-900"
-                            aria-label={
-                              showPasswordConfirmation ? "Скрыть пароль" : "Показать пароль"
-                            }
-                            onClick={() => setShowPasswordConfirmation((visible) => !visible)}
-                          >
-                            {showPasswordConfirmation ? (
-                              <EyeOff className="h-4 w-4" />
-                            ) : (
-                              <Eye className="h-4 w-4" />
-                            )}
-                          </button>
-                        </div>
-                        {errors.passwordConfirmation && (
-                          <p
-                            id="password-confirmation-error"
-                            className="text-sm text-destructive"
-                            role="alert"
-                          >
-                            {errors.passwordConfirmation}
                           </p>
                         )}
                       </div>

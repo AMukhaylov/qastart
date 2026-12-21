@@ -6,30 +6,24 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { notifyAdminsStudentRegistered } from "./notifications.server";
 
-const input = z
-  .object({
-    firstName: z.string().trim().min(2, "Укажи имя (не короче 2 символов).").max(60),
-    lastName: z.string().trim().min(2, "Укажи фамилию (не короче 2 символов).").max(60),
-    email: z
-      .string()
-      .trim()
-      .toLowerCase()
-      .email("Укажи корректный email для восстановления пароля.")
-      .max(254),
-    password: z
-      .string()
-      .min(8, "Пароль должен быть не короче 8 символов.")
-      .refine((value) => new TextEncoder().encode(value).length <= 72, {
-        message: "Пароль должен занимать не больше 72 байт.",
-      }),
-    passwordConfirmation: z.string().min(1, "Повтори пароль."),
-    consent: z.literal(true),
-    promoCode: z.string().trim().max(40).optional(),
-  })
-  .refine((data) => data.password === data.passwordConfirmation, {
-    message: "Пароли не совпадают.",
-    path: ["passwordConfirmation"],
-  });
+const input = z.object({
+  firstName: z.string().trim().min(2, "Укажи имя (не короче 2 символов).").max(60),
+  lastName: z.string().trim().max(60).optional().default(""),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Укажи корректный email для восстановления пароля.")
+    .max(254),
+  password: z
+    .string()
+    .min(8, "Пароль должен быть не короче 8 символов.")
+    .refine((value) => new TextEncoder().encode(value).length <= 72, {
+      message: "Пароль должен занимать не больше 72 байт.",
+    }),
+  consent: z.literal(true),
+  promoCode: z.string().trim().max(40).optional(),
+});
 
 function randomHex(bytes: number) {
   return Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (byte) =>

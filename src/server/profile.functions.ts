@@ -11,6 +11,25 @@ const updatePresetAvatarInput = z.object({
 });
 
 const profileAccessInput = z.object({ accessToken: z.string().min(20) });
+const updateProfileNameInput = z.object({
+  accessToken: z.string().min(20),
+  firstName: z.string().trim().min(1, "Укажи имя").max(80),
+  lastName: z.string().trim().max(80).optional().default(""),
+});
+
+export const updateProfileNameForCurrentUser = createServerFn({ method: "POST" })
+  .inputValidator((data) => updateProfileNameInput.parse(data))
+  .handler(async ({ data }) => {
+    const userId = await getUserIdForAccessToken(data.accessToken);
+    const fullName = [data.firstName, data.lastName].filter(Boolean).join(" ");
+    const { error } = await supabaseAdmin
+      .from("profiles")
+      .update({ full_name: fullName })
+      .eq("id", userId);
+
+    if (error) throw error;
+    return { full_name: fullName };
+  });
 
 export const getProfileCourseAccess = createServerFn({ method: "POST" })
   .inputValidator((data) => profileAccessInput.parse(data))

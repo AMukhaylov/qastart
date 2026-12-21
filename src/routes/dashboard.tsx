@@ -527,7 +527,7 @@ function Dashboard() {
             <ul className="grid content-start gap-2 rounded-2xl border border-primary/15 bg-card p-3 sm:p-4">
               {[
                 { icon: BookOpen, label: "Все 14 уроков и практические задания" },
-                { icon: Users, label: "2 личные консультации по 60 минут с QA-инженером" },
+                { icon: Users, label: "1 личная консультация по 60 минут с QA-инженером" },
                 { icon: ClipboardCheck, label: "9 домашних заданий с персональной проверкой" },
                 { icon: MessageCircle, label: "Поддержка наставника и Арчи" },
                 { icon: Award, label: "Сертификат после успешного прохождения" },
@@ -901,7 +901,7 @@ function Dashboard() {
                   <QrCode className="h-5 w-5" /> Продолжи обучение
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-white/90">
-                  Ещё 13 уроков и практика, проверка заданий и 2 личные консультации по 60 минут.
+                  Ещё 13 уроков и практика, проверка заданий и 1 личная консультация на 60 минут.
                 </p>
               </div>
               <div>
@@ -979,7 +979,7 @@ function Dashboard() {
                 {[
                   { icon: BookOpen, label: "14 интерактивных уроков" },
                   { icon: ClipboardCheck, label: "Персональная проверка заданий" },
-                  { icon: Video, label: "2 онлайн-встречи с наставником" },
+                  { icon: Video, label: "1 онлайн-консультация с наставником" },
                   { icon: Award, label: "Сертификат об успешном прохождении" },
                 ].map(({ icon: Icon, label }) => (
                   <li
