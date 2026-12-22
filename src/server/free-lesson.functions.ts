@@ -5,6 +5,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Json } from "@/integrations/supabase/types";
 import {
   ARCHIE_BASE_SYSTEM_PROMPT,
+  normalizeArchieMotivationMessages,
   buildSafeLessonContext,
   parseArchieAnswer,
   type ArchieProviderId,
@@ -13,6 +14,7 @@ import {
   decryptAPIKey,
   generateAIAnswer,
   loadArchieSettings,
+  normalizeFirstLessonGreetings,
   recordArchieRequest,
 } from "./archie-ai.server";
 import { getRolesForAccessToken } from "./admin-auth.server";
@@ -82,6 +84,23 @@ export const getPublicFreeLesson = createServerFn({ method: "GET" }).handler(asy
       ),
   };
 });
+
+export const getPublicFreeLessonArchieSettings = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const settings = await loadArchieSettings();
+    return {
+      enabled: settings.enabled,
+      name: settings.name,
+      subtitle: settings.subtitle,
+      firstLessonGreetings: normalizeFirstLessonGreetings(settings.first_lesson_greetings)
+        .filter((greeting) => greeting.enabled)
+        .map((greeting) => greeting.text),
+      motivationMessages: normalizeArchieMotivationMessages(settings.motivation_messages),
+      quickActionsEnabled: settings.quick_actions_enabled,
+      maxMessageLength: Math.min(settings.max_message_length, 1200),
+    };
+  },
+);
 
 export const recordFreeLessonEvent = createServerFn({ method: "POST" })
   .validator((data) => eventInput.parse(data))

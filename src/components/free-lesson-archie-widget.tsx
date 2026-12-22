@@ -1,12 +1,22 @@
-import { useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Bot, LoaderCircle, Send, X } from "lucide-react";
 import archieIdle from "@/assets/archie-idle-256.png";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  DEFAULT_ARCHIE_MOTIVATION_MESSAGES,
+  pickArchieGreetingMessage,
+  pickArchieMotivationMessage,
+  type ArchieMotivationMessages,
+} from "@/lib/archie";
 import { getActivityVisitorId } from "@/lib/site-activity";
-import { askFreeLessonArchie } from "@/server/free-lesson.functions";
+import {
+  askFreeLessonArchie,
+  getPublicFreeLessonArchieSettings,
+} from "@/server/free-lesson.functions";
 
 type Message = { role: "user" | "assistant"; content: string };
+type LessonProgress = { activeStep: number; totalSteps: number };
 
 const QUICK_ACTIONS = [
   { label: "Объясни проще", prompt: "Объясни проще, коротко и понятным языком." },
@@ -18,15 +28,123 @@ const QUICK_ACTIONS = [
   },
 ];
 
-const GREETING = "Привет! 👋 Я Арчи, твой ИИ-помощник. У тебя всё получится, а я помогу!";
+const FALLBACK_GREETING = "Привет! 👋 Я Арчи, твой ИИ-помощник. У тебя всё получится, а я помогу!";
+const IDLE_REMINDER_MS = 90_000;
+const IDLE_CHECK_MS = 15_000;
 
-export function FreeLessonArchieWidget() {
+export function FreeLessonArchieWidget({ progress }: { progress: LessonProgress }) {
   const [open, setOpen] = useState(false);
-  const [greetingVisible, setGreetingVisible] = useState(true);
+  const [greetingVisible, setGreetingVisible] = useState(false);
+  const [greeting, setGreeting] = useState(FALLBACK_GREETING);
+  const [name, setName] = useState("Арчи");
+  const [subtitle, setSubtitle] = useState("ИИ-помощник по уроку");
+  const [maxLength, setMaxLength] = useState(1200);
+  const [quickActionsEnabled, setQuickActionsEnabled] = useState(true);
+  const [motivationMessages, setMotivationMessages] = useState<ArchieMotivationMessages>(
+    DEFAULT_ARCHIE_MOTIVATION_MESSAGES,
+  );
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const lastActivityAt = useRef(Date.now());
+  const previousProgress = useRef(progress);
+  const midpointMessageShown = useRef(false);
+  const greetingTimeout = useRef<number | null>(null);
+
+  const showGreeting = useCallback((message: string, duration = 9000) => {
+    if (!message.trim()) return;
+    setGreeting(message);
+    setGreetingVisible(true);
+    if (greetingTimeout.current !== null) window.clearTimeout(greetingTimeout.current);
+    greetingTimeout.current = window.setTimeout(() => setGreetingVisible(false), duration);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void getPublicFreeLessonArchieSettings()
+      .then((settings) => {
+        if (!active) return;
+        setName(settings.name || "Арчи");
+        setSubtitle(settings.subtitle || "ИИ-помощник по уроку");
+        setQuickActionsEnabled(settings.quickActionsEnabled);
+        setMaxLength(settings.maxMessageLength);
+        setMotivationMessages(settings.motivationMessages as ArchieMotivationMessages);
+        const message = pickArchieGreetingMessage(
+          (settings.firstLessonGreetings ?? []).map((text) => ({ text, enabled: true })),
+          null,
+        );
+        showGreeting(message || FALLBACK_GREETING);
+        lastActivityAt.current = Date.now();
+      })
+      .catch(() => {
+        if (active) showGreeting(FALLBACK_GREETING);
+      });
+    return () => {
+      active = false;
+      if (greetingTimeout.current !== null) window.clearTimeout(greetingTimeout.current);
+    };
+  }, [showGreeting]);
+
+  useEffect(() => {
+    const previous = previousProgress.current;
+    previousProgress.current = progress;
+    if (open || previous.totalSteps === 0 || progress.totalSteps === 0) return;
+    if (previous.activeStep >= 0 && progress.activeStep === -1) {
+      const visitorId = getActivityVisitorId(window.sessionStorage);
+      showGreeting(pickArchieMotivationMessage(motivationMessages, "lessonComplete", visitorId));
+      lastActivityAt.current = Date.now();
+      return;
+    }
+    if (progress.activeStep === previous.activeStep || progress.activeStep < 0) return;
+    const completedRatio = (previous.activeStep + 1) / progress.totalSteps;
+    const category =
+      completedRatio >= 0.5 && !midpointMessageShown.current ? "midLesson" : "encouragement";
+    if (category === "midLesson") midpointMessageShown.current = true;
+    showGreeting(
+      pickArchieMotivationMessage(
+        motivationMessages,
+        category,
+        `free-lesson-${category}:${progress.activeStep}:${progress.totalSteps}`,
+      ),
+    );
+    lastActivityAt.current = Date.now();
+  }, [motivationMessages, open, progress, showGreeting]);
+
+  useEffect(() => {
+    const markActivity = () => {
+      lastActivityAt.current = Date.now();
+    };
+    window.addEventListener("pointerdown", markActivity, { passive: true });
+    window.addEventListener("keydown", markActivity);
+    window.addEventListener("scroll", markActivity, { passive: true });
+    const timer = window.setInterval(() => {
+      if (open || document.visibilityState !== "visible") return;
+      if (Date.now() - lastActivityAt.current < IDLE_REMINDER_MS) return;
+      lastActivityAt.current = Date.now();
+      const visitorId = getActivityVisitorId(window.sessionStorage);
+      showGreeting(
+        pickArchieMotivationMessage(
+          motivationMessages,
+          "encouragement",
+          `free-lesson-reminder:${visitorId}:${Math.floor(Date.now() / IDLE_REMINDER_MS)}`,
+        ),
+      );
+    }, IDLE_CHECK_MS);
+    return () => {
+      window.removeEventListener("pointerdown", markActivity);
+      window.removeEventListener("keydown", markActivity);
+      window.removeEventListener("scroll", markActivity);
+      window.clearInterval(timer);
+    };
+  }, [motivationMessages, open, showGreeting]);
+
+  useEffect(
+    () => () => {
+      if (greetingTimeout.current !== null) window.clearTimeout(greetingTimeout.current);
+    },
+    [],
+  );
 
   async function sendMessage(text = draft) {
     const message = text.trim();
@@ -37,6 +155,7 @@ export function FreeLessonArchieWidget() {
     setDraft("");
     setError("");
     setGreetingVisible(false);
+    lastActivityAt.current = Date.now();
     setLoading(true);
     try {
       const visitorId = getActivityVisitorId(window.sessionStorage);
@@ -68,7 +187,7 @@ export function FreeLessonArchieWidget() {
           data-testid="free-lesson-archie-greeting"
           className="fixed bottom-20 right-20 z-[70] flex max-w-[min(13.5rem,calc(100vw-6rem))] items-start gap-2 rounded-2xl border border-primary/15 bg-card px-3.5 py-2.5 text-sm leading-snug text-foreground shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-300 sm:bottom-[5.75rem] sm:right-[6.25rem]"
         >
-          <span>{GREETING}</span>
+          <span>{greeting}</span>
           <button
             type="button"
             className="-mr-1 -mt-1 shrink-0 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -94,8 +213,8 @@ export function FreeLessonArchieWidget() {
               className="h-10 w-10 shrink-0 rounded-full shadow-sm ring-2 ring-background"
             />
             <div className="min-w-0 flex-1">
-              <h2 className="font-semibold leading-tight">Арчи</h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">ИИ-помощник по уроку</p>
+              <h2 className="font-semibold leading-tight">{name}</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
             </div>
             <Button
               type="button"
@@ -103,7 +222,10 @@ export function FreeLessonArchieWidget() {
               size="icon"
               className="h-8 w-8"
               aria-label="Свернуть чат Арчи"
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                setOpen(false);
+                lastActivityAt.current = Date.now();
+              }}
             >
               <X className="h-4 w-4" />
             </Button>
@@ -111,7 +233,7 @@ export function FreeLessonArchieWidget() {
 
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3.5 sm:p-4" aria-live="polite">
             <div className="max-w-[92%] rounded-2xl rounded-tl-sm bg-primary-soft/70 px-3.5 py-2.5 text-sm leading-relaxed">
-              {GREETING}
+              {greeting}
             </div>
             {messages.map((message, index) => (
               <div
@@ -137,28 +259,30 @@ export function FreeLessonArchieWidget() {
           </div>
 
           <div className="shrink-0 border-t border-border bg-background p-3">
-            <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
-              {QUICK_ACTIONS.map((action) => (
-                <Button
-                  key={action.label}
-                  type="button"
-                  variant="soft"
-                  size="sm"
-                  className="shrink-0 text-xs"
-                  disabled={loading}
-                  onClick={() => void sendMessage(action.prompt)}
-                >
-                  {action.label}
-                </Button>
-              ))}
-            </div>
+            {quickActionsEnabled && (
+              <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+                {QUICK_ACTIONS.map((action) => (
+                  <Button
+                    key={action.label}
+                    type="button"
+                    variant="soft"
+                    size="sm"
+                    className="shrink-0 text-xs"
+                    disabled={loading}
+                    onClick={() => void sendMessage(action.prompt)}
+                  >
+                    {action.label}
+                  </Button>
+                ))}
+              </div>
+            )}
             <div className="flex items-end gap-2">
               <Textarea
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={onInputKeyDown}
                 placeholder="Напиши вопрос…"
-                maxLength={1200}
+                maxLength={maxLength}
                 rows={2}
                 className="max-h-32 min-h-12 resize-y"
                 aria-label="Сообщение Арчи"
@@ -180,7 +304,7 @@ export function FreeLessonArchieWidget() {
             </div>
             {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
             <p className="mt-2 text-right text-xs text-muted-foreground">
-              {draft.length}/1200 · Enter — отправить, Shift+Enter — новая строка
+              {draft.length}/{maxLength} · Enter — отправить, Shift+Enter — новая строка
             </p>
           </div>
         </section>
@@ -193,6 +317,7 @@ export function FreeLessonArchieWidget() {
         onClick={() => {
           setOpen((value) => !value);
           setGreetingVisible(false);
+          lastActivityAt.current = Date.now();
         }}
         aria-label={open ? "Закрыть чат с Арчи" : "Спросить Арчи"}
         aria-expanded={open}
@@ -206,7 +331,7 @@ export function FreeLessonArchieWidget() {
         <span className="absolute bottom-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground sm:bottom-1 sm:right-1">
           {open ? <X className="h-3 w-3" /> : <Bot className="h-3 w-3" />}
         </span>
-        <span className="sr-only">Арчи, помощник бесплатного урока</span>
+        <span className="sr-only">{name}, помощник бесплатного урока</span>
       </button>
     </>
   );

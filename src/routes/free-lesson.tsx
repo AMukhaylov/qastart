@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { InteractiveLesson } from "@/components/interactive-lesson";
 import { FreeLessonRegistrationDialog } from "@/components/free-lesson-registration-dialog";
+import { FreeLessonArchieWidget } from "@/components/free-lesson-archie-widget";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { publicSeo } from "@/lib/seo";
@@ -41,6 +42,7 @@ function FreeLessonPage() {
   const [completedBlockIds, setCompletedBlockIds] = useState<Set<string>>(() => new Set());
   const [promoDialogOpen, setPromoDialogOpen] = useState(false);
   const [registrationDialogOpen, setRegistrationDialogOpen] = useState(false);
+  const [lessonProgress, setLessonProgress] = useState({ activeStep: 0, totalSteps: 0 });
   const [visitorId, setVisitorId] = useState<string | null>(null);
   const pageViewSent = useRef(false);
   const promoTriggered = useRef(false);
@@ -48,6 +50,11 @@ function FreeLessonPage() {
 
   const handleStepChange = useCallback(
     (activeStep: number, totalSteps: number) => {
+      setLessonProgress((current) =>
+        current.activeStep === activeStep && current.totalSteps === totalSteps
+          ? current
+          : { activeStep, totalSteps },
+      );
       if (totalSteps > 0 && activeStep === -1) {
         if (completionRecorded.current) return;
         completionRecorded.current = true;
@@ -158,6 +165,7 @@ function FreeLessonPage() {
         open={registrationDialogOpen}
         onOpenChange={setRegistrationDialogOpen}
       />
+      <FreeLessonArchieWidget progress={lessonProgress} />
       <section
         className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:pt-6"
         aria-label="Первый урок QA Start"
