@@ -34,7 +34,7 @@ const IDLE_CHECK_MS = 15_000;
 
 export function FreeLessonArchieWidget({ progress }: { progress: LessonProgress }) {
   const [open, setOpen] = useState(false);
-  const [greetingVisible, setGreetingVisible] = useState(false);
+  const [greetingVisible, setGreetingVisible] = useState(true);
   const [greeting, setGreeting] = useState(FALLBACK_GREETING);
   const [name, setName] = useState("Арчи");
   const [subtitle, setSubtitle] = useState("ИИ-помощник по уроку");
