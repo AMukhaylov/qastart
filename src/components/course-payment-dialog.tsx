@@ -192,9 +192,9 @@ export function CoursePaymentDialog({
               type="button"
               variant="ghost"
               className="w-full text-primary"
-              onClick={pending || rejected || confirmed ? onReturnToDashboard : undefined}
+              onClick={onReturnToDashboard}
             >
-              {pending || rejected || confirmed ? "Вернуться на главный экран" : "Продолжу позже"}
+              Вернуться на главный экран
             </Button>
           </DialogClose>
         </div>
