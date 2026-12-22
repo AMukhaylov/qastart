@@ -187,7 +187,7 @@ export function CoursePaymentDialog({
           )}
           <DialogClose asChild>
             <Button type="button" variant="ghost" className="w-full text-primary">
-              {pending || rejected || confirmed ? "Вернуться в личный кабинет" : "Продолжу позже"}
+              Продолжу позже
             </Button>
           </DialogClose>
         </div>
