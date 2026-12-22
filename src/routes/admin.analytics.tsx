@@ -1351,6 +1351,18 @@ function AdminAnalytics() {
                   hint="Нажали финальную кнопку"
                   icon={ArrowRight}
                 />
+                <MetricCard
+                  label="Увидели акцию"
+                  value={freeLessonAnalytics.promotionViews}
+                  hint="Показалось окно скидки"
+                  icon={Eye}
+                />
+                <MetricCard
+                  label="Применили скидку"
+                  value={freeLessonAnalytics.promotionClaims}
+                  hint="Нажали «Получить скидку»"
+                  icon={CheckCircle2}
+                />
               </div>
               {freeLessonAnalytics.campaigns.length > 0 && (
                 <div className="overflow-x-auto rounded-xl border border-border">

@@ -13,6 +13,7 @@ import { getActivityVisitorId } from "@/lib/site-activity";
 import { formatRuble } from "@/lib/currency";
 import { getPublicCourseOffer } from "@/server/commerce.functions";
 import { getPublicFreeLesson, recordFreeLessonEvent } from "@/server/free-lesson.functions";
+import { CompletionConfetti } from "@/components/completion-confetti";
 import {
   NewYearPromotionDialog,
   type PromoBannerData,
@@ -49,6 +50,16 @@ function FreeLessonPage() {
   const promoTriggered = useRef(false);
   const completionRecorded = useRef(false);
 
+  useEffect(() => {
+    if (!promotion) return;
+    try {
+      const claimedCode = window.sessionStorage.getItem("qastart:free-lesson-applied-promo");
+      if (claimedCode === promotion.code) setAppliedPromotion(promotion as PromoBannerData);
+    } catch {
+      // The applied promotion remains available for the current page visit.
+    }
+  }, [promotion]);
+
   const handleStepChange = useCallback(
     (activeStep: number, totalSteps: number) => {
       setLessonProgress((current) =>
@@ -60,6 +71,10 @@ function FreeLessonPage() {
         if (completionRecorded.current) return;
         completionRecorded.current = true;
         setCompleted(true);
+        if (promotion && !promoTriggered.current) {
+          promoTriggered.current = true;
+          setPromoDialogOpen(true);
+        }
         try {
           const id = getActivityVisitorId(window.sessionStorage);
           setVisitorId(id);
@@ -74,14 +89,6 @@ function FreeLessonPage() {
       if (promoTriggered.current || !promotion || totalSteps < 2) return;
       if (activeStep < Math.floor(totalSteps * 0.75)) return;
       promoTriggered.current = true;
-      try {
-        const snoozeUntil = Number(
-          window.localStorage.getItem("qastart:newyear-promo-snooze") || 0,
-        );
-        if (snoozeUntil > Date.now()) return;
-      } catch {
-        // Show the promotion even when browser storage is unavailable.
-      }
       setPromoDialogOpen(true);
     },
     [promotion],
@@ -112,7 +119,12 @@ function FreeLessonPage() {
   }, []);
 
   async function track(
-    eventType: "answer" | "lesson_completed" | "registration_click",
+    eventType:
+      | "answer"
+      | "lesson_completed"
+      | "registration_click"
+      | "promotion_shown"
+      | "promotion_claimed",
     eventKey?: string,
     detail?: string,
   ) {
@@ -128,11 +140,9 @@ function FreeLessonPage() {
   function claimPromotion() {
     if (!promotion) return;
     setAppliedPromotion(promotion as PromoBannerData);
+    void track("promotion_claimed");
     try {
-      window.localStorage.setItem(
-        "qastart:newyear-promo-snooze",
-        String(Date.now() + 24 * 60 * 60 * 1000),
-      );
+      window.sessionStorage.setItem("qastart:free-lesson-applied-promo", promotion.code);
     } catch {
       // The discount remains applied for this page visit if browser storage is blocked.
     }
@@ -146,22 +156,12 @@ function FreeLessonPage() {
       <NewYearPromotionDialog
         open={promoDialogOpen}
         promotion={promotion as PromoBannerData | null}
-        onOpenChange={(open) => {
-          setPromoDialogOpen(open);
-          if (!open) {
-            try {
-              window.localStorage.setItem(
-                "qastart:newyear-promo-snooze",
-                String(Date.now() + 24 * 60 * 60 * 1000),
-              );
-            } catch {
-              // The dialog stays dismissed for the current page visit.
-            }
-          }
-        }}
+        onOpenChange={setPromoDialogOpen}
         onClaim={claimPromotion}
         onCopy={() => {}}
-        onShown={() => {}}
+        onShown={() => {
+          void track("promotion_shown");
+        }}
       />
       <FreeLessonRegistrationDialog
         open={registrationDialogOpen}
@@ -169,6 +169,7 @@ function FreeLessonPage() {
         initialPromoCode={appliedPromotion?.code}
       />
       <FreeLessonArchieWidget progress={lessonProgress} />
+      <CompletionConfetti enabled={completed} storageKey={`free-lesson-${visitorId ?? "guest"}`} />
       <section
         className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:pt-6"
         aria-label="Первый урок QA Start"
@@ -209,44 +210,64 @@ function FreeLessonPage() {
           </div>
 
           {completed && (
-            <section className="mt-8 rounded-3xl bg-gradient-to-br from-primary to-indigo-700 p-6 text-center text-primary-foreground shadow-[var(--shadow-soft)] sm:p-9">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white/15">
-                <CheckCircle2 className="h-6 w-6" />
-              </div>
-              <h2 className="mt-4 text-2xl font-extrabold">Отличное начало!</h2>
-              <p className="mx-auto mt-2 max-w-xl text-primary-foreground/85">
-                Первый урок пройден. Создай аккаунт, чтобы открыть личный кабинет и продолжить курс
-                QA Start.
-              </p>
-              <Button
-                type="button"
-                variant="secondary"
-                size="lg"
-                className="mt-6 bg-white text-primary hover:bg-white/90"
-                onClick={async () => {
-                  await track("registration_click");
-                  setRegistrationDialogOpen(true);
-                }}
-              >
-                Зарегистрироваться и продолжить <ArrowRight className="h-4 w-4" />
-              </Button>
-              <p className="mt-3 text-sm text-primary-foreground/75">
-                {appliedPromotion ? (
-                  <>
-                    Скидка применена: полный индивидуальный курс —{" "}
-                    <span className="font-bold text-white">
-                      {formatRuble(appliedPromotion.totalKopecks)}
-                    </span>{" "}
-                    вместо{" "}
-                    <span className="line-through">
-                      {formatRuble(appliedPromotion.priceKopecks)}
-                    </span>
-                    .
-                  </>
-                ) : (
-                  "Первый урок бесплатный · полный индивидуальный курс — 5 000 ₽"
+            <section className="relative isolate mt-8 overflow-hidden rounded-[30px] border border-primary/15 bg-gradient-to-br from-white via-[#f5f2ff] to-[#e9e5ff] p-5 text-center shadow-[0_20px_60px_rgba(54,28,255,.14)] sm:p-8">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -left-20 -top-20 z-0 h-56 w-56 rounded-full bg-primary/10 blur-3xl"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-24 -right-16 z-0 h-64 w-64 rounded-full bg-indigo-400/15 blur-3xl"
+              />
+              <div className="relative z-10">
+                <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800">
+                  <CheckCircle2 className="h-5 w-5" /> Первый урок пройден
+                </div>
+                <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+                  Отличное начало!
+                </h2>
+                <p className="mx-auto mt-2 max-w-xl text-slate-600">
+                  Ты уже познакомился с тестированием. Создай аккаунт, чтобы сохранить прогресс и
+                  продолжить обучение в личном кабинете.
+                </p>
+                <div className="mx-auto mt-5 flex w-fit flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-2xl border border-primary/10 bg-white/85 px-4 py-3 text-sm shadow-sm sm:text-base">
+                  {appliedPromotion ? (
+                    <>
+                      <span className="font-semibold text-slate-700">Скидка применена</span>
+                      <span className="font-extrabold text-primary">
+                        {formatRuble(appliedPromotion.totalKopecks)}
+                      </span>
+                      <span className="text-slate-500 line-through">
+                        {formatRuble(appliedPromotion.priceKopecks)}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-semibold text-slate-700">Полный курс</span>
+                      <span className="font-extrabold text-primary">
+                        {promotion ? formatRuble(promotion.priceKopecks) : "5 000 ₽"}
+                      </span>
+                      <span className="text-slate-500">Первый урок бесплатно</span>
+                    </>
+                  )}
+                </div>
+                <Button
+                  type="button"
+                  size="lg"
+                  className="mx-auto mt-5 h-12 w-full max-w-md rounded-xl text-base font-bold shadow-lg shadow-primary/20 sm:h-14 sm:text-lg"
+                  onClick={async () => {
+                    await track("registration_click");
+                    setRegistrationDialogOpen(true);
+                  }}
+                >
+                  Создать аккаунт и продолжить <ArrowRight className="h-4 w-4" />
+                </Button>
+                {appliedPromotion && (
+                  <p className="mt-3 text-sm font-medium text-emerald-800">
+                    Промокод {appliedPromotion.code} будет применён при регистрации.
+                  </p>
                 )}
-              </p>
+              </div>
             </section>
           )}
         </div>

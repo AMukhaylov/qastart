@@ -28,6 +28,8 @@ const eventInput = z.object({
     "answer",
     "lesson_completed",
     "registration_click",
+    "promotion_shown",
+    "promotion_claimed",
   ]),
   eventKey: z.string().uuid().optional(),
   detail: z
@@ -259,6 +261,8 @@ const eventLabels: Record<string, string> = {
   answer: "Ответил на вопрос",
   lesson_completed: "Завершил урок",
   registration_click: "Перешёл к регистрации",
+  promotion_shown: "Увидел акцию",
+  promotion_claimed: "Применил скидку",
   archie_question: "Задал вопрос Арчи",
 };
 
@@ -341,6 +345,8 @@ export const getAdminFreeLessonAnalytics = createServerFn({ method: "POST" })
       "answer",
       "lesson_completed",
       "registration_click",
+      "promotion_shown",
+      "promotion_claimed",
     ]) {
       uniqueVisitors.set(
         type,
@@ -367,6 +373,8 @@ export const getAdminFreeLessonAnalytics = createServerFn({ method: "POST" })
       answers: rows.filter((row) => row.event_type === "answer").length,
       completions: uniqueVisitors.get("lesson_completed")?.size ?? 0,
       registrationClicks: uniqueVisitors.get("registration_click")?.size ?? 0,
+      promotionViews: uniqueVisitors.get("promotion_shown")?.size ?? 0,
+      promotionClaims: uniqueVisitors.get("promotion_claimed")?.size ?? 0,
       campaigns: [...campaignCounts.values()]
         .map(({ visitors, ...item }) => ({ ...item, visitors: visitors.size }))
         .sort((a, b) => b.views - a.views),
