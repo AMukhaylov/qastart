@@ -24,6 +24,7 @@ export const Route = createFileRoute("/free-lesson")({
 function FreeLessonPage() {
   const { lesson, blocks } = Route.useLoaderData();
   const [completed, setCompleted] = useState(false);
+  const [completedBlockIds, setCompletedBlockIds] = useState<Set<string>>(() => new Set());
   const [visitorId, setVisitorId] = useState<string | null>(null);
   const pageViewSent = useRef(false);
 
@@ -101,8 +102,11 @@ function FreeLessonPage() {
           <div className="mt-8 rounded-2xl border border-primary/15 bg-card p-5 shadow-[var(--shadow-soft)] sm:p-7">
             <InteractiveLesson
               blocks={blocks as LessonBlock[]}
-              completedBlockIds={new Set()}
-              onBlocksCompleted={() => Promise.resolve(true)}
+              completedBlockIds={completedBlockIds}
+              onBlocksCompleted={async (blockIds) => {
+                setCompletedBlockIds((current) => new Set([...current, ...blockIds]));
+                return true;
+              }}
               onQuestionAnswered={async (blockId, selectedIndexes) => {
                 await track("answer", blockId, selectedIndexes.join(","));
                 return true;
@@ -114,6 +118,7 @@ function FreeLessonPage() {
               lessonTitle={lesson.title}
               legacyContent={lesson.content ?? undefined}
               previewMode
+              stepThroughPreview
             />
           </div>
 

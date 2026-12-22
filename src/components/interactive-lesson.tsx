@@ -52,6 +52,7 @@ type InteractiveLessonProps = {
   lessonTitle: string;
   previousDay?: number;
   previewMode?: boolean;
+  stepThroughPreview?: boolean;
   renderHomework?: (block: LessonBlock) => ReactNode;
   renderFinalQuiz?: (block: LessonBlock) => ReactNode;
 };
@@ -113,6 +114,7 @@ export function InteractiveLesson({
   lessonDay,
   previousDay,
   previewMode = false,
+  stepThroughPreview = false,
   renderHomework,
   renderFinalQuiz,
 }: InteractiveLessonProps) {
@@ -125,7 +127,9 @@ export function InteractiveLesson({
   const isStepCompleted = (step: LessonStep) =>
     step.blocks.filter(isBlockRequired).every((block) => completedBlockIds.has(block.id));
   const activeIndex = steps.findIndex((step) => !isStepCompleted(step));
-  const visibleThrough = previewMode || activeIndex === -1 ? steps.length - 1 : activeIndex;
+  const stepNavigationEnabled = !previewMode || stepThroughPreview;
+  const visibleThrough =
+    !stepNavigationEnabled || activeIndex === -1 ? steps.length - 1 : activeIndex;
   const activeRef = useRef<HTMLElement | null>(null);
   const previousActiveIndex = useRef<number | null>(null);
 
@@ -142,7 +146,8 @@ export function InteractiveLesson({
   useEffect(() => {
     const previous = previousActiveIndex.current;
     previousActiveIndex.current = activeIndex;
-    if (previewMode) return;
+    if (!stepNavigationEnabled) return;
+    if (stepThroughPreview && previous === null) return;
     // Keep the explanation visible after an answer; the learner decides when to move on.
     if (
       previous !== null &&
@@ -152,7 +157,7 @@ export function InteractiveLesson({
     )
       return;
     activeRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [activeIndex, previewMode, steps]);
+  }, [activeIndex, stepNavigationEnabled, stepThroughPreview, steps]);
 
   if (blocks.length === 0) {
     return legacyContent ? (
@@ -215,7 +220,7 @@ export function InteractiveLesson({
                 />
               );
             })}
-            {step.kind === "material" && !stepCompleted && !previewMode && (
+            {step.kind === "material" && !stepCompleted && stepNavigationEnabled && (
               <div className="mt-1 flex items-center justify-between gap-3">
                 {previousDay ? (
                   <Button asChild variant="soft" size="lg">
@@ -241,7 +246,7 @@ export function InteractiveLesson({
                 </Button>
               </div>
             )}
-            {step.kind === "video" && !stepCompleted && !previewMode && (
+            {step.kind === "video" && !stepCompleted && stepNavigationEnabled && (
               <div className="mt-1 flex items-center justify-between gap-3">
                 {previousDay ? (
                   <Button asChild variant="soft" size="lg">
@@ -267,7 +272,7 @@ export function InteractiveLesson({
                 </Button>
               </div>
             )}
-            {step.kind === "homework" && !stepCompleted && !previewMode && (
+            {step.kind === "homework" && !stepCompleted && stepNavigationEnabled && (
               <p className="pt-1 text-sm text-muted-foreground">
                 {step.blocks.some(
                   (block) =>
