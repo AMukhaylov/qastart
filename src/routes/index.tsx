@@ -28,7 +28,7 @@ function LandingPage() {
           }),
         }}
       />
-      <PublicLandingPage redirectAuthenticated={false} />
+      <PublicLandingPage redirectAuthenticated />
     </>
   );
 }

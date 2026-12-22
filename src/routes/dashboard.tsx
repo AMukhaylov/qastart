@@ -51,6 +51,7 @@ import {
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -81,6 +82,8 @@ import { trackVkGoal } from "@/lib/vk-pixel";
 export const Route = createFileRoute("/dashboard")({
   component: Dashboard,
 });
+
+const REGISTRATION_CREDENTIALS_HANDOFF_KEY = "qastart:registration-credentials:pending";
 
 type Lesson = {
   id: string;
@@ -194,6 +197,12 @@ function Dashboard() {
   const [courseTotalKopecks, setCourseTotalKopecks] = useState(500000);
   const [coursePromoCode, setCoursePromoCode] = useState<string | null>(null);
   const [purchaseDialogOpen, setPurchaseDialogOpen] = useState(false);
+  const [registrationDialogOpen, setRegistrationDialogOpen] = useState(false);
+  const [registrationCredentials, setRegistrationCredentials] = useState<{
+    login: string;
+    password: string;
+    email: string;
+  } | null>(null);
   const [paymentRequestPending, setPaymentRequestPending] = useState(false);
   const [paymentRequestConfirmed, setPaymentRequestConfirmed] = useState(false);
   const [paymentRequestRejected, setPaymentRequestRejected] = useState(false);
@@ -202,6 +211,28 @@ function Dashboard() {
   const [dataLoading, setDataLoading] = useState(true);
   const loadedUserIdRef = useRef<string | null>(null);
   const [dashboardRefreshTick, setDashboardRefreshTick] = useState(0);
+
+  useEffect(() => {
+    try {
+      const rawCredentials = window.sessionStorage.getItem(REGISTRATION_CREDENTIALS_HANDOFF_KEY);
+      if (!rawCredentials) return;
+      window.sessionStorage.removeItem(REGISTRATION_CREDENTIALS_HANDOFF_KEY);
+      const parsed = JSON.parse(rawCredentials) as Partial<{
+        login: string;
+        password: string;
+        email: string;
+      }>;
+      if (!parsed.login || !parsed.password || !parsed.email) return;
+      setRegistrationCredentials({
+        login: parsed.login,
+        password: parsed.password,
+        email: parsed.email,
+      });
+      setRegistrationDialogOpen(true);
+    } catch {
+      window.sessionStorage.removeItem(REGISTRATION_CREDENTIALS_HANDOFF_KEY);
+    }
+  }, []);
 
   useEffect(() => {
     const intervalId = window.setInterval(() => setMeetingNow(Date.now()), 30_000);
@@ -503,9 +534,64 @@ function Dashboard() {
     }
   }
 
+  async function copyRegistrationCredentials() {
+    if (!registrationCredentials) return;
+    try {
+      await navigator.clipboard.writeText(
+        `Логин: ${registrationCredentials.login}\nПароль: ${registrationCredentials.password}`,
+      );
+      toast.success("Логин и пароль скопированы");
+    } catch {
+      toast.error("Не удалось скопировать. Сохрани данные вручную.");
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[var(--gradient-soft)] text-foreground">
       <CompletionConfetti enabled={isCourseCompleted} storageKey={user.id} />
+      <Dialog open={registrationDialogOpen} onOpenChange={setRegistrationDialogOpen}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Ты в QA Start!</DialogTitle>
+            <DialogDescription>
+              Аккаунт создан, ты уже вошёл. Сохрани логин и пароль, они понадобятся для следующих
+              входов.
+            </DialogDescription>
+          </DialogHeader>
+          {registrationCredentials && (
+            <div className="space-y-4 rounded-2xl bg-primary/[0.04] p-4 sm:p-5">
+              <p className="text-sm leading-6 text-muted-foreground">
+                Письмо для подтверждения регистрации не отправляется. Email привязан для
+                восстановления пароля.
+              </p>
+              <div>
+                <p className="text-sm text-muted-foreground">Логин</p>
+                <p className="mt-1 break-all font-mono text-lg font-semibold">
+                  {registrationCredentials.login}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Email для восстановления</p>
+                <p className="mt-1 break-all text-sm font-medium">{registrationCredentials.email}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Пароль</p>
+                <p className="mt-1 break-all font-mono text-lg font-semibold">
+                  {registrationCredentials.password}
+                </p>
+              </div>
+            </div>
+          )}
+          <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="outline" onClick={() => void copyRegistrationCredentials()}>
+              <Copy className="h-4 w-4" /> Скопировать логин и пароль
+            </Button>
+            <Button type="button" onClick={() => setRegistrationDialogOpen(false)}>
+              Продолжить обучение
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={purchaseDialogOpen} onOpenChange={setPurchaseDialogOpen}>
         <DialogContent id="full-course" className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
           <DialogHeader className="pr-7 text-center sm:text-center">

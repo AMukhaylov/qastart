@@ -53,6 +53,8 @@ import { getPublicPromotionQuote } from "@/server/commerce.functions";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { COOKIE_CONSENT_CHANGE_EVENT, readCookieChoice } from "@/lib/cookie-consent";
 import { trackVkGoal } from "@/lib/vk-pixel";
+
+const REGISTRATION_CREDENTIALS_HANDOFF_KEY = "qastart:registration-credentials:pending";
 import archiePortrait from "@/assets/archie-study-transparent.webp";
 import mentorPhoto from "@/assets/mentor-mukhailov.jpg";
 
@@ -436,18 +438,32 @@ export function PublicLandingPage({
       });
       trackVkGoal("registration_complete");
       if (promoQuote) trackPromotionEvent("registration_with_promo");
+      try {
+        window.sessionStorage.setItem(
+          REGISTRATION_CREDENTIALS_HANDOFF_KEY,
+          JSON.stringify({
+            login: result.login,
+            password,
+            email: email.trim().toLowerCase(),
+          }),
+        );
+      } catch {
+        // Continue registration even if the browser blocks tab-scoped storage.
+      }
       const { error } = await supabase.auth.setSession({
         access_token: result.session.access_token,
         refresh_token: result.session.refresh_token,
       });
-      setCredentials({ login: result.login, password });
       if (error) {
+        window.sessionStorage.removeItem(REGISTRATION_CREDENTIALS_HANDOFF_KEY);
+        setCredentials({ login: result.login, password });
         setSubmitError(
           "Аккаунт создан, но автоматический вход не сработал. Сохрани данные и войди вручную.",
         );
         return;
       }
       toast.success("Аккаунт создан. Первые уроки уже ждут тебя!");
+      await navigate({ to: "/dashboard", replace: true });
     } catch (error) {
       setSubmitError(
         error instanceof Error ? error.message : "Не удалось создать аккаунт. Попробуй ещё раз.",
