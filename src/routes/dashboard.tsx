@@ -73,6 +73,7 @@ import { getAcceptedSqlHomeworkLessonIds } from "@/lib/homework-status";
 import { openCoursePaymentEventName } from "@/lib/notification-navigation";
 import { listPublishedMeetings } from "@/server/meetings.functions";
 import { StudentMeetingPortal } from "@/components/student-meeting-portal";
+import { MentorChatWidget } from "@/components/mentor-chat-widget";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatCourseDate, lessonOpensAt } from "@/lib/course-schedule";
 import { formatMoscowDateTime } from "@/lib/moscow-time";
@@ -1385,16 +1386,8 @@ function Dashboard() {
                 Опытный QA-специалист на связи 24/7, ответит на вопросы и поможет, если что-то не
                 получается.
               </p>
+              <MentorChatWidget embedded />
               {session?.access_token && <StudentMeetingPortal accessToken={session.access_token} />}
-              <Button
-                asChild
-                variant="outline"
-                className="mt-4 w-full border-primary/35 text-primary hover:bg-primary/5"
-              >
-                <a href="https://vk.ru/qa_school" target="_blank" rel="noopener noreferrer">
-                  <MessageCircle className="h-4 w-4" /> Написать наставнику
-                </a>
-              </Button>
             </section>
           </aside>
         </div>

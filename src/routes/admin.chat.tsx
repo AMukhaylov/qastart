@@ -68,7 +68,7 @@ function AdminMentorChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(queryConversation ?? null);
   const [search, setSearch] = useState("");
-  const [userType, setUserType] = useState<"all" | "guest" | "student">("all");
+  const [userType, setUserType] = useState<"guest" | "student">("guest");
   const [statusFilter, setStatusFilter] = useState<"active" | "unread" | "archived">("active");
   const [draft, setDraft] = useState("");
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
@@ -90,6 +90,12 @@ function AdminMentorChat() {
   }, []);
 
   useEffect(() => setSelectedId(queryConversation ?? null), [queryConversation]);
+
+  useEffect(() => {
+    if (!queryConversation) return;
+    const linkedConversation = conversations.find((item) => item.id === queryConversation);
+    if (linkedConversation) setUserType(linkedConversation.student_id ? "student" : "guest");
+  }, [conversations, queryConversation]);
 
   const loadList = useCallback(
     async (quiet = false) => {
@@ -151,9 +157,12 @@ function AdminMentorChat() {
   );
 
   const activeConversation =
-    conversations.find((item) => item.id === selectedId) ??
+    visibleConversations.find((item) => item.id === selectedId) ??
     (!mobile ? (visibleConversations[0] ?? null) : null);
   const activeConversationId = activeConversation?.id;
+  const selectedTypeUnreadCount = conversations
+    .filter((item) => (userType === "student" ? Boolean(item.student_id) : !item.student_id))
+    .reduce((sum, item) => sum + item.unreadCount, 0);
 
   useEffect(() => {
     if (!token || !activeConversationId) {
@@ -192,6 +201,13 @@ function AdminMentorChat() {
   function chooseConversation(item: Conversation) {
     setSelectedId(item.id);
     void navigate({ to: "/admin/chat", search: { conversation: item.id } });
+  }
+
+  function chooseUserType(type: "guest" | "student") {
+    setUserType(type);
+    setSelectedId(null);
+    setMessages([]);
+    if (queryConversation) void navigate({ to: "/admin/chat", search: {} });
   }
 
   async function sendReply(event: React.FormEvent<HTMLFormElement>) {
@@ -245,12 +261,14 @@ function AdminMentorChat() {
         <div>
           <p className="text-sm font-bold uppercase tracking-wide text-primary">Поддержка</p>
           <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight">
-            Чат с наставником
+            Чаты поддержки
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">Диалоги студентов и гостей сайта</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Отдельные переписки посетителей сайта и учеников
+          </p>
         </div>
         <span className="rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold text-primary">
-          {conversations.reduce((sum, item) => sum + item.unreadCount, 0)} непрочитанных
+          {selectedTypeUnreadCount} непрочитанных в этом разделе
         </span>
       </header>
 
@@ -268,17 +286,25 @@ function AdminMentorChat() {
                 className="h-10 w-full rounded-xl border border-border bg-background pl-9 pr-3 text-sm outline-none focus:border-primary"
               />
             </label>
-            <div className="grid grid-cols-2 gap-2">
-              <select
-                aria-label="Тип пользователя"
-                value={userType}
-                onChange={(event) => setUserType(event.target.value as typeof userType)}
-                className="h-9 min-w-0 rounded-lg border border-border bg-background px-2 text-xs"
+            <div className="grid grid-cols-2 gap-2" aria-label="Тип переписки">
+              <button
+                type="button"
+                aria-pressed={userType === "guest"}
+                onClick={() => chooseUserType("guest")}
+                className={`h-9 min-w-0 rounded-lg border px-2 text-xs font-semibold transition ${userType === "guest" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"}`}
               >
-                <option value="all">Все типы</option>
-                <option value="guest">Гости</option>
-                <option value="student">Студенты</option>
-              </select>
+                Посетители
+              </button>
+              <button
+                type="button"
+                aria-pressed={userType === "student"}
+                onClick={() => chooseUserType("student")}
+                className={`h-9 min-w-0 rounded-lg border px-2 text-xs font-semibold transition ${userType === "student" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"}`}
+              >
+                Ученики
+              </button>
+            </div>
+            <div>
               <select
                 aria-label="Состояние диалога"
                 value={statusFilter}

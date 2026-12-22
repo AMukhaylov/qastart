@@ -48,7 +48,7 @@ function formatTime(value: string) {
   );
 }
 
-export function MentorChatWidget() {
+export function MentorChatWidget({ embedded = false }: { embedded?: boolean } = {}) {
   const { session, user, loading, isAdmin } = useAuth();
   const location = useLocation();
   const [guestToken, setGuestToken] = useState("");
@@ -102,7 +102,14 @@ export function MentorChatWidget() {
 
   const refresh = useCallback(
     async (quiet = false) => {
-      if (!guestToken || loading || isAdmin || requestInFlight.current) return;
+      if (
+        !guestToken ||
+        loading ||
+        isAdmin ||
+        (embedded ? !user : Boolean(user)) ||
+        requestInFlight.current
+      )
+        return;
       requestInFlight.current = true;
       if (!quiet) setLoadingMessages(true);
       try {
@@ -147,7 +154,17 @@ export function MentorChatWidget() {
         setLoadingMessages(false);
       }
     },
-    [guestToken, guestName, guestEmail, loading, isAdmin, session?.access_token, panelOpen],
+    [
+      guestToken,
+      guestName,
+      guestEmail,
+      loading,
+      isAdmin,
+      embedded,
+      user,
+      session?.access_token,
+      panelOpen,
+    ],
   );
 
   useEffect(() => {
@@ -189,7 +206,12 @@ export function MentorChatWidget() {
     else window.localStorage.removeItem(GUEST_EMAIL_KEY);
   }, [guestEmail]);
 
-  if (isAdmin || location.pathname.startsWith("/admin")) return null;
+  if (
+    isAdmin ||
+    location.pathname.startsWith("/admin") ||
+    (embedded ? !user : Boolean(user))
+  )
+    return null;
 
   const unreadCount = panelOpen
     ? 0
@@ -261,12 +283,16 @@ export function MentorChatWidget() {
 
   return (
     <div
-      className={`fixed ${cookieBannerVisible ? "bottom-52 sm:bottom-6" : "bottom-4 sm:bottom-6"} right-4 z-[70] flex flex-col items-end gap-3 sm:right-6`}
+      className={
+        embedded
+          ? "mt-4 flex w-full flex-col gap-3"
+          : `fixed ${cookieBannerVisible ? "bottom-52 sm:bottom-6" : "bottom-4 sm:bottom-6"} right-4 z-[70] flex flex-col items-end gap-3 sm:right-6`
+      }
     >
       {panelOpen && (
         <section
           aria-label="Чат с наставником"
-          className="flex h-[min(34rem,calc(100dvh-6rem))] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-primary/15 bg-card shadow-[0_24px_70px_-22px_hsl(var(--foreground)/0.32)]"
+          className={`flex ${embedded ? "h-[min(28rem,60vh)] w-full" : "h-[min(34rem,calc(100dvh-6rem))] w-[min(23rem,calc(100vw-2rem))]"} flex-col overflow-hidden rounded-2xl border border-primary/15 bg-card shadow-[0_24px_70px_-22px_hsl(var(--foreground)/0.32)]`}
         >
           <header className="flex items-center justify-between bg-primary px-4 py-3 text-primary-foreground">
             <div className="flex items-center gap-3">
@@ -449,28 +475,31 @@ export function MentorChatWidget() {
         </section>
       )}
       {!panelOpen && (
-        <div className="flex items-center gap-2">
+        <div className={embedded ? "flex w-full" : "flex items-center gap-2"}>
+          {!embedded && (
+            <button
+              type="button"
+              aria-label="Есть вопрос? Напишите"
+              onClick={() => {
+                setPanelOpen(true);
+                void refresh(true);
+              }}
+              className="rounded-2xl border border-primary/10 bg-white px-3 py-2.5 text-xs font-medium text-foreground shadow-[0_8px_24px_-12px_hsl(var(--foreground)/0.28)] transition hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:text-sm"
+            >
+              Есть вопрос? Напишите
+            </button>
+          )}
           <button
             type="button"
-            aria-label="Есть вопрос? Напишите"
+            aria-label={`${embedded ? "Написать наставнику" : "Открыть чат с наставником"}${unreadCount ? `, непрочитанных сообщений: ${unreadCount}` : ""}`}
             onClick={() => {
               setPanelOpen(true);
               void refresh(true);
             }}
-            className="rounded-2xl border border-primary/10 bg-white px-3 py-2.5 text-xs font-medium text-foreground shadow-[0_8px_24px_-12px_hsl(var(--foreground)/0.28)] transition hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:text-sm"
-          >
-            Есть вопрос? Напишите
-          </button>
-          <button
-            type="button"
-            aria-label={`Открыть чат с наставником${unreadCount ? `, непрочитанных сообщений: ${unreadCount}` : ""}`}
-            onClick={() => {
-              setPanelOpen(true);
-              void refresh(true);
-            }}
-            className="relative flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_14px_40px_-12px_hsl(var(--primary)/0.7)] transition hover:scale-105 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
+            className={`relative flex ${embedded ? "h-11 w-full gap-2 rounded-xl" : "size-14 rounded-full"} items-center justify-center bg-primary text-primary-foreground shadow-[0_14px_40px_-12px_hsl(var(--primary)/0.7)] transition hover:scale-105 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2`}
           >
             <MessageCircle className="size-6" />
+            {embedded && <span>Написать наставнику</span>}
             {unreadCount > 0 && (
               <span className="absolute -right-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full border-2 border-background bg-destructive px-1 text-[10px] font-bold text-white">
                 {unreadCount > 9 ? "9+" : unreadCount}
