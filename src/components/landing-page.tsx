@@ -1222,7 +1222,7 @@ export function PublicLandingPage({
             </div>
           </div>
         </section>
-        <section className="container-page py-16 md:py-20">
+        <section id="faq" className="container-page scroll-mt-20 py-16 md:py-20">
           <SectionHeading badge="FAQ" title="Частые вопросы" />
           <div className="mx-auto mt-8 max-w-3xl space-y-3">
             {FAQ_ITEMS.map(([question, answer]) => (

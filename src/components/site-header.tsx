@@ -111,6 +111,13 @@ export function SiteHeader({
               >
                 Попробовать бесплатно
               </a>
+              <a
+                href="/#faq"
+                onClick={(event) => scrollToHomeSection(event, "faq")}
+                className="transition-colors hover:text-foreground"
+              >
+                FAQ
+              </a>
             </nav>
           )}
 
