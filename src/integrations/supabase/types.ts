@@ -2218,6 +2218,10 @@ export type Database = {
         };
         Returns: number;
       };
+      reserve_free_lesson_archie_question: {
+        Args: { p_limit: number; p_visitor_id: string };
+        Returns: boolean;
+      };
       reserve_course_application_attempt: {
         Args: { p_ip_hash: string };
         Returns: boolean;

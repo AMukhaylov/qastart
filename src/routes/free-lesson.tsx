@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { InteractiveLesson } from "@/components/interactive-lesson";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
@@ -79,7 +79,7 @@ function FreeLessonPage() {
       >
         <div className="relative aspect-[1672/859] overflow-hidden rounded-3xl bg-primary-soft shadow-[var(--shadow-soft)]">
           <img
-            src="/images/free-lesson-hero.png"
+            src="/images/free-lesson-hero-v2.png"
             alt="День 1 QA Start — Что такое тестирование?"
             className="absolute left-0 top-[-9.5%] h-auto w-full max-w-none"
             fetchPriority="high"
@@ -88,9 +88,6 @@ function FreeLessonPage() {
       </section>
       <main className="mx-auto max-w-4xl px-4 pb-20 pt-10 sm:px-6 lg:pt-14">
         <div className="mx-auto max-w-3xl">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary/10 bg-primary-soft px-3 py-1.5 text-sm font-semibold text-primary">
-            <Sparkles className="h-4 w-4" /> Бесплатный открытый урок
-          </div>
           <p className="text-sm font-bold uppercase tracking-[0.14em] text-primary">
             День 1 · QA Start
           </p>

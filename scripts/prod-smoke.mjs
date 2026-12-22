@@ -24,8 +24,8 @@ const oldSupabaseRefs = ["utrimncqlzfbvocvednd"];
 
 const checks = [
   ["Главная", () => expectHtml("/")],
-  ["Free Lesson", () => expectHtml("/free-lesson")],
-  ["Изображение Free Lesson", () => expectAsset("/images/free-lesson-hero.png", "image/png")],
+  ["Free Lesson", expectFreeLessonPage],
+  ["Изображение Free Lesson", () => expectAsset("/images/free-lesson-hero-v2.png", "image/png")],
   ["Удалённая страница /home", () => expectStatus("/home", 404)],
   ["Вход", () => expectHtml("/auth")],
   ["Админ-вход", () => expectHtml("/admin/login")],
@@ -75,6 +75,16 @@ async function expectHtml(path) {
     throw new Error("ответ не похож на HTML-страницу");
   }
 
+  return `HTTP ${response.status}`;
+}
+
+async function expectFreeLessonPage() {
+  const response = await fetchHtmlWithStartupRetry(`${baseUrl}/free-lesson`);
+  const text = await response.text();
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (!text.includes("free-lesson-hero-v2.png")) throw new Error("не найден новый баннер урока");
+  if (text.includes("Бесплатный открытый урок")) throw new Error("найден удалённый бейдж урока");
+  if (!text.includes("Спроси Арчи")) throw new Error("не найден виджет Арчи");
   return `HTTP ${response.status}`;
 }
 
