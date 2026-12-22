@@ -25,6 +25,7 @@ const oldSupabaseRefs = ["utrimncqlzfbvocvednd"];
 const checks = [
   ["Главная", () => expectHtml("/")],
   ["Free Lesson", () => expectHtml("/free-lesson")],
+  ["Изображение Free Lesson", () => expectAsset("/images/free-lesson-hero.png", "image/png")],
   ["Удалённая страница /home", () => expectStatus("/home", 404)],
   ["Вход", () => expectHtml("/auth")],
   ["Админ-вход", () => expectHtml("/admin/login")],
@@ -74,6 +75,16 @@ async function expectHtml(path) {
     throw new Error("ответ не похож на HTML-страницу");
   }
 
+  return `HTTP ${response.status}`;
+}
+
+async function expectAsset(path, expectedContentType) {
+  const response = await fetchWithTimeout(`${baseUrl}${path}`);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.includes(expectedContentType)) {
+    throw new Error(`ожидался ${expectedContentType}, получен ${contentType || "unknown"}`);
+  }
   return `HTTP ${response.status}`;
 }
 
