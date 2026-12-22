@@ -69,7 +69,7 @@ def test_legal_pages_link_home_and_contacts_offer_working_channels(page):
     expect(page).to_have_url(re.compile(r"/contacts$"))
     expect(page.get_by_role("heading", name="Контакты")).to_be_visible()
     expect(page.locator('a[href="mailto:qastart.school@yandex.ru"]')).to_have_count(2)
-    vk_link = page.get_by_role("link", name=re.compile("Написать в VK"))
+    vk_link = page.get_by_role("link", name="Написать во ВКонтакте", exact=True)
     expect(vk_link).to_have_count(1)
     expect(vk_link).to_have_attribute("href", "https://vk.ru/qa_school")
 
@@ -99,7 +99,7 @@ def test_offer_has_document_navigation_and_archived_edition(page):
 
     toc = page.get_by_role("navigation", name="Содержание оферты")
     expect(toc.get_by_role("link")).to_have_count(10)
-    expect(page.get_by_role("button", name="Печать")).to_be_visible()
+    expect(page.get_by_role("button", name="Печать")).to_have_count(0)
     expect(page.get_by_role("heading", name=re.compile(r"7\. Отказ от услуг"))).to_be_attached()
     archive_link = page.get_by_role("link", name="Предыдущая редакция от 25 августа 2026 года")
     archive_link.click()
@@ -158,7 +158,7 @@ def test_student_login_has_a_separate_registration_route_and_no_email_field(
     page.goto("/auth", wait_until="domcontentloaded")
     page.locator('[data-testid="student-login-ready"][data-hydrated="true"]').wait_for()
 
-    expect(page.get_by_role("heading", name="Добро пожаловать в QA Start")).to_be_visible()
+    expect(page.get_by_role("heading", name="Вход в личный кабинет")).to_be_visible()
     expect(page.locator("#login")).to_be_visible()
     expect(page.locator("#password")).to_be_visible()
     expect(page.get_by_role("link", name="Создать аккаунт", exact=True)).to_have_attribute(
