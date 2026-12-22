@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { InteractiveLesson } from "@/components/interactive-lesson";
+import { FreeLessonRegistrationDialog } from "@/components/free-lesson-registration-dialog";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { publicSeo } from "@/lib/seo";
@@ -39,6 +40,7 @@ function FreeLessonPage() {
   const [completed, setCompleted] = useState(false);
   const [completedBlockIds, setCompletedBlockIds] = useState<Set<string>>(() => new Set());
   const [promoDialogOpen, setPromoDialogOpen] = useState(false);
+  const [registrationDialogOpen, setRegistrationDialogOpen] = useState(false);
   const [visitorId, setVisitorId] = useState<string | null>(null);
   const pageViewSent = useRef(false);
   const promoTriggered = useRef(false);
@@ -152,6 +154,10 @@ function FreeLessonPage() {
         onCopy={() => {}}
         onShown={() => {}}
       />
+      <FreeLessonRegistrationDialog
+        open={registrationDialogOpen}
+        onOpenChange={setRegistrationDialogOpen}
+      />
       <section
         className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:pt-6"
         aria-label="Первый урок QA Start"
@@ -212,21 +218,16 @@ function FreeLessonPage() {
                 QA Start.
               </p>
               <Button
-                asChild
+                type="button"
                 variant="secondary"
                 size="lg"
                 className="mt-6 bg-white text-primary hover:bg-white/90"
+                onClick={async () => {
+                  await track("registration_click");
+                  setRegistrationDialogOpen(true);
+                }}
               >
-                <a
-                  href="/#registration-form"
-                  onClick={async (event) => {
-                    event.preventDefault();
-                    await track("registration_click");
-                    window.location.href = "/#registration-form";
-                  }}
-                >
-                  Зарегистрироваться и продолжить <ArrowRight className="h-4 w-4" />
-                </a>
+                Зарегистрироваться и продолжить <ArrowRight className="h-4 w-4" />
               </Button>
               <p className="mt-3 text-sm text-primary-foreground/75">
                 Первый урок бесплатный · полный индивидуальный курс — 5 000 ₽
