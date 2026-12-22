@@ -53,6 +53,7 @@ type InteractiveLessonProps = {
   previousDay?: number;
   previewMode?: boolean;
   stepThroughPreview?: boolean;
+  onStepChange?: (activeStep: number, totalSteps: number) => void;
   renderHomework?: (block: LessonBlock) => ReactNode;
   renderFinalQuiz?: (block: LessonBlock) => ReactNode;
 };
@@ -115,6 +116,7 @@ export function InteractiveLesson({
   previousDay,
   previewMode = false,
   stepThroughPreview = false,
+  onStepChange,
   renderHomework,
   renderFinalQuiz,
 }: InteractiveLessonProps) {
@@ -132,6 +134,10 @@ export function InteractiveLesson({
     !stepNavigationEnabled || activeIndex === -1 ? steps.length - 1 : activeIndex;
   const activeRef = useRef<HTMLElement | null>(null);
   const previousActiveIndex = useRef<number | null>(null);
+
+  useEffect(() => {
+    onStepChange?.(activeIndex, steps.length);
+  }, [activeIndex, onStepChange, steps.length]);
 
   async function completeStep(index: number, requiredIds: string[]) {
     if (completingStep !== null) return;

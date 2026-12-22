@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { InteractiveLesson } from "@/components/interactive-lesson";
 import { SiteHeader } from "@/components/site-header";
@@ -7,7 +7,14 @@ import { Button } from "@/components/ui/button";
 import { publicSeo } from "@/lib/seo";
 import type { LessonBlock } from "@/lib/interactive-lesson";
 import { getActivityVisitorId } from "@/lib/site-activity";
+import { getPublicCourseOffer } from "@/server/commerce.functions";
 import { getPublicFreeLesson, recordFreeLessonEvent } from "@/server/free-lesson.functions";
+import {
+  NewYearPromotionDialog,
+  type PromoBannerData,
+} from "@/components/new-year-promotion-dialog";
+
+const FREE_LESSON_PENDING_PROMO_KEY = "qastart:free-lesson-pending-promo";
 
 export const Route = createFileRoute("/free-lesson")({
   head: () =>
@@ -17,16 +24,42 @@ export const Route = createFileRoute("/free-lesson")({
         "Пройди целиком первый урок QA Start бесплатно: узнай, что такое тестирование, и попробуй интерактивные задания.",
       path: "/free-lesson",
     }),
-  loader: () => getPublicFreeLesson(),
+  loader: async () => {
+    const [lessonData, offer] = await Promise.all([
+      getPublicFreeLesson(),
+      getPublicCourseOffer().catch(() => null),
+    ]);
+    return { ...lessonData, promotion: offer?.promotion ?? null };
+  },
   component: FreeLessonPage,
 });
 
 function FreeLessonPage() {
-  const { lesson, blocks } = Route.useLoaderData();
+  const { lesson, blocks, promotion } = Route.useLoaderData();
   const [completed, setCompleted] = useState(false);
   const [completedBlockIds, setCompletedBlockIds] = useState<Set<string>>(() => new Set());
+  const [promoDialogOpen, setPromoDialogOpen] = useState(false);
   const [visitorId, setVisitorId] = useState<string | null>(null);
   const pageViewSent = useRef(false);
+  const promoTriggered = useRef(false);
+
+  const handleStepChange = useCallback(
+    (activeStep: number, totalSteps: number) => {
+      if (promoTriggered.current || !promotion || totalSteps < 2) return;
+      if (activeStep < Math.floor(totalSteps * 0.75)) return;
+      promoTriggered.current = true;
+      try {
+        const snoozeUntil = Number(
+          window.localStorage.getItem("qastart:newyear-promo-snooze") || 0,
+        );
+        if (snoozeUntil > Date.now()) return;
+      } catch {
+        // Show the promotion even when browser storage is unavailable.
+      }
+      setPromoDialogOpen(true);
+    },
+    [promotion],
+  );
 
   useEffect(() => {
     if (pageViewSent.current) return;
@@ -71,9 +104,43 @@ function FreeLessonPage() {
     setCompleted(true);
   };
 
+  function claimPromotion() {
+    if (!promotion) return;
+    try {
+      window.localStorage.setItem(
+        "qastart:newyear-promo-snooze",
+        String(Date.now() + 24 * 60 * 60 * 1000),
+      );
+      window.sessionStorage.setItem(FREE_LESSON_PENDING_PROMO_KEY, promotion.code);
+    } catch {
+      // The public promotion remains available on the landing page if storage is blocked.
+    }
+    window.location.href = "/#registration-form";
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader showPublicNavigation={false} showLoginButton showHomeButton />
+      <NewYearPromotionDialog
+        open={promoDialogOpen}
+        promotion={promotion as PromoBannerData | null}
+        onOpenChange={(open) => {
+          setPromoDialogOpen(open);
+          if (!open) {
+            try {
+              window.localStorage.setItem(
+                "qastart:newyear-promo-snooze",
+                String(Date.now() + 24 * 60 * 60 * 1000),
+              );
+            } catch {
+              // The dialog stays dismissed for the current page visit.
+            }
+          }
+        }}
+        onClaim={claimPromotion}
+        onCopy={() => {}}
+        onShown={() => {}}
+      />
       <section
         className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:pt-6"
         aria-label="Первый урок QA Start"
@@ -116,6 +183,7 @@ function FreeLessonPage() {
               }}
               lessonDay={1}
               lessonTitle={lesson.title}
+              onStepChange={handleStepChange}
               legacyContent={lesson.content ?? undefined}
               previewMode
               stepThroughPreview
