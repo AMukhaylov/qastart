@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { publicSeo } from "@/lib/seo";
 import type { LessonBlock } from "@/lib/interactive-lesson";
 import { getActivityVisitorId } from "@/lib/site-activity";
-import { COOKIE_CONSENT_CHANGE_EVENT, hasOptionalTrackingConsent } from "@/lib/cookie-consent";
 import { getPublicFreeLesson, recordFreeLessonEvent } from "@/server/free-lesson.functions";
 
 export const Route = createFileRoute("/free-lesson")({
@@ -29,32 +28,27 @@ function FreeLessonPage() {
   const pageViewSent = useRef(false);
 
   useEffect(() => {
-    const reportVisit = () => {
-      if (!hasOptionalTrackingConsent() || pageViewSent.current) return;
-      try {
-        const id = getActivityVisitorId(window.sessionStorage);
-        pageViewSent.current = true;
-        setVisitorId(id);
-        const params = new URLSearchParams(window.location.search);
-        void recordFreeLessonEvent({
-          data: {
-            visitorId: id,
-            eventType: "page_view",
-            utmSource: params.get("utm_source")?.slice(0, 100) ?? undefined,
-            utmMedium: params.get("utm_medium")?.slice(0, 100) ?? undefined,
-            utmCampaign: params.get("utm_campaign")?.slice(0, 150) ?? undefined,
-          },
-        }).catch(() => {});
-        void recordFreeLessonEvent({
-          data: { visitorId: id, eventType: "lesson_started" },
-        }).catch(() => {});
-      } catch {
-        // Tracking is optional; the lesson remains available if storage is disabled.
-      }
-    };
-    reportVisit();
-    window.addEventListener(COOKIE_CONSENT_CHANGE_EVENT, reportVisit);
-    return () => window.removeEventListener(COOKIE_CONSENT_CHANGE_EVENT, reportVisit);
+    if (pageViewSent.current) return;
+    try {
+      const id = getActivityVisitorId(window.sessionStorage);
+      pageViewSent.current = true;
+      setVisitorId(id);
+      const params = new URLSearchParams(window.location.search);
+      void recordFreeLessonEvent({
+        data: {
+          visitorId: id,
+          eventType: "page_view",
+          utmSource: params.get("utm_source")?.slice(0, 100) ?? undefined,
+          utmMedium: params.get("utm_medium")?.slice(0, 100) ?? undefined,
+          utmCampaign: params.get("utm_campaign")?.slice(0, 150) ?? undefined,
+        },
+      }).catch(() => {});
+      void recordFreeLessonEvent({
+        data: { visitorId: id, eventType: "lesson_started" },
+      }).catch(() => {});
+    } catch {
+      // Analytics is best-effort and must not interrupt the lesson.
+    }
   }, []);
 
   async function track(
@@ -62,7 +56,6 @@ function FreeLessonPage() {
     eventKey?: string,
     detail?: string,
   ) {
-    if (!hasOptionalTrackingConsent()) return;
     try {
       const id = visitorId ?? getActivityVisitorId(window.sessionStorage);
       if (!visitorId) setVisitorId(id);

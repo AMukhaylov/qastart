@@ -5,6 +5,7 @@ import {
   HeadContent,
   Scripts,
   useRouter,
+  useRouterState,
 } from "@tanstack/react-router";
 import { useEffect } from "react";
 
@@ -99,6 +100,8 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+
   return (
     <AuthProvider>
       <SiteActivityTracker />
@@ -106,7 +109,7 @@ function RootComponent() {
       <VkPixelPageViews />
       <Outlet />
       <MentorChatWidget />
-      <CookieConsentBanner />
+      {pathname !== "/free-lesson" && <CookieConsentBanner />}
       <Toaster richColors position="top-center" />
     </AuthProvider>
   );

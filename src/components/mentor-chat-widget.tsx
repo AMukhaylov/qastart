@@ -88,11 +88,11 @@ export function MentorChatWidget({ embedded = false }: { embedded?: boolean } = 
   useEffect(() => {
     const syncBannerVisibility = (event: Event) =>
       setCookieBannerVisible((event as CustomEvent<boolean>).detail);
-    setCookieBannerVisible(readCookieChoice() === null);
+    setCookieBannerVisible(readCookieChoice() === null && location.pathname !== "/free-lesson");
     window.addEventListener("qastart:cookie-banner-visibility", syncBannerVisibility);
     return () =>
       window.removeEventListener("qastart:cookie-banner-visibility", syncBannerVisibility);
-  }, []);
+  }, [location.pathname]);
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("qastart:mentor-chat-visibility", { detail: panelOpen }));
   }, [panelOpen]);
