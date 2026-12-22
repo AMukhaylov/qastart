@@ -253,7 +253,11 @@ export function PublicLandingPage({
   const [errors, setErrors] = useState<RegistrationErrors>({});
   const [submitError, setSubmitError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [credentials, setCredentials] = useState<{ login: string; password: string } | null>(null);
+  const [credentials, setCredentials] = useState<{
+    login: string;
+    password: string;
+    emailSent: boolean;
+  } | null>(null);
   const [activeBenefit, setActiveBenefit] = useState(0);
   const [promoExpanded, setPromoExpanded] = useState(false);
   const [promoCode, setPromoCode] = useState("");
@@ -456,6 +460,7 @@ export function PublicLandingPage({
             login: result.login,
             password,
             email: email.trim().toLowerCase(),
+            credentialsEmailSent: result.credentialsEmailSent,
           }),
         );
       } catch {
@@ -467,7 +472,11 @@ export function PublicLandingPage({
       });
       if (error) {
         window.sessionStorage.removeItem(REGISTRATION_CREDENTIALS_HANDOFF_KEY);
-        setCredentials({ login: result.login, password });
+        setCredentials({
+          login: result.login,
+          password,
+          emailSent: result.credentialsEmailSent,
+        });
         setSubmitError(
           "Аккаунт создан, но автоматический вход не сработал. Сохрани данные и войди вручную.",
         );
@@ -1003,9 +1012,10 @@ export function PublicLandingPage({
                 </p>
                 {credentials ? (
                   <div className="mt-6 space-y-4 rounded-2xl bg-primary/[0.04] p-5">
-                    <p className="text-sm leading-6 text-muted-foreground">
-                      Письмо для подтверждения регистрации не отправляется. Email привязан для
-                      восстановления пароля.
+                    <p className="text-sm leading-6 text-muted-foreground" role="status">
+                      {credentials.emailSent
+                        ? "Отправили логин и пароль на указанную почту. Если письма нет во входящих, проверь папку «Спам»."
+                        : "Не удалось отправить письмо с данными. Скопируй их здесь и сохрани."}
                     </p>
                     <div>
                       <p className="text-sm text-muted-foreground">Логин</p>

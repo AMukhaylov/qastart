@@ -10,7 +10,10 @@ import {
   type LessonBlock,
 } from "@/lib/interactive-lesson";
 import { buildLessonQuestionAnswer } from "@/lib/lesson-question-answer";
-import { notifyAdminsStudentRegistered } from "./notifications.server";
+import {
+  notifyAdminsStudentRegistered,
+  sendStudentRegistrationCredentials,
+} from "./notifications.server";
 
 const input = z.object({
   firstName: z.string().trim().min(2, "Укажи имя (не короче 2 символов).").max(60),
@@ -335,8 +338,16 @@ export const registerStudent = createServerFn({ method: "POST" })
       console.error("Не удалось уведомить администраторов о новой регистрации", error);
     }
 
+    const credentialsEmailSent = await sendStudentRegistrationCredentials({
+      userId: created.user.id,
+      email,
+      login,
+      password: data.password,
+    });
+
     return {
       login,
+      credentialsEmailSent,
       session: {
         access_token: signedIn.session.access_token,
         refresh_token: signedIn.session.refresh_token,

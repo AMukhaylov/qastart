@@ -35,6 +35,8 @@ import {
   Hourglass,
   MessageCircle,
   Copy,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -203,7 +205,9 @@ function Dashboard() {
     login: string;
     password: string;
     email: string;
+    emailSent: boolean;
   } | null>(null);
+  const [registrationPasswordVisible, setRegistrationPasswordVisible] = useState(false);
   const [paymentRequestPending, setPaymentRequestPending] = useState(false);
   const [paymentRequestConfirmed, setPaymentRequestConfirmed] = useState(false);
   const [paymentRequestRejected, setPaymentRequestRejected] = useState(false);
@@ -222,12 +226,14 @@ function Dashboard() {
         login: string;
         password: string;
         email: string;
+        credentialsEmailSent?: boolean;
       }>;
       if (!parsed.login || !parsed.password || !parsed.email) return;
       setRegistrationCredentials({
         login: parsed.login,
         password: parsed.password,
         email: parsed.email,
+        emailSent: parsed.credentialsEmailSent === true,
       });
       setRegistrationDialogOpen(true);
     } catch {
@@ -541,49 +547,82 @@ function Dashboard() {
     <div className="min-h-screen bg-[var(--gradient-soft)] text-foreground">
       <CompletionConfetti enabled={isCourseCompleted} storageKey={user.id} />
       <Dialog open={registrationDialogOpen} onOpenChange={setRegistrationDialogOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Ты в QA Start!</DialogTitle>
-            <DialogDescription>
-              Аккаунт создан, ты уже вошёл. Сохрани логин и пароль, они понадобятся для следующих
-              входов.
+        <DialogContent className="w-[min(94vw,70rem)] max-w-[70rem] max-h-[92dvh] overflow-x-hidden overflow-y-auto rounded-[2rem] p-5 sm:p-8">
+          <DialogHeader className="pr-8">
+            <DialogTitle className="flex items-center gap-4 font-display text-3xl font-extrabold tracking-tight text-[#0c1548] sm:text-4xl">
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-600">
+                <CheckCircle2 className="h-9 w-9" aria-hidden="true" />
+              </span>
+              Ты в QA Start!
+            </DialogTitle>
+            <DialogDescription className="pl-[4.5rem] text-base font-medium leading-6 sm:text-lg">
+              Аккаунт создан. Сохрани данные для следующего входа.
             </DialogDescription>
           </DialogHeader>
           {registrationCredentials && (
-            <div className="space-y-4 rounded-2xl bg-primary/[0.04] p-4 sm:p-5">
-              <p className="text-sm leading-6 text-muted-foreground">
-                Письмо для подтверждения регистрации не отправляется. Email привязан для
-                восстановления пароля.
-              </p>
-              <div>
-                <p className="text-sm text-muted-foreground">Логин</p>
-                <p className="mt-1 break-all font-mono text-lg font-semibold">
+            <div className="mt-5 min-w-0 rounded-[1.5rem] bg-[#f1efff] px-4 sm:px-7">
+              <div className="grid min-w-0 grid-cols-1 items-center gap-2 border-b border-[#d9d3ff] py-4 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:gap-5">
+                <p className="font-semibold text-muted-foreground sm:text-lg">Логин</p>
+                <p className="min-w-0 break-all font-mono text-lg font-bold text-[#0c1548] sm:text-xl">
                   {registrationCredentials.login}
                 </p>
               </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Email для восстановления</p>
-                <p className="mt-1 break-all text-sm font-medium">
+              <div className="grid min-w-0 grid-cols-1 items-center gap-2 border-b border-[#d9d3ff] py-4 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:gap-5">
+                <p className="font-semibold text-muted-foreground sm:text-lg">
+                  Email для восстановления
+                </p>
+                <p className="min-w-0 break-all font-semibold text-[#0c1548] sm:text-lg">
                   {registrationCredentials.email}
                 </p>
               </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Пароль</p>
-                <p className="mt-1 break-all font-mono text-lg font-semibold">
-                  {registrationCredentials.password}
-                </p>
+              <div className="grid min-w-0 grid-cols-1 items-center gap-2 py-4 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:gap-5">
+                <p className="font-semibold text-muted-foreground sm:text-lg">Пароль</p>
+                <div className="flex min-w-0 items-center justify-between gap-3">
+                  <p className="min-w-0 break-all font-mono text-lg font-bold tracking-wider text-[#0c1548] sm:text-xl">
+                    {registrationPasswordVisible
+                      ? registrationCredentials.password
+                      : "• ".repeat(Math.min(registrationCredentials.password.length, 24)).trim()}
+                  </p>
+                  <button
+                    type="button"
+                    className="shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-white/70 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    aria-label={registrationPasswordVisible ? "Скрыть пароль" : "Показать пароль"}
+                    aria-pressed={registrationPasswordVisible}
+                    onClick={() => setRegistrationPasswordVisible((visible) => !visible)}
+                  >
+                    {registrationPasswordVisible ? (
+                      <EyeOff className="h-6 w-6" />
+                    ) : (
+                      <Eye className="h-6 w-6" />
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
           )}
-          <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-end">
+          <p
+            className={`flex items-start gap-3 text-sm leading-6 sm:text-base ${registrationCredentials?.emailSent ? "text-muted-foreground" : "text-amber-800"}`}
+            role="status"
+          >
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            {registrationCredentials?.emailSent
+              ? "Отправили логин и пароль на указанную почту. Если письма нет во входящих, проверь папку «Спам»."
+              : "Не удалось отправить письмо с данными. Скопируй их здесь и сохрани."}
+          </p>
+          <DialogFooter className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
             <Button
               type="button"
               variant="outline"
+              className="min-w-0 w-full whitespace-normal border-2 border-primary/20 py-5 text-base font-semibold text-[#0c1548]"
               onClick={() => void copyRegistrationCredentials()}
             >
-              <Copy className="h-4 w-4" /> Скопировать логин и пароль
+              <Copy className="h-5 w-5 shrink-0" /> Скопировать данные
             </Button>
-            <Button type="button" onClick={() => setRegistrationDialogOpen(false)}>
+            <Button
+              type="button"
+              className="min-w-0 w-full whitespace-normal py-5 text-base font-semibold"
+              onClick={() => setRegistrationDialogOpen(false)}
+            >
               Продолжить обучение
             </Button>
           </DialogFooter>

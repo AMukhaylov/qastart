@@ -304,6 +304,66 @@ export async function notifyAdminsStudentRegistered(input: {
   }
 }
 
+export async function sendStudentRegistrationCredentials(input: {
+  userId: string;
+  email: string;
+  login: string;
+  password: string;
+}): Promise<boolean> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.ADMIN_NOTIFICATION_FROM;
+  if (!apiKey || !from) {
+    console.error("Не настроена отправка письма с данными регистрации ученика");
+    return false;
+  }
+
+  const escapeHtml = (value: string) =>
+    value.replace(/[&<>"']/g, (character) => {
+      const entities: Record<string, string> = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      };
+      return entities[character] ?? character;
+    });
+  const login = escapeHtml(input.login);
+  const email = escapeHtml(input.email);
+  const password = escapeHtml(input.password);
+
+  try {
+    const { error } = await new Resend(apiKey).emails.send(
+      {
+        from,
+        to: [input.email],
+        subject: "Данные для входа в QA Start",
+        text: [
+          "Добро пожаловать в QA Start!",
+          "Сохрани данные для входа:",
+          `Логин: ${input.login}`,
+          `Email: ${input.email}`,
+          `Пароль: ${input.password}`,
+          "Страница входа: https://startqa.ru/auth",
+        ].join("\n\n"),
+        html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#111827;max-width:640px;margin:auto"><h1 style="color:#2110e8">Ты в QA Start!</h1><p>Аккаунт создан. Сохрани данные для входа в личный кабинет:</p><table style="width:100%;border-collapse:collapse;background:#f3f1ff;border-radius:16px"><tr><td style="padding:14px 18px;color:#5b647a">Логин</td><td style="padding:14px 18px;font-weight:700">${login}</td></tr><tr><td style="padding:14px 18px;color:#5b647a;border-top:1px solid #ddd8ff">Email</td><td style="padding:14px 18px;font-weight:700;border-top:1px solid #ddd8ff">${email}</td></tr><tr><td style="padding:14px 18px;color:#5b647a;border-top:1px solid #ddd8ff">Пароль</td><td style="padding:14px 18px;font-weight:700;border-top:1px solid #ddd8ff">${password}</td></tr></table><p style="margin-top:24px"><a href="https://startqa.ru/auth" style="background:#321cff;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;display:inline-block">Войти в QA Start</a></p><p style="color:#5b647a">Если письмо не видно во входящих, проверь папку «Спам».</p></div>`,
+      },
+      { idempotencyKey: `student-registration-credentials/${input.userId}` },
+    );
+    if (error) {
+      console.error("Resend не отправил письмо с данными регистрации", error.message);
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error(
+      "Не удалось отправить письмо с данными регистрации ученика",
+      error instanceof Error ? error.message : "Unknown email delivery error",
+    );
+    return false;
+  }
+}
+
 export async function notifyAdminsStudentPaymentReported(input: {
   requestId: string;
   userId: string;

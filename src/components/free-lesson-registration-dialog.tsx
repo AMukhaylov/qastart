@@ -53,7 +53,11 @@ export function FreeLessonRegistrationDialog({
     discountKopecks: number;
     totalKopecks: number;
   } | null>(null);
-  const [credentials, setCredentials] = useState<{ login: string; password: string } | null>(null);
+  const [credentials, setCredentials] = useState<{
+    login: string;
+    password: string;
+    emailSent: boolean;
+  } | null>(null);
   const lastInitialPromoCode = useRef<string | null>(null);
 
   function clearError(key: keyof RegistrationValues) {
@@ -126,7 +130,12 @@ export function FreeLessonRegistrationDialog({
       try {
         window.sessionStorage.setItem(
           REGISTRATION_CREDENTIALS_HANDOFF_KEY,
-          JSON.stringify({ login: result.login, password, email: normalizedEmail }),
+          JSON.stringify({
+            login: result.login,
+            password,
+            email: normalizedEmail,
+            credentialsEmailSent: result.credentialsEmailSent,
+          }),
         );
       } catch {
         // Continue registration even if the browser blocks tab-scoped storage.
@@ -137,7 +146,11 @@ export function FreeLessonRegistrationDialog({
       });
       if (error) {
         window.sessionStorage.removeItem(REGISTRATION_CREDENTIALS_HANDOFF_KEY);
-        setCredentials({ login: result.login, password });
+        setCredentials({
+          login: result.login,
+          password,
+          emailSent: result.credentialsEmailSent,
+        });
         setSubmitError(
           "Аккаунт создан, но автоматический вход не сработал. Сохрани данные и войди вручную.",
         );
@@ -196,8 +209,10 @@ export function FreeLessonRegistrationDialog({
 
             {credentials ? (
               <div className="mt-6 space-y-4 rounded-2xl bg-primary/[0.05] p-5">
-                <p className="text-sm leading-6 text-muted-foreground">
-                  Сохрани логин и пароль — они понадобятся для входа в личный кабинет.
+                <p className="text-sm leading-6 text-muted-foreground" role="status">
+                  {credentials.emailSent
+                    ? "Отправили логин и пароль на указанную почту. Если письма нет во входящих, проверь папку «Спам»."
+                    : "Не удалось отправить письмо с данными. Скопируй их здесь и сохрани."}
                 </p>
                 <div>
                   <p className="text-sm text-muted-foreground">Логин</p>
