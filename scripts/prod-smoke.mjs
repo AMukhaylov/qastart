@@ -84,7 +84,8 @@ async function expectFreeLessonPage() {
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   if (!text.includes("free-lesson-hero-v2.png")) throw new Error("не найден новый баннер урока");
   if (text.includes("Бесплатный открытый урок")) throw new Error("найден удалённый бейдж урока");
-  if (!text.includes("Спроси Арчи")) throw new Error("не найден виджет Арчи");
+  if (!text.includes("Привет! 👋 Я Арчи, твой ИИ-помощник."))
+    throw new Error("не найдено приветствие виджета Арчи");
   return `HTTP ${response.status}`;
 }
 
