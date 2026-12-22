@@ -171,19 +171,9 @@ function FreeLessonPage() {
           />
         </div>
       </section>
-      <main className="mx-auto max-w-4xl px-4 pb-20 pt-10 sm:px-6 lg:pt-14">
+      <main className="mx-auto max-w-4xl px-4 pb-20 pt-8 sm:px-6 lg:pt-10">
         <div className="mx-auto max-w-3xl">
-          <p className="text-sm font-bold uppercase tracking-[0.14em] text-primary">
-            День 1 · QA Start
-          </p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
-            {lesson.title}
-          </h1>
-          <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
-            {lesson.description || "Знакомство с профессией QA и базовыми понятиями."}
-          </p>
-
-          <div className="mt-8 rounded-2xl border border-primary/15 bg-card p-5 shadow-[var(--shadow-soft)] sm:p-7">
+          <div className="rounded-2xl border border-primary/15 bg-card p-5 shadow-[var(--shadow-soft)] sm:p-7">
             <InteractiveLesson
               blocks={blocks as LessonBlock[]}
               completedBlockIds={completedBlockIds}
