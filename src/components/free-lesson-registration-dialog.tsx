@@ -24,12 +24,14 @@ type FreeLessonRegistrationDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialPromoCode?: string;
+  freeLessonVisitorId?: string;
 };
 
 export function FreeLessonRegistrationDialog({
   open,
   onOpenChange,
   initialPromoCode,
+  freeLessonVisitorId,
 }: FreeLessonRegistrationDialogProps) {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
@@ -116,6 +118,7 @@ export function FreeLessonRegistrationDialog({
           email: normalizedEmail,
           password,
           consent: true,
+          ...(freeLessonVisitorId ? { freeLessonVisitorId } : {}),
           ...(promoQuote ? { promoCode: promoQuote.code } : {}),
         },
       });

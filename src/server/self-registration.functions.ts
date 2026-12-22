@@ -4,6 +4,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import {
+  blockCompletionCondition,
+  isBlockRequired,
+  type LessonBlock,
+} from "@/lib/interactive-lesson";
+import { buildLessonQuestionAnswer } from "@/lib/lesson-question-answer";
 import { notifyAdminsStudentRegistered } from "./notifications.server";
 
 const input = z.object({
@@ -23,12 +29,114 @@ const input = z.object({
     }),
   consent: z.literal(true),
   promoCode: z.string().trim().max(40).optional(),
+  freeLessonVisitorId: z.string().uuid().optional(),
 });
 
 function randomHex(bytes: number) {
   return Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (byte) =>
     byte.toString(16).padStart(2, "0"),
   ).join("");
+}
+
+async function saveCompletedFreeLesson(userId: string, visitorId: string) {
+  const { data: lesson, error: lessonError } = await supabaseAdmin
+    .from("lessons")
+    .select("id")
+    .eq("day_number", 1)
+    .maybeSingle();
+  if (lessonError) throw lessonError;
+  if (!lesson) throw new Error("Не удалось найти первый урок.");
+
+  const [{ data: blocks, error: blocksError }, { data: events, error: eventsError }] =
+    await Promise.all([
+      supabaseAdmin
+        .from("lesson_blocks")
+        .select("id,lesson_id,block_type,content")
+        .eq("lesson_id", lesson.id)
+        .order("position"),
+      supabaseAdmin
+        .from("free_lesson_events")
+        .select("event_type,event_key,detail,created_at")
+        .eq("visitor_id", visitorId)
+        .in("event_type", ["lesson_completed", "answer"])
+        .order("created_at", { ascending: false }),
+    ]);
+  if (blocksError) throw blocksError;
+  if (eventsError) throw eventsError;
+  if (!(events ?? []).some((event) => event.event_type === "lesson_completed")) {
+    throw new Error("Сначала заверши бесплатный урок, чтобы сохранить его прогресс.");
+  }
+
+  const visibleRequiredBlocks = (blocks ?? []).filter((block) => {
+    const content = block.content as Record<string, unknown>;
+    return (
+      content.visible !== false &&
+      isBlockRequired({
+        block_type: block.block_type as LessonBlock["block_type"],
+        content,
+      })
+    );
+  });
+  const answerEvents = events ?? [];
+  const answers: Array<{
+    user_id: string;
+    lesson_id: string;
+    block_id: string;
+    question_text: string;
+    options: string[];
+    selected_indexes: number[];
+    correct_indexes: number[];
+    is_correct: boolean;
+  }> = [];
+
+  for (const block of visibleRequiredBlocks) {
+    const safeBlock = {
+      id: block.id,
+      block_type: block.block_type as LessonBlock["block_type"],
+      content: block.content as Record<string, unknown>,
+    };
+    if (blockCompletionCondition(safeBlock) !== "question_answered") continue;
+    const event = answerEvents.find(
+      (row) => row.event_type === "answer" && row.event_key === block.id && row.detail,
+    );
+    if (!event?.detail) throw new Error("Не удалось проверить ответы бесплатного урока.");
+    const selectedIndexes = event.detail.split(",").map(Number);
+    const answer = buildLessonQuestionAnswer(block.content, selectedIndexes);
+    answers.push({
+      user_id: userId,
+      lesson_id: lesson.id,
+      block_id: block.id,
+      question_text: answer.questionText,
+      options: answer.options,
+      selected_indexes: answer.selectedIndexes,
+      correct_indexes: answer.correctIndexes,
+      is_correct: answer.isCorrect,
+    });
+  }
+
+  if (answers.length > 0) {
+    const { error } = await supabaseAdmin.from("lesson_question_answers").insert(answers);
+    if (error) throw error;
+  }
+  const { error: blockProgressError } = await supabaseAdmin.from("lesson_block_progress").upsert(
+    visibleRequiredBlocks.map((block) => ({
+      user_id: userId,
+      lesson_id: lesson.id,
+      block_id: block.id,
+    })),
+    { onConflict: "user_id,block_id" },
+  );
+  if (blockProgressError) throw blockProgressError;
+  const { error: lessonProgressError } = await supabaseAdmin.from("lesson_progress").upsert(
+    {
+      user_id: userId,
+      lesson_id: lesson.id,
+      completed: true,
+      completed_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id,lesson_id" },
+  );
+  if (lessonProgressError) throw lessonProgressError;
 }
 
 export const registerStudent = createServerFn({ method: "POST" })
@@ -75,6 +183,18 @@ export const registerStudent = createServerFn({ method: "POST" })
         if (usageError) throw new Error("Не удалось проверить промокод. Попробуй ещё раз.");
         if ((count ?? 0) >= promo.max_uses) throw new Error("Лимит применений промокода исчерпан.");
       }
+    }
+
+    if (data.freeLessonVisitorId) {
+      const { data: completion, error: completionError } = await supabaseAdmin
+        .from("free_lesson_events")
+        .select("visitor_id")
+        .eq("visitor_id", data.freeLessonVisitorId)
+        .eq("event_type", "lesson_completed")
+        .limit(1)
+        .maybeSingle();
+      if (completionError) throw new Error("Не удалось проверить завершение бесплатного урока.");
+      if (!completion) throw new Error("Сначала заверши бесплатный урок.");
     }
 
     // This RPC stores only a hash of the proxy-verified client IP and caps
@@ -168,6 +288,21 @@ export const registerStudent = createServerFn({ method: "POST" })
         await supabaseAdmin.auth.admin.deleteUser(created.user.id, false);
         console.error("Self-service promotion application failed", applicationError);
         throw new Error("Не получилось применить промокод к аккаунту. Попробуй ещё раз.");
+      }
+    }
+
+    if (data.freeLessonVisitorId) {
+      try {
+        await saveCompletedFreeLesson(created.user.id, data.freeLessonVisitorId);
+      } catch (error) {
+        await supabaseAdmin.auth.admin.deleteUser(created.user.id, false);
+        console.error(
+          "Free lesson completion could not be saved to the new student account",
+          error,
+        );
+        throw error instanceof Error
+          ? error
+          : new Error("Не получилось сохранить завершение первого урока. Попробуй ещё раз.");
       }
     }
 

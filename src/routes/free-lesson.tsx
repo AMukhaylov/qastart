@@ -49,6 +49,7 @@ function FreeLessonPage() {
   const pageViewSent = useRef(false);
   const promoTriggered = useRef(false);
   const completionRecorded = useRef(false);
+  const completionEventPromise = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     if (!promotion) return;
@@ -78,9 +79,11 @@ function FreeLessonPage() {
         try {
           const id = getActivityVisitorId(window.sessionStorage);
           setVisitorId(id);
-          void recordFreeLessonEvent({
+          completionEventPromise.current = recordFreeLessonEvent({
             data: { visitorId: id, eventType: "lesson_completed" },
-          }).catch(() => {});
+          })
+            .then(() => undefined)
+            .catch(() => undefined);
         } catch {
           // Lesson completion should still be shown if browser storage is unavailable.
         }
@@ -167,6 +170,7 @@ function FreeLessonPage() {
         open={registrationDialogOpen}
         onOpenChange={setRegistrationDialogOpen}
         initialPromoCode={appliedPromotion?.code}
+        freeLessonVisitorId={completed ? (visitorId ?? undefined) : undefined}
       />
       <FreeLessonArchieWidget progress={lessonProgress} />
       <CompletionConfetti enabled={completed} storageKey={`free-lesson-${visitorId ?? "guest"}`} />
@@ -257,6 +261,7 @@ function FreeLessonPage() {
                   className="mx-auto mt-5 h-12 w-full max-w-md rounded-xl text-base font-bold shadow-lg shadow-primary/20 sm:h-14 sm:text-lg"
                   onClick={async () => {
                     await track("registration_click");
+                    await completionEventPromise.current;
                     setRegistrationDialogOpen(true);
                   }}
                 >
