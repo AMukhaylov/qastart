@@ -39,6 +39,7 @@ export function CoursePaymentDialog({
   isPostTrialLesson = false,
   submitting = false,
   onSubmitPayment,
+  onReturnToDashboard,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -52,6 +53,7 @@ export function CoursePaymentDialog({
   isPostTrialLesson?: boolean;
   submitting?: boolean;
   onSubmitPayment: () => void;
+  onReturnToDashboard?: () => void;
 }) {
   const [copyBusy, setCopyBusy] = useState(false);
   const pending = paymentStatus === "awaiting_confirmation";
@@ -186,8 +188,13 @@ export function CoursePaymentDialog({
             </Button>
           )}
           <DialogClose asChild>
-            <Button type="button" variant="ghost" className="w-full text-primary">
-              Продолжу позже
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-full text-primary"
+              onClick={pending || rejected || confirmed ? onReturnToDashboard : undefined}
+            >
+              {pending || rejected || confirmed ? "Вернуться на главный экран" : "Продолжу позже"}
             </Button>
           </DialogClose>
         </div>

@@ -402,6 +402,7 @@ function ProfilePage() {
         paymentConfirmed={paymentStatus === "confirmed" || fullCourseAccess === true}
         submitting={paymentSubmitting}
         onSubmitPayment={() => void submitPaymentRequest()}
+        onReturnToDashboard={() => void navigate({ to: "/dashboard" })}
       />
 
       <Dialog open={avatarDialogOpen} onOpenChange={handleAvatarDialogChange}>
