@@ -72,7 +72,7 @@ function FreeLessonPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <SiteHeader showLoginButton />
+      <SiteHeader showPublicNavigation={false} showLoginButton showHomeButton />
       <section
         className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:pt-6"
         aria-label="Первый урок QA Start"

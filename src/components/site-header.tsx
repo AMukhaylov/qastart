@@ -66,14 +66,6 @@ export function SiteHeader({
         <div className="container-page flex h-16 items-center justify-between">
           <BrandLogo />
 
-          {showHomeButton && (
-            <Button asChild variant="ghost" size="sm" className="ml-auto gap-2">
-              <Link to="/">
-                <Home className="h-4 w-4" /> На главную
-              </Link>
-            </Button>
-          )}
-
           {!user && showPublicNavigation && (
             <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-muted-foreground">
               <a
@@ -122,6 +114,13 @@ export function SiteHeader({
           )}
 
           <div className="flex items-center gap-2">
+            {showHomeButton && (
+              <Button asChild variant="ghost" size="sm" className="shrink-0 gap-2">
+                <Link to="/">
+                  <Home className="h-4 w-4" /> На главную
+                </Link>
+              </Button>
+            )}
             {!user && showPublicNavigation && !showLoginButton && (
               <a
                 href="/#register"
