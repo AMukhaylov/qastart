@@ -14,10 +14,8 @@ import { AuthProvider } from "@/hooks/use-auth";
 import { Toaster } from "@/components/ui/sonner";
 import { HolidayGarland } from "@/components/holiday-garland";
 import { SiteActivityTracker } from "@/components/site-activity-tracker";
-import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { MentorChatWidget } from "@/components/mentor-chat-widget";
 import { VK_PIXEL_ID } from "@/lib/vk-pixel";
-import { COOKIE_CONSENT_CHANGE_EVENT, hasOptionalTrackingConsent } from "@/lib/cookie-consent";
 
 function NotFoundComponent() {
   return (
@@ -109,7 +107,6 @@ function RootComponent() {
       <VkPixelPageViews />
       <Outlet />
       {pathname !== "/free-lesson" && <MentorChatWidget />}
-      {pathname !== "/free-lesson" && <CookieConsentBanner />}
       <Toaster richColors position="top-center" />
     </AuthProvider>
   );
@@ -121,7 +118,7 @@ function VkPixelPageViews() {
   useEffect(
     () =>
       router.subscribe("onResolved", ({ hrefChanged, toLocation }) => {
-        if (!hrefChanged || !hasOptionalTrackingConsent()) return;
+        if (!hrefChanged) return;
         const queue = window._tmr ?? (window._tmr = []);
         queue.push({ id: VK_PIXEL_ID, type: "pageView", url: toLocation.href });
       }),
@@ -133,37 +130,14 @@ function VkPixelPageViews() {
 
 function OptionalTrackingScripts() {
   useEffect(() => {
-    const sync = () => {
-      if (hasOptionalTrackingConsent()) {
-        if (!document.getElementById("tmr-code")) {
-          const queue = window._tmr ?? (window._tmr = []);
-          queue.push({ id: VK_PIXEL_ID, type: "pageView", start: Date.now() });
-          const script = document.createElement("script");
-          script.id = "tmr-code";
-          script.async = true;
-          script.src = "https://top-fwz1.mail.ru/js/code.js";
-          document.head.appendChild(script);
-        }
-        return;
-      }
-      document.getElementById("tmr-code")?.remove();
-      if (window._tmr) window._tmr.length = 0;
-      const domains = [
-        "",
-        `; domain=${window.location.hostname}`,
-        `; domain=.${window.location.hostname}`,
-      ];
-      for (const cookie of document.cookie.split(";")) {
-        const name = cookie.split("=")[0]?.trim();
-        if (!name || !/^(_tmr|tmr|topmailru)/i.test(name)) continue;
-        for (const domain of domains) {
-          document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${domain}`;
-        }
-      }
-    };
-    sync();
-    window.addEventListener(COOKIE_CONSENT_CHANGE_EVENT, sync);
-    return () => window.removeEventListener(COOKIE_CONSENT_CHANGE_EVENT, sync);
+    if (document.getElementById("tmr-code")) return;
+    const queue = window._tmr ?? (window._tmr = []);
+    queue.push({ id: VK_PIXEL_ID, type: "pageView", start: Date.now() });
+    const script = document.createElement("script");
+    script.id = "tmr-code";
+    script.async = true;
+    script.src = "https://top-fwz1.mail.ru/js/code.js";
+    document.head.appendChild(script);
   }, []);
   return null;
 }

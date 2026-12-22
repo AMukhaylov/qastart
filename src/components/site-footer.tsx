@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { FaVk } from "react-icons/fa6";
-import { openCookieSettings } from "@/lib/cookie-consent";
 
 export function SiteFooter() {
   return (
@@ -17,13 +16,6 @@ export function SiteFooter() {
           <a href="/contacts" className="hover:text-foreground transition-colors">
             Контакты
           </a>
-          <button
-            type="button"
-            onClick={openCookieSettings}
-            className="hover:text-foreground transition-colors"
-          >
-            Настройки cookies
-          </button>
           <a
             href="https://vk.ru/qa_school"
             target="_blank"

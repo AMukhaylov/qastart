@@ -53,7 +53,6 @@ import {
   type PromoBannerData,
 } from "@/components/new-year-promotion-dialog";
 import { formatRuble } from "@/lib/currency";
-import { COOKIE_CONSENT_CHANGE_EVENT, readCookieChoice } from "@/lib/cookie-consent";
 import { trackVkGoal } from "@/lib/vk-pixel";
 
 const REGISTRATION_CREDENTIALS_HANDOFF_KEY = "qastart:registration-credentials:pending";
@@ -326,30 +325,14 @@ export function PublicLandingPage({
     if (!offer?.promotion || authLoading || user) return;
     const promotion = offer.promotion as { code?: string };
     if (!promotion.code) return;
-    let timer: number | undefined;
-    const scheduleIfReady = () => {
-      if (!readCookieChoice()) return;
-      let suppressUntil = 0;
-      try {
-        suppressUntil = Number(window.localStorage.getItem("qastart:newyear-promo-snooze") || 0);
-      } catch {
-        suppressUntil = 0;
-      }
-      if (suppressUntil > Date.now()) return;
-      timer = window.setTimeout(() => setPromoDialogOpen(true), 3000);
-      window.removeEventListener(COOKIE_CONSENT_CHANGE_EVENT, scheduleIfReady);
-    };
-    scheduleIfReady();
-    if (!readCookieChoice()) window.addEventListener(COOKIE_CONSENT_CHANGE_EVENT, scheduleIfReady);
+    const timer = window.setTimeout(() => setPromoDialogOpen(true), 3000);
     return () => {
-      if (timer) window.clearTimeout(timer);
-      window.removeEventListener(COOKIE_CONSENT_CHANGE_EVENT, scheduleIfReady);
+      window.clearTimeout(timer);
     };
   }, [offer, authLoading, user]);
 
   const trackPromotionEvent = useCallback((name: string) => {
     try {
-      if (window.localStorage.getItem("qastart:cookie-consent:v1") !== "all") return;
       const queue = window._tmr ?? (window._tmr = []);
       queue.push({ id: "3828525", type: "reachGoal", goal: name });
     } catch {

@@ -15,7 +15,6 @@ import {
   validateChatFiles,
   type ChatAttachmentView,
 } from "@/lib/mentor-chat-attachments";
-import { readCookieChoice } from "@/lib/cookie-consent";
 
 type Message = {
   id: string;
@@ -60,7 +59,6 @@ export function MentorChatWidget({ embedded = false }: { embedded?: boolean } = 
   const [draft, setDraft] = useState("");
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [cookieBannerVisible, setCookieBannerVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [errorText, setErrorText] = useState("");
@@ -85,14 +83,6 @@ export function MentorChatWidget({ embedded = false }: { embedded?: boolean } = 
     window.addEventListener("qastart:open-mentor-chat", openChat);
     return () => window.removeEventListener("qastart:open-mentor-chat", openChat);
   }, []);
-  useEffect(() => {
-    const syncBannerVisibility = (event: Event) =>
-      setCookieBannerVisible((event as CustomEvent<boolean>).detail);
-    setCookieBannerVisible(readCookieChoice() === null && location.pathname !== "/free-lesson");
-    window.addEventListener("qastart:cookie-banner-visibility", syncBannerVisibility);
-    return () =>
-      window.removeEventListener("qastart:cookie-banner-visibility", syncBannerVisibility);
-  }, [location.pathname]);
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("qastart:mentor-chat-visibility", { detail: panelOpen }));
   }, [panelOpen]);
@@ -282,7 +272,7 @@ export function MentorChatWidget({ embedded = false }: { embedded?: boolean } = 
       className={
         embedded
           ? "mt-4 flex w-full flex-col gap-3"
-          : `fixed ${cookieBannerVisible ? "bottom-52 sm:bottom-6" : "bottom-4 sm:bottom-6"} right-4 z-[70] flex flex-col items-end gap-3 sm:right-6`
+          : "fixed bottom-4 right-4 z-[70] flex flex-col items-end gap-3 sm:bottom-6 sm:right-6"
       }
     >
       {panelOpen && (

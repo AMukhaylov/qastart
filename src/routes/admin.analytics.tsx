@@ -1316,7 +1316,7 @@ function AdminAnalytics() {
                 <MetricCard
                   label="Уникальные сессии"
                   value={freeLessonAnalytics.visits}
-                  hint="Сессии с аналитическим согласием"
+                  hint="Уникальные посетители сайта"
                   icon={Activity}
                 />
                 <MetricCard
