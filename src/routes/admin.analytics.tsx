@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import {
   Activity,
+  ArrowRight,
   BookOpen,
   CheckCircle2,
   Clock3,
@@ -19,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
 import { useAutoRefresh } from "@/hooks/use-auto-refresh";
 import { getAdminCourseAnalytics } from "@/server/analytics.functions";
+import { getAdminFreeLessonAnalytics } from "@/server/free-lesson.functions";
 import { buildAnalyticsExport } from "@/lib/analytics-export";
 import { filterAnalyticsStudentRows } from "@/lib/analytics-filters";
 import { COURSE_TIME_ZONE, formatCourseDateTime } from "@/lib/course-schedule";
@@ -34,6 +36,7 @@ import {
 export const Route = createFileRoute("/admin/analytics")({ component: AdminAnalytics });
 
 type Analytics = Awaited<ReturnType<typeof getAdminCourseAnalytics>>;
+type FreeLessonAnalytics = Awaited<ReturnType<typeof getAdminFreeLessonAnalytics>>;
 
 function formatDate(value: string | null) {
   if (!value) return "—";
@@ -196,6 +199,9 @@ function CollapsibleAnalyticsTable({
 function AdminAnalytics() {
   const { session, isAdmin } = useAuth();
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
+  const [freeLessonAnalytics, setFreeLessonAnalytics] = useState<FreeLessonAnalytics | null>(null);
+  const [freeLessonDays, setFreeLessonDays] = useState<7 | 30 | 90>(30);
+  const [freeLessonLoading, setFreeLessonLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [studentStatusFilter, setStudentStatusFilter] = useState("all");
@@ -238,9 +244,32 @@ function AdminAnalytics() {
     [session?.access_token, filters],
   );
 
+  const loadFreeLessonAnalytics = useCallback(async () => {
+    if (!session?.access_token) return;
+    setFreeLessonLoading(true);
+    try {
+      setFreeLessonAnalytics(
+        await getAdminFreeLessonAnalytics({
+          data: { accessToken: session.access_token, days: freeLessonDays },
+        }),
+      );
+    } catch (error) {
+      console.error("Не удалось загрузить аналитику Free Lesson", error);
+      toast.error(
+        error instanceof Error ? error.message : "Не удалось загрузить аналитику Free Lesson",
+      );
+    } finally {
+      setFreeLessonLoading(false);
+    }
+  }, [session?.access_token, freeLessonDays]);
+
   useEffect(() => {
     if (isAdmin) void load();
   }, [isAdmin, load]);
+
+  useEffect(() => {
+    if (isAdmin && activeTab === "free-lesson") void loadFreeLessonAnalytics();
+  }, [isAdmin, activeTab, loadFreeLessonAnalytics]);
 
   useAutoRefresh(() => load(true), { enabled: isAdmin && !loading });
 
@@ -343,74 +372,76 @@ function AdminAnalytics() {
           </Button>
         </div>
       </div>
-      <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:grid-cols-2 xl:grid-cols-4">
-        <label className="space-y-1 text-xs font-medium text-muted-foreground">
-          Поток
-          <select
-            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
-            value={filters.groupId}
-            onChange={(event) =>
-              setFilters((current) => ({ ...current, groupId: event.target.value }))
-            }
-          >
-            <option value="">Все активные потоки</option>
-            {(analytics.analyticsFilters?.groups ?? []).map(
-              (group: { id: string; name: string }) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ),
-            )}
-          </select>
-        </label>
-        <label className="space-y-1 text-xs font-medium text-muted-foreground">
-          Период регистрации
-          <select
-            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
-            value={filters.registrationPeriod}
-            onChange={(event) =>
-              setFilters((current) => ({
-                ...current,
-                registrationPeriod: event.target.value as typeof current.registrationPeriod,
-              }))
-            }
-          >
-            <option value="all">За всё время</option>
-            <option value="30">Последние 30 дней</option>
-            <option value="90">Последние 90 дней</option>
-            <option value="365">Последний год</option>
-          </select>
-        </label>
-        <label className="space-y-1 text-xs font-medium text-muted-foreground">
-          Статус оплаты
-          <select
-            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
-            value={filters.paymentStatus}
-            onChange={(event) =>
-              setFilters((current) => ({
-                ...current,
-                paymentStatus: event.target.value as typeof current.paymentStatus,
-              }))
-            }
-          >
-            <option value="all">Любой статус</option>
-            <option value="paid">Оплачено</option>
-            <option value="pending">Ожидает подтверждения</option>
-            <option value="free">Бесплатный доступ</option>
-            <option value="unpaid">Не оплачено</option>
-          </select>
-        </label>
-        <label className="flex items-center gap-2 self-end rounded-lg border border-border px-3 py-2.5 text-sm">
-          <input
-            type="checkbox"
-            checked={filters.includeArchived}
-            onChange={(event) =>
-              setFilters((current) => ({ ...current, includeArchived: event.target.checked }))
-            }
-          />
-          Включить архивных студентов и потоки
-        </label>
-      </div>
+      {activeTab !== "free-lesson" && (
+        <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:grid-cols-2 xl:grid-cols-4">
+          <label className="space-y-1 text-xs font-medium text-muted-foreground">
+            Поток
+            <select
+              className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
+              value={filters.groupId}
+              onChange={(event) =>
+                setFilters((current) => ({ ...current, groupId: event.target.value }))
+              }
+            >
+              <option value="">Все активные потоки</option>
+              {(analytics.analyticsFilters?.groups ?? []).map(
+                (group: { id: string; name: string }) => (
+                  <option key={group.id} value={group.id}>
+                    {group.name}
+                  </option>
+                ),
+              )}
+            </select>
+          </label>
+          <label className="space-y-1 text-xs font-medium text-muted-foreground">
+            Период регистрации
+            <select
+              className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
+              value={filters.registrationPeriod}
+              onChange={(event) =>
+                setFilters((current) => ({
+                  ...current,
+                  registrationPeriod: event.target.value as typeof current.registrationPeriod,
+                }))
+              }
+            >
+              <option value="all">За всё время</option>
+              <option value="30">Последние 30 дней</option>
+              <option value="90">Последние 90 дней</option>
+              <option value="365">Последний год</option>
+            </select>
+          </label>
+          <label className="space-y-1 text-xs font-medium text-muted-foreground">
+            Статус оплаты
+            <select
+              className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
+              value={filters.paymentStatus}
+              onChange={(event) =>
+                setFilters((current) => ({
+                  ...current,
+                  paymentStatus: event.target.value as typeof current.paymentStatus,
+                }))
+              }
+            >
+              <option value="all">Любой статус</option>
+              <option value="paid">Оплачено</option>
+              <option value="pending">Ожидает подтверждения</option>
+              <option value="free">Бесплатный доступ</option>
+              <option value="unpaid">Не оплачено</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-2 self-end rounded-lg border border-border px-3 py-2.5 text-sm">
+            <input
+              type="checkbox"
+              checked={filters.includeArchived}
+              onChange={(event) =>
+                setFilters((current) => ({ ...current, includeArchived: event.target.checked }))
+              }
+            />
+            Включить архивных студентов и потоки
+          </label>
+        </div>
+      )}
       <nav
         aria-label="Разделы аналитики"
         className="flex flex-wrap gap-2 rounded-2xl border border-border bg-card p-2 shadow-[var(--shadow-soft)]"
@@ -421,6 +452,7 @@ function AdminAnalytics() {
           ["lessons", "Уроки"],
           ["homework", "Домашние задания"],
           ["questions", "Вопросы и тесты"],
+          ["free-lesson", "Free Lesson"],
         ].map(([id, label]) => (
           <button
             key={id}
@@ -433,11 +465,13 @@ function AdminAnalytics() {
           </button>
         ))}
       </nav>
-      <p className="-mt-4 text-xs text-muted-foreground">
-        JSON включает сводную и индивидуальную статистику, а также ответы на опросы. Имена и логины
-        студентов заменяются кодами; свободные текстовые ответы могут содержать личные данные —
-        проверь их перед передачей ИИ.
-      </p>
+      {activeTab !== "free-lesson" && (
+        <p className="-mt-4 text-xs text-muted-foreground">
+          JSON включает сводную и индивидуальную статистику, а также ответы на опросы. Имена и
+          логины студентов заменяются кодами; свободные текстовые ответы могут содержать личные
+          данные — проверь их перед передачей ИИ.
+        </p>
+      )}
 
       {activeTab === "overview" && (
         <>
@@ -1232,6 +1266,196 @@ function AdminAnalytics() {
             </CollapsibleAnalyticsTable>
           )}
         </div>
+      )}
+
+      {activeTab === "free-lesson" && (
+        <section className="space-y-5 rounded-2xl border border-primary/15 bg-card p-5 shadow-[var(--shadow-soft)] sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-extrabold">Free Lesson · лид-магнит</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Отдельная статистика публичного первого урока. Эти события не входят в аналитику
+                курса.
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <select
+                aria-label="Период аналитики Free Lesson"
+                className="h-10 rounded-lg border border-input bg-background px-3 text-sm"
+                value={freeLessonDays}
+                onChange={(event) => setFreeLessonDays(Number(event.target.value) as 7 | 30 | 90)}
+              >
+                <option value={7}>7 дней</option>
+                <option value={30}>30 дней</option>
+                <option value={90}>90 дней</option>
+              </select>
+              <Button
+                variant="outline"
+                onClick={() => void loadFreeLessonAnalytics()}
+                disabled={freeLessonLoading}
+              >
+                <RefreshCw className={`h-4 w-4 ${freeLessonLoading ? "animate-spin" : ""}`} />{" "}
+                Обновить
+              </Button>
+            </div>
+          </div>
+          {freeLessonLoading && !freeLessonAnalytics ? (
+            <div className="flex items-center gap-2 rounded-xl bg-muted/50 p-5 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" /> Загружаем отдельную статистику Free
+              Lesson…
+            </div>
+          ) : freeLessonAnalytics ? (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+                <MetricCard
+                  label="Открытий страницы"
+                  value={freeLessonAnalytics.pageViews}
+                  hint="Всего просмотров страницы"
+                  icon={Eye}
+                />
+                <MetricCard
+                  label="Уникальные сессии"
+                  value={freeLessonAnalytics.visits}
+                  hint="Сессии с аналитическим согласием"
+                  icon={Activity}
+                />
+                <MetricCard
+                  label="Начали урок"
+                  value={freeLessonAnalytics.starts}
+                  hint={
+                    freeLessonAnalytics.visits
+                      ? `${Math.round((freeLessonAnalytics.starts / freeLessonAnalytics.visits) * 100)}% от посетителей`
+                      : "Пока нет посещений"
+                  }
+                  icon={BookOpen}
+                />
+                <MetricCard
+                  label="Отвечали на вопросы"
+                  value={freeLessonAnalytics.answerVisitors}
+                  hint={`${freeLessonAnalytics.answers} отправленных ответов`}
+                  icon={CheckCircle2}
+                />
+                <MetricCard
+                  label="Завершили урок"
+                  value={freeLessonAnalytics.completions}
+                  hint={
+                    freeLessonAnalytics.starts
+                      ? `${Math.round((freeLessonAnalytics.completions / freeLessonAnalytics.starts) * 100)}% от начавших`
+                      : "Пока никто не начал"
+                  }
+                  icon={GraduationCap}
+                />
+                <MetricCard
+                  label="Открыли регистрацию"
+                  value={freeLessonAnalytics.registrationClicks}
+                  hint="Нажали финальную кнопку"
+                  icon={ArrowRight}
+                />
+              </div>
+              {freeLessonAnalytics.campaigns.length > 0 && (
+                <div className="overflow-x-auto rounded-xl border border-border">
+                  <div className="border-b px-4 py-3 font-bold">Источники переходов</div>
+                  <table className="w-full min-w-[560px] text-left text-sm">
+                    <thead>
+                      <tr className="border-b bg-muted/40 text-muted-foreground">
+                        <th className="px-3 py-2">UTM source</th>
+                        <th className="px-3 py-2">Medium</th>
+                        <th className="px-3 py-2">Campaign</th>
+                        <th className="px-3 py-2">Открытий</th>
+                        <th className="px-3 py-2">Сессий</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {freeLessonAnalytics.campaigns.map((campaign) => (
+                        <tr
+                          key={`${campaign.source}-${campaign.medium}-${campaign.campaign}`}
+                          className="border-b last:border-0"
+                        >
+                          <td className="px-3 py-2">{campaign.source}</td>
+                          <td className="px-3 py-2">{campaign.medium}</td>
+                          <td className="px-3 py-2">{campaign.campaign}</td>
+                          <td className="px-3 py-2 tabular-nums">{campaign.views}</td>
+                          <td className="px-3 py-2 tabular-nums">{campaign.visitors}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {freeLessonAnalytics.answerChoices.length > 0 && (
+                <div className="rounded-xl border border-border p-4">
+                  <h3 className="font-bold">Выборы в вопросах</h3>
+                  <div className="mt-3 space-y-3">
+                    {freeLessonAnalytics.answerChoices.map((question) => (
+                      <div key={question.eventKey} className="rounded-lg bg-muted/40 p-3">
+                        <p className="text-sm font-semibold">{question.question}</p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {question.choices.map((choice) => (
+                            <span
+                              key={choice.choice}
+                              className="rounded-full border bg-background px-3 py-1 text-xs"
+                            >
+                              {choice.label}: {choice.count}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="overflow-x-auto rounded-xl border border-border">
+                <table className="w-full min-w-[620px] text-left text-sm">
+                  <thead>
+                    <tr className="border-b bg-muted/40 text-muted-foreground">
+                      <th className="px-3 py-2">Посетитель</th>
+                      <th className="px-3 py-2">Действие</th>
+                      <th className="px-3 py-2">Детали</th>
+                      <th className="px-3 py-2">Время</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {freeLessonAnalytics.recentEvents.map((event, index) => (
+                      <tr
+                        key={`${event.visitor}-${event.createdAt}-${index}`}
+                        className="border-b last:border-0"
+                      >
+                        <td className="px-3 py-2 font-mono text-xs">{event.visitor}</td>
+                        <td className="px-3 py-2">{event.event}</td>
+                        <td className="px-3 py-2">
+                          {event.detail
+                            ? `${event.question ?? "Ответ"}: ${event.choiceLabels.join(" · ")}`
+                            : event.eventKey
+                              ? `Вопрос ${event.eventKey.slice(0, 8)}`
+                              : "—"}
+                        </td>
+                        <td className="px-3 py-2 whitespace-nowrap">
+                          {formatCourseDateTime(event.createdAt)}
+                        </td>
+                      </tr>
+                    ))}
+                    {!freeLessonAnalytics.recentEvents.length && (
+                      <tr>
+                        <td colSpan={4} className="px-3 py-8 text-center text-muted-foreground">
+                          Пока нет событий за выбранный период.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Код посетителя — случайный идентификатор сессии, события сохраняются при согласии на
+                аналитику. Имя, почта, IP-адрес и ответы на свободный текст не собираются. Показаны
+                последние 100 действий.
+              </p>
+            </>
+          ) : (
+            <p className="rounded-xl bg-muted/50 p-5 text-sm text-muted-foreground">
+              Статистика Free Lesson пока не загружена.
+            </p>
+          )}
+        </section>
       )}
 
       {activeTab === "students" && (

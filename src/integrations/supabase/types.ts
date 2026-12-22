@@ -8,6 +8,42 @@ export type Database = {
   };
   public: {
     Tables: {
+      free_lesson_events: {
+        Row: {
+          created_at: string;
+          detail: string | null;
+          event_key: string | null;
+          event_type: string;
+          id: string;
+          utm_campaign: string | null;
+          utm_medium: string | null;
+          utm_source: string | null;
+          visitor_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          detail?: string | null;
+          event_key?: string | null;
+          event_type: string;
+          id?: string;
+          utm_campaign?: string | null;
+          utm_medium?: string | null;
+          utm_source?: string | null;
+          visitor_id: string;
+        };
+        Update: {
+          created_at?: string;
+          detail?: string | null;
+          event_key?: string | null;
+          event_type?: string;
+          id?: string;
+          utm_campaign?: string | null;
+          utm_medium?: string | null;
+          utm_source?: string | null;
+          visitor_id?: string;
+        };
+        Relationships: [];
+      };
       site_activity_events: {
         Row: {
           action_label: string | null;

@@ -46,6 +46,7 @@ type InteractiveLessonProps = {
     blockId: string,
     selectedIndexes: number[],
   ) => Promise<boolean | { saved: boolean; isCorrect: boolean }> | boolean | void;
+  onVisualChoiceSelected?: (blockId: string, selectedIndexes: number[]) => void;
   legacyContent?: string;
   lessonDay: number;
   lessonTitle: string;
@@ -107,6 +108,7 @@ export function InteractiveLesson({
   savedQuestionAnswers,
   onBlocksCompleted,
   onQuestionAnswered,
+  onVisualChoiceSelected,
   legacyContent,
   lessonDay,
   previousDay,
@@ -206,6 +208,9 @@ export function InteractiveLesson({
                   onQuestionAnswered={(selectedIndexes) =>
                     onQuestionAnswered?.(block.id, selectedIndexes)
                   }
+                  onVisualChoiceSelected={(selectedIndexes) =>
+                    onVisualChoiceSelected?.(block.id, selectedIndexes)
+                  }
                   previewMode={previewMode}
                 />
               );
@@ -285,6 +290,7 @@ function LessonBlockView({
   savedQuestionAnswer,
   onComplete,
   onQuestionAnswered,
+  onVisualChoiceSelected,
   previewMode = false,
 }: {
   block: LessonBlock;
@@ -294,6 +300,7 @@ function LessonBlockView({
   onQuestionAnswered?: (
     selectedIndexes: number[],
   ) => Promise<boolean | { saved: boolean; isCorrect: boolean }> | boolean | void;
+  onVisualChoiceSelected?: (selectedIndexes: number[]) => void;
   previewMode?: boolean;
 }) {
   const c = block.content;
@@ -492,7 +499,7 @@ function LessonBlockView({
       content = <ReflectionBlock content={c} />;
       break;
     case "visual_choice":
-      content = <VisualChoiceBlock content={c} />;
+      content = <VisualChoiceBlock content={c} onSelected={onVisualChoiceSelected} />;
       break;
     case "code":
       content = (
@@ -659,7 +666,13 @@ function ReflectionBlock({ content }: { content: Record<string, unknown> }) {
   );
 }
 
-function VisualChoiceBlock({ content }: { content: Record<string, unknown> }) {
+function VisualChoiceBlock({
+  content,
+  onSelected,
+}: {
+  content: Record<string, unknown>;
+  onSelected?: (selectedIndexes: number[]) => void;
+}) {
   const options = stringList(content, "options");
   const correctAnswers = Array.isArray(content.correctAnswers)
     ? content.correctAnswers.filter((item): item is number => typeof item === "number")
@@ -716,7 +729,10 @@ function VisualChoiceBlock({ content }: { content: Record<string, unknown> }) {
           className="mt-4"
           variant="hero"
           disabled={chosen.length === 0}
-          onClick={() => setChecked(true)}
+          onClick={() => {
+            onSelected?.(chosen);
+            setChecked(true);
+          }}
         >
           Проверить идеи
         </Button>

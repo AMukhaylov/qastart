@@ -24,6 +24,7 @@ const oldSupabaseRefs = ["utrimncqlzfbvocvednd"];
 
 const checks = [
   ["Главная", () => expectHtml("/")],
+  ["Free Lesson", () => expectHtml("/free-lesson")],
   ["Удалённая страница /home", () => expectStatus("/home", 404)],
   ["Вход", () => expectHtml("/auth")],
   ["Админ-вход", () => expectHtml("/admin/login")],

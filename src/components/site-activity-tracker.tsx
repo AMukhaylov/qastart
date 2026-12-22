@@ -26,6 +26,8 @@ export function SiteActivityTracker() {
       targetPath?: string | null,
     ) => {
       if (!pagePath || pagePath.startsWith("/admin")) return;
+      // The public lead-magnet funnel has its own event store and report.
+      if (pagePath === "/free-lesson" || pagePath.startsWith("/free-lesson/")) return;
       if (!hasOptionalTrackingConsent()) return;
       if (eventType === "page_view" && lastPathRef.current === pagePath) return;
       if (eventType === "page_view") lastPathRef.current = pagePath;
