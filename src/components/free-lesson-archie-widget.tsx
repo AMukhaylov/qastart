@@ -1,44 +1,52 @@
-import { useState } from "react";
-import { Bot, LoaderCircle, MessageCircle, Send, X } from "lucide-react";
+import { useState, type KeyboardEvent } from "react";
+import { Bot, LoaderCircle, Send, X } from "lucide-react";
 import archieIdle from "@/assets/archie-idle-256.png";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { getActivityVisitorId } from "@/lib/site-activity";
 import { askFreeLessonArchie } from "@/server/free-lesson.functions";
 
 type Message = { role: "user" | "assistant"; content: string };
 
+const QUICK_ACTIONS = [
+  { label: "Объясни проще", prompt: "Объясни проще, коротко и понятным языком." },
+  { label: "Приведи пример", prompt: "Приведи небольшой пример по теме первого урока." },
+  { label: "Дай подсказку", prompt: "Дай мне подсказку, но не раскрывай готовый ответ." },
+  {
+    label: "Проверь моё понимание",
+    prompt: "Задай один короткий вопрос, чтобы проверить моё понимание.",
+  },
+];
+
+const GREETING = "Привет! 👋 Я Арчи, твой ИИ-помощник. У тебя всё получится, а я помогу!";
+
 export function FreeLessonArchieWidget() {
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      role: "assistant",
-      content: "Привет! Я Арчи. Спрашивай про первый урок — помогу разобраться.",
-    },
-  ]);
+  const [greetingVisible, setGreetingVisible] = useState(true);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const message = draft.trim();
+  async function sendMessage(text = draft) {
+    const message = text.trim();
     if (!message || loading) return;
 
     const history = messages.slice(-8);
     setMessages((current) => [...current, { role: "user", content: message }]);
     setDraft("");
     setError("");
+    setGreetingVisible(false);
     setLoading(true);
     try {
       const visitorId = getActivityVisitorId(window.sessionStorage);
-      const result = await askFreeLessonArchie({
-        data: { visitorId, message, history },
-      });
+      const result = await askFreeLessonArchie({ data: { visitorId, message, history } });
       setMessages((current) => [...current, { role: "assistant", content: result.answer }]);
     } catch (reason) {
       setError(
         reason instanceof Error
           ? reason.message
-          : "Арчи сейчас не смог ответить. Попробуй ещё раз.",
+          : "Арчи сейчас не смог ответить. Попробуй ещё раз чуть позже.",
       );
       setDraft(message);
     } finally {
@@ -46,99 +54,160 @@ export function FreeLessonArchieWidget() {
     }
   }
 
+  function onInputKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      void sendMessage();
+    }
+  }
+
   return (
-    <div className="fixed bottom-4 right-4 z-[70] flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
+    <>
+      {!open && greetingVisible && (
+        <div
+          data-testid="free-lesson-archie-greeting"
+          className="fixed bottom-20 right-20 z-[70] flex max-w-[min(13.5rem,calc(100vw-6rem))] items-start gap-2 rounded-2xl border border-primary/15 bg-card px-3.5 py-2.5 text-sm leading-snug text-foreground shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-300 sm:bottom-[5.75rem] sm:right-[6.25rem]"
+        >
+          <span>{GREETING}</span>
+          <button
+            type="button"
+            className="-mr-1 -mt-1 shrink-0 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            onClick={() => setGreetingVisible(false)}
+            aria-label="Скрыть приветствие Арчи"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
       {open && (
         <section
+          id="free-lesson-archie-panel"
           role="dialog"
           aria-label="Чат с Арчи"
-          className="flex h-[min(34rem,calc(100dvh-6rem))] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-primary/15 bg-card shadow-[0_24px_70px_-22px_hsl(var(--foreground)/0.32)]"
+          className={`fixed bottom-[5.25rem] right-3 z-[70] flex w-[calc(100vw-1.5rem)] max-w-[380px] flex-col overflow-hidden rounded-2xl border border-primary/15 bg-card text-foreground shadow-[0_24px_70px_-22px_hsl(var(--foreground)/0.32)] sm:bottom-24 sm:right-6 ${messages.length || loading ? "h-[min(500px,calc(100dvh-7rem))]" : "h-[min(350px,calc(100dvh-7rem))]"}`}
         >
-          <header className="flex items-center justify-between bg-primary px-4 py-3 text-primary-foreground">
-            <div className="flex items-center gap-3">
-              <img src={archieIdle} alt="" className="size-9 rounded-full bg-white/15 p-1" />
-              <div>
-                <h2 className="text-sm font-bold">Арчи</h2>
-                <p className="text-xs text-primary-foreground/80">ИИ-помощник по уроку</p>
-              </div>
+          <header className="flex shrink-0 items-center gap-3 border-b border-border bg-primary-soft/35 px-3.5 py-3 sm:px-4">
+            <img
+              src={archieIdle}
+              alt=""
+              className="h-10 w-10 shrink-0 rounded-full shadow-sm ring-2 ring-background"
+            />
+            <div className="min-w-0 flex-1">
+              <h2 className="font-semibold leading-tight">Арчи</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">ИИ-помощник по уроку</p>
             </div>
-            <button
+            <Button
               type="button"
-              className="rounded-md p-1.5 hover:bg-white/15"
-              aria-label="Закрыть чат"
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              aria-label="Свернуть чат Арчи"
               onClick={() => setOpen(false)}
             >
-              <X className="size-4" />
-            </button>
+              <X className="h-4 w-4" />
+            </Button>
           </header>
 
-          <div className="flex-1 space-y-3 overflow-y-auto bg-background/70 p-4" aria-live="polite">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3.5 sm:p-4" aria-live="polite">
+            <div className="max-w-[92%] rounded-2xl rounded-tl-sm bg-primary-soft/70 px-3.5 py-2.5 text-sm leading-relaxed">
+              {GREETING}
+            </div>
             {messages.map((message, index) => (
               <div
                 key={`${message.role}-${index}`}
-                className={`max-w-[90%] whitespace-pre-wrap rounded-2xl px-3 py-2.5 text-sm leading-relaxed ${
-                  message.role === "user"
-                    ? "ml-auto bg-primary text-primary-foreground"
-                    : "bg-primary-soft text-foreground"
-                }`}
+                className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
               >
-                {message.content}
+                <div
+                  className={`max-w-[92%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                    message.role === "user"
+                      ? "rounded-br-sm bg-primary text-primary-foreground"
+                      : "rounded-tl-sm bg-muted"
+                  }`}
+                >
+                  {message.content}
+                </div>
               </div>
             ))}
             {loading && (
-              <div className="flex w-fit items-center gap-2 rounded-2xl bg-primary-soft px-3 py-2 text-sm text-muted-foreground">
-                <LoaderCircle className="size-4 animate-spin" /> Арчи думает…
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <LoaderCircle className="h-4 w-4 animate-spin" /> Арчи думает…
               </div>
             )}
-            {error && <p className="text-sm text-destructive">{error}</p>}
           </div>
 
-          <form
-            onSubmit={sendMessage}
-            className="flex items-end gap-2 border-t border-border bg-card p-3"
-          >
-            <textarea
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault();
-                  event.currentTarget.form?.requestSubmit();
-                }
-              }}
-              placeholder="Напиши вопрос Арчи…"
-              aria-label="Вопрос Арчи"
-              maxLength={1200}
-              rows={2}
-              className="max-h-28 min-h-11 flex-1 resize-y rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-            <button
-              type="submit"
-              aria-label="Отправить вопрос"
-              disabled={!draft.trim() || loading}
-              className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Send className="size-4" />
-            </button>
-          </form>
+          <div className="shrink-0 border-t border-border bg-background p-3">
+            <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+              {QUICK_ACTIONS.map((action) => (
+                <Button
+                  key={action.label}
+                  type="button"
+                  variant="soft"
+                  size="sm"
+                  className="shrink-0 text-xs"
+                  disabled={loading}
+                  onClick={() => void sendMessage(action.prompt)}
+                >
+                  {action.label}
+                </Button>
+              ))}
+            </div>
+            <div className="flex items-end gap-2">
+              <Textarea
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={onInputKeyDown}
+                placeholder="Напиши вопрос…"
+                maxLength={1200}
+                rows={2}
+                className="max-h-32 min-h-12 resize-y"
+                aria-label="Сообщение Арчи"
+              />
+              <Button
+                type="button"
+                size="icon"
+                className="h-12 w-12 shrink-0"
+                aria-label="Отправить сообщение"
+                disabled={!draft.trim() || loading}
+                onClick={() => void sendMessage()}
+              >
+                {loading ? (
+                  <LoaderCircle className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+              </Button>
+            </div>
+            {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
+            <p className="mt-2 text-right text-xs text-muted-foreground">
+              {draft.length}/1200 · Enter — отправить, Shift+Enter — новая строка
+            </p>
+          </div>
         </section>
       )}
 
-      <div className="flex items-center gap-2">
-        <span className="rounded-full border border-primary/15 bg-card px-3 py-2 text-sm font-medium shadow-sm">
-          Спроси Арчи
+      <button
+        type="button"
+        data-testid="free-lesson-archie-button"
+        className="fixed bottom-4 right-4 z-[70] flex h-14 w-14 items-center justify-center rounded-full border-2 border-background bg-primary shadow-[0_8px_28px_-8px_hsl(var(--primary)/0.75)] transition duration-200 hover:scale-105 hover:shadow-[0_12px_34px_-8px_hsl(var(--primary)/0.8)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 active:scale-95 sm:bottom-5 sm:right-6 sm:h-16 sm:w-16"
+        onClick={() => {
+          setOpen((value) => !value);
+          setGreetingVisible(false);
+        }}
+        aria-label={open ? "Закрыть чат с Арчи" : "Спросить Арчи"}
+        aria-expanded={open}
+        aria-controls="free-lesson-archie-panel"
+      >
+        <img
+          src={archieIdle}
+          alt=""
+          className="absolute inset-1 h-[calc(100%-0.5rem)] w-[calc(100%-0.5rem)] rounded-full object-cover ring-2 ring-white/90"
+        />
+        <span className="absolute bottom-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground sm:bottom-1 sm:right-1">
+          {open ? <X className="h-3 w-3" /> : <Bot className="h-3 w-3" />}
         </span>
-        <button
-          type="button"
-          aria-label={open ? "Закрыть чат с Арчи" : "Открыть чат с Арчи"}
-          aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
-          className="flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-transform hover:scale-105"
-        >
-          {open ? <X className="size-6" /> : <MessageCircle className="size-6" />}
-          <Bot className="sr-only" aria-hidden="true" />
-        </button>
-      </div>
-    </div>
+        <span className="sr-only">Арчи, помощник бесплатного урока</span>
+      </button>
+    </>
   );
 }
