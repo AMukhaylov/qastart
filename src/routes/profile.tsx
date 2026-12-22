@@ -3,13 +3,11 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   CheckCircle2,
-  ExternalLink,
   Gift,
   Loader2,
   LockKeyhole,
   LogOut,
   Mail,
-  MessageCircle,
   Pencil,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -29,11 +27,14 @@ import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { AVATAR_PRESETS, type AvatarPreset } from "@/lib/avatar-presets";
 import { cn } from "@/lib/utils";
+import { trackVkGoal } from "@/lib/vk-pixel";
+import { CoursePaymentDialog, type CoursePaymentStatus } from "@/components/course-payment-dialog";
 import {
   getProfileCourseAccess,
   updatePresetAvatarForCurrentUser,
   updateProfileNameForCurrentUser,
 } from "@/server/profile.functions";
+import { submitStudentPaymentRequest } from "@/server/student-payment.functions";
 
 export const Route = createFileRoute("/profile")({ component: ProfilePage });
 
@@ -46,6 +47,13 @@ function ProfilePage() {
   const [profileLoading, setProfileLoading] = useState(true);
   const [fullCourseAccess, setFullCourseAccess] = useState<boolean | null>(null);
   const [courseAccessError, setCourseAccessError] = useState(false);
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  const [paymentSubmitting, setPaymentSubmitting] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState<CoursePaymentStatus>(null);
+  const [coursePriceKopecks, setCoursePriceKopecks] = useState(500000);
+  const [courseDiscountKopecks, setCourseDiscountKopecks] = useState(0);
+  const [courseTotalKopecks, setCourseTotalKopecks] = useState(500000);
+  const [coursePromoCode, setCoursePromoCode] = useState<string | null>(null);
   const [avatarSaving, setAvatarSaving] = useState(false);
   const [avatarDialogOpen, setAvatarDialogOpen] = useState(false);
   const [selectedAvatarId, setSelectedAvatarId] = useState<string | null>(null);
@@ -79,6 +87,11 @@ function ProfilePage() {
           setProfile(profileResult.data as Profile | null);
         }
         setFullCourseAccess(accessResult.fullCourseAccess);
+        setPaymentStatus(accessResult.paymentStatus);
+        setCoursePriceKopecks(accessResult.priceKopecks);
+        setCourseDiscountKopecks(accessResult.discountKopecks);
+        setCourseTotalKopecks(accessResult.totalKopecks);
+        setCoursePromoCode(accessResult.promoCode);
         setCourseAccessError(false);
       })
       .catch(() => {
@@ -191,6 +204,23 @@ function ProfilePage() {
     }
   }
 
+  async function submitPaymentRequest() {
+    if (!session?.access_token || paymentSubmitting || paymentStatus === "awaiting_confirmation")
+      return;
+    setPaymentSubmitting(true);
+    try {
+      await submitStudentPaymentRequest({ data: { accessToken: session.access_token } });
+      if (coursePromoCode) trackVkGoal("promo_order_created");
+      setPaymentStatus("awaiting_confirmation");
+      setPaymentDialogOpen(false);
+      toast.success("Заявка отправлена. Наставник проверит оплату.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Не удалось отправить заявку");
+    } finally {
+      setPaymentSubmitting(false);
+    }
+  }
+
   if (loading || !user)
     return (
       <div className="min-h-screen bg-[var(--gradient-soft)]">
@@ -278,8 +308,14 @@ function ProfilePage() {
                   <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
                     Познакомься с курсом бесплатно
                   </p>
-                  <Button asChild variant="hero" className="mt-4 w-full">
-                    <Link to="/dashboard">Подробнее о курсе</Link>
+                  <Button
+                    type="button"
+                    variant="hero"
+                    className="mt-4 w-full"
+                    onClick={() => setPaymentDialogOpen(true)}
+                    disabled={profileLoading || courseAccessError}
+                  >
+                    Подробнее о курсе
                   </Button>
                 </>
               ) : null}
@@ -350,19 +386,23 @@ function ProfilePage() {
               onClick={() => void sendPasswordRecovery()}
               disabled={recoveryEmailBusy}
             />
-
-            <ActionCard
-              icon={<MessageCircle className="h-6 w-6" />}
-              title="Поддержка"
-              description="Есть вопросы? Напиши наставнику"
-              buttonLabel="Написать в VK"
-              buttonIcon={<ExternalLink className="h-4 w-4" />}
-              link="https://vk.ru/qa_school"
-              outline
-            />
           </div>
         </div>
       </main>
+
+      <CoursePaymentDialog
+        open={paymentDialogOpen}
+        onOpenChange={setPaymentDialogOpen}
+        studentName={fullName}
+        priceKopecks={coursePriceKopecks}
+        discountKopecks={courseDiscountKopecks}
+        totalKopecks={courseTotalKopecks}
+        promoCode={coursePromoCode}
+        paymentStatus={paymentStatus}
+        paymentConfirmed={paymentStatus === "confirmed" || fullCourseAccess === true}
+        submitting={paymentSubmitting}
+        onSubmitPayment={() => void submitPaymentRequest()}
+      />
 
       <Dialog open={avatarDialogOpen} onOpenChange={handleAvatarDialogChange}>
         <DialogContent className="max-h-[min(90vh,760px)] w-[calc(100vw-2rem)] overflow-y-auto p-5 sm:max-w-lg sm:p-6">

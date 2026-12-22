@@ -206,11 +206,7 @@ export function MentorChatWidget({ embedded = false }: { embedded?: boolean } = 
     else window.localStorage.removeItem(GUEST_EMAIL_KEY);
   }, [guestEmail]);
 
-  if (
-    isAdmin ||
-    location.pathname.startsWith("/admin") ||
-    (embedded ? !user : Boolean(user))
-  )
+  if (isAdmin || location.pathname.startsWith("/admin") || (embedded ? !user : Boolean(user)))
     return null;
 
   const unreadCount = panelOpen
