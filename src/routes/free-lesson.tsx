@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { InteractiveLesson } from "@/components/interactive-lesson";
@@ -42,9 +42,25 @@ function FreeLessonPage() {
   const [visitorId, setVisitorId] = useState<string | null>(null);
   const pageViewSent = useRef(false);
   const promoTriggered = useRef(false);
+  const completionRecorded = useRef(false);
 
   const handleStepChange = useCallback(
     (activeStep: number, totalSteps: number) => {
+      if (totalSteps > 0 && activeStep === -1) {
+        if (completionRecorded.current) return;
+        completionRecorded.current = true;
+        setCompleted(true);
+        try {
+          const id = getActivityVisitorId(window.sessionStorage);
+          setVisitorId(id);
+          void recordFreeLessonEvent({
+            data: { visitorId: id, eventType: "lesson_completed" },
+          }).catch(() => {});
+        } catch {
+          // Lesson completion should still be shown if browser storage is unavailable.
+        }
+        return;
+      }
       if (promoTriggered.current || !promotion || totalSteps < 2) return;
       if (activeStep < Math.floor(totalSteps * 0.75)) return;
       promoTriggered.current = true;
@@ -99,11 +115,6 @@ function FreeLessonPage() {
     }
   }
 
-  const finishLesson = async () => {
-    await track("lesson_completed");
-    setCompleted(true);
-  };
-
   function claimPromotion() {
     if (!promotion) return;
     try {
@@ -120,7 +131,7 @@ function FreeLessonPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <SiteHeader showPublicNavigation={false} showLoginButton showHomeButton />
+      <SiteHeader showPublicNavigation={false} showLoginButton />
       <NewYearPromotionDialog
         open={promoDialogOpen}
         promotion={promotion as PromoBannerData | null}
@@ -190,17 +201,7 @@ function FreeLessonPage() {
             />
           </div>
 
-          {!completed ? (
-            <div className="mt-8 rounded-2xl border border-primary/15 bg-primary-soft/50 p-6 text-center sm:p-8">
-              <h2 className="text-xl font-extrabold">Дошёл до конца первого урока?</h2>
-              <p className="mt-2 text-muted-foreground">
-                Заверши бесплатный урок, чтобы увидеть, как продолжить обучение.
-              </p>
-              <Button className="mt-5" variant="hero" size="lg" onClick={() => void finishLesson()}>
-                <CheckCircle2 className="h-4 w-4" /> Завершить бесплатный урок
-              </Button>
-            </div>
-          ) : (
+          {completed && (
             <section className="mt-8 rounded-3xl bg-gradient-to-br from-primary to-indigo-700 p-6 text-center text-primary-foreground shadow-[var(--shadow-soft)] sm:p-9">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white/15">
                 <CheckCircle2 className="h-6 w-6" />
@@ -232,11 +233,6 @@ function FreeLessonPage() {
               </p>
             </section>
           )}
-          <div className="mt-8 text-center text-sm text-muted-foreground">
-            <Link to="/" className="font-semibold text-primary hover:underline">
-              На главную QA Start
-            </Link>
-          </div>
         </div>
       </main>
     </div>
