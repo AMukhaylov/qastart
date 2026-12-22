@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
-  CheckCircle2,
   Clock3,
   ExternalLink,
   Loader2,
@@ -140,13 +139,6 @@ export function StudentMeetingPortal({ accessToken }: { accessToken: string }) {
         ),
     [data?.consultations],
   );
-  const history = (data?.consultations ?? []).filter(
-    (booking) => !upcoming.some((item) => item.id === booking.id),
-  );
-  const upcomingGroupMeetings = (data?.meetings ?? []).filter(
-    (meeting) => meeting.starts_at && Date.parse(meeting.starts_at) >= Date.now(),
-  );
-
   async function book() {
     if (!selectedSlot) return;
     setBusy(true);
@@ -396,105 +388,6 @@ export function StudentMeetingPortal({ accessToken }: { accessToken: string }) {
           )}
         </div>
       </section>
-
-      <section className="rounded-2xl border border-primary/15 bg-background/70 p-4">
-        <h3 className="font-bold">Групповые встречи</h3>
-        <div className="mt-3 space-y-2">
-          {upcomingGroupMeetings.length ? (
-            upcomingGroupMeetings.map((meeting) => (
-              <MeetingCard
-                key={meeting.id}
-                title={meeting.title}
-                description={meeting.description}
-                startsAt={meeting.starts_at!}
-                url={meeting.meeting_url}
-                type="Групповая встреча"
-              />
-            ))
-          ) : (
-            <p className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground">
-              Предстоящих групповых встреч пока нет.
-            </p>
-          )}
-        </div>
-      </section>
-
-      <section className="rounded-2xl border border-primary/15 bg-background/70 p-4">
-        <h3 className="font-bold">История консультаций</h3>
-        <div className="mt-3 space-y-2">
-          {history.length ? (
-            history.map((booking) => {
-              const status =
-                booking.status === "completed"
-                  ? (["Проведена", "text-emerald-700", CheckCircle2] as const)
-                  : booking.status === "no_show"
-                    ? (["Неявка", "text-rose-700", Clock3] as const)
-                    : (["Отменена", "text-muted-foreground", XCircle] as const);
-              const Icon = status[2];
-              return (
-                <div
-                  key={booking.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/40 p-3"
-                >
-                  <div>
-                    <div className="font-semibold">
-                      {formatMoscowDateTime(booking.consultation_slots.starts_at)} · МСК
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      {booking.topic || "Индивидуальная консультация"}
-                    </div>
-                  </div>
-                  <span className={`flex items-center gap-1 text-sm font-semibold ${status[1]}`}>
-                    <Icon className="h-4 w-4" />
-                    {status[0]}
-                  </span>
-                </div>
-              );
-            })
-          ) : (
-            <p className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground">
-              История появится после первой консультации.
-            </p>
-          )}
-        </div>
-      </section>
-    </div>
-  );
-}
-
-function MeetingCard({
-  title,
-  description,
-  startsAt,
-  url,
-  type,
-}: {
-  title: string;
-  description: string;
-  startsAt: string;
-  url: string;
-  type: string;
-}) {
-  return (
-    <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-800">
-          {type}
-        </span>
-        <span className="flex items-center gap-1 text-sm">
-          <Clock3 className="h-4 w-4" />
-          {formatMoscowDateTime(startsAt)} · МСК
-        </span>
-      </div>
-      <div className="mt-2 font-semibold">{title}</div>
-      {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
-      {url && (
-        <Button asChild size="sm" variant="outline" className="mt-3">
-          <a href={url} target="_blank" rel="noreferrer">
-            <ExternalLink className="h-4 w-4" /> Подключиться
-          </a>
-        </Button>
-      )}
     </div>
   );
 }
