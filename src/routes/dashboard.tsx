@@ -80,7 +80,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { formatCourseDate, lessonOpensAt } from "@/lib/course-schedule";
 import { formatMoscowDateTime } from "@/lib/moscow-time";
 import type { HomeworkSnapshot } from "@/lib/course-homework";
-import { trackVkGoal } from "@/lib/vk-pixel";
+import { trackVkGoal, trackVkGoalOnce } from "@/lib/vk-pixel";
 
 export const Route = createFileRoute("/dashboard")({
   component: Dashboard,
@@ -401,6 +401,11 @@ function Dashboard() {
   }, [isAdmin, user?.id]);
 
   useEffect(() => {
+    if (!user?.id || isAdmin || !paymentRequestConfirmed) return;
+    trackVkGoalOnce("course_payment_confirmed", user.id);
+  }, [isAdmin, paymentRequestConfirmed, user?.id]);
+
+  useEffect(() => {
     if (dataLoading || location.pathname !== "/dashboard") return;
     const openPurchaseDialogFromHash = () => {
       if (window.location.hash === "#full-course") setPurchaseDialogOpen(true);
@@ -518,6 +523,7 @@ function Dashboard() {
     setPaymentSubmitting(true);
     try {
       await submitStudentPaymentRequest({ data: { accessToken: session.access_token } });
+      if (user?.id) trackVkGoalOnce("course_payment_requested", user.id);
       if (coursePromoCode) trackVkGoal("promo_order_created");
       setPaymentRequestPending(true);
       setPaymentRequestConfirmed(false);

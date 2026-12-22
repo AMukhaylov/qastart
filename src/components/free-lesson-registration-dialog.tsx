@@ -12,7 +12,7 @@ import {
 import { formatRuble } from "@/lib/currency";
 import { getPublicPromotionQuote } from "@/server/commerce.functions";
 import { registerStudent } from "@/server/self-registration.functions";
-import { trackVkGoal } from "@/lib/vk-pixel";
+import { trackVkGoal, trackVkGoalOnce } from "@/lib/vk-pixel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -127,6 +127,9 @@ export function FreeLessonRegistrationDialog({
         },
       });
       trackVkGoal("registration_complete");
+      if (freeLessonVisitorId) {
+        trackVkGoalOnce("free_lesson_registration_complete", freeLessonVisitorId);
+      }
       try {
         window.sessionStorage.setItem(
           REGISTRATION_CREDENTIALS_HANDOFF_KEY,

@@ -14,6 +14,7 @@ import { formatRuble } from "@/lib/currency";
 import { getPublicCourseOffer } from "@/server/commerce.functions";
 import { getPublicFreeLesson, recordFreeLessonEvent } from "@/server/free-lesson.functions";
 import { CompletionConfetti } from "@/components/completion-confetti";
+import { trackVkGoalOnce } from "@/lib/vk-pixel";
 import {
   NewYearPromotionDialog,
   type PromoBannerData,
@@ -72,6 +73,11 @@ function FreeLessonPage() {
         if (completionRecorded.current) return;
         completionRecorded.current = true;
         setCompleted(true);
+        try {
+          trackVkGoalOnce("free_lesson_completed", getActivityVisitorId(window.sessionStorage));
+        } catch {
+          // A conversion pixel must never prevent lesson completion.
+        }
         if (promotion && !promoTriggered.current) {
           promoTriggered.current = true;
           setPromoDialogOpen(true);
@@ -103,6 +109,7 @@ function FreeLessonPage() {
       const id = getActivityVisitorId(window.sessionStorage);
       pageViewSent.current = true;
       setVisitorId(id);
+      trackVkGoalOnce("free_lesson_started", id);
       const params = new URLSearchParams(window.location.search);
       void recordFreeLessonEvent({
         data: {
@@ -260,6 +267,7 @@ function FreeLessonPage() {
                   size="lg"
                   className="mx-auto mt-5 h-12 w-full max-w-md rounded-xl text-base font-bold shadow-lg shadow-primary/20 sm:h-14 sm:text-lg"
                   onClick={async () => {
+                    if (visitorId) trackVkGoalOnce("free_lesson_registration_click", visitorId);
                     await track("registration_click");
                     await completionEventPromise.current;
                     setRegistrationDialogOpen(true);

@@ -27,7 +27,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { AVATAR_PRESETS, type AvatarPreset } from "@/lib/avatar-presets";
 import { cn } from "@/lib/utils";
-import { trackVkGoal } from "@/lib/vk-pixel";
+import { trackVkGoal, trackVkGoalOnce } from "@/lib/vk-pixel";
 import { CoursePaymentDialog, type CoursePaymentStatus } from "@/components/course-payment-dialog";
 import {
   getProfileCourseAccess,
@@ -107,6 +107,11 @@ function ProfilePage() {
       cancelled = true;
     };
   }, [session?.access_token, user]);
+
+  useEffect(() => {
+    if (!user?.id || paymentStatus !== "confirmed") return;
+    trackVkGoalOnce("course_payment_confirmed", user.id);
+  }, [paymentStatus, user?.id]);
 
   const fullName =
     profile?.full_name?.trim() ||
@@ -210,6 +215,7 @@ function ProfilePage() {
     setPaymentSubmitting(true);
     try {
       await submitStudentPaymentRequest({ data: { accessToken: session.access_token } });
+      if (user?.id) trackVkGoalOnce("course_payment_requested", user.id);
       if (coursePromoCode) trackVkGoal("promo_order_created");
       setPaymentStatus("awaiting_confirmation");
       setPaymentDialogOpen(false);
