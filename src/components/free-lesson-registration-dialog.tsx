@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Copy, Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -23,11 +23,13 @@ const REGISTRATION_CREDENTIALS_HANDOFF_KEY = "qastart:registration-credentials:p
 type FreeLessonRegistrationDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  initialPromoCode?: string;
 };
 
 export function FreeLessonRegistrationDialog({
   open,
   onOpenChange,
+  initialPromoCode,
 }: FreeLessonRegistrationDialogProps) {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
@@ -50,34 +52,47 @@ export function FreeLessonRegistrationDialog({
     totalKopecks: number;
   } | null>(null);
   const [credentials, setCredentials] = useState<{ login: string; password: string } | null>(null);
+  const lastInitialPromoCode = useRef<string | null>(null);
 
   function clearError(key: keyof RegistrationValues) {
     setErrors((current) => ({ ...current, [key]: undefined }));
     setSubmitError("");
   }
 
-  async function applyPromoCode() {
-    const normalized = promoCode.trim().toUpperCase();
-    if (!normalized) return;
-    setPromoBusy(true);
-    setPromoMessage("");
-    try {
-      const result = await getPublicPromotionQuote({ data: { code: normalized } });
-      if (!result.valid) {
+  const applyPromoCode = useCallback(
+    async (value = promoCode) => {
+      const normalized = value.trim().toUpperCase();
+      if (!normalized) return;
+      setPromoBusy(true);
+      setPromoMessage("");
+      try {
+        const result = await getPublicPromotionQuote({ data: { code: normalized } });
+        if (!result.valid) {
+          setPromoQuote(null);
+          setPromoMessage(result.reason);
+          return;
+        }
+        setPromoCode(result.code);
+        setPromoQuote(result);
+        setPromoMessage(`Промокод применён. Твоя скидка — ${formatRuble(result.discountKopecks)}.`);
+      } catch (error) {
         setPromoQuote(null);
-        setPromoMessage(result.reason);
-        return;
+        setPromoMessage(error instanceof Error ? error.message : "Не удалось проверить промокод");
+      } finally {
+        setPromoBusy(false);
       }
-      setPromoCode(result.code);
-      setPromoQuote(result);
-      setPromoMessage(`Промокод применён. Твоя скидка — ${formatRuble(result.discountKopecks)}.`);
-    } catch (error) {
-      setPromoQuote(null);
-      setPromoMessage(error instanceof Error ? error.message : "Не удалось проверить промокод");
-    } finally {
-      setPromoBusy(false);
-    }
-  }
+    },
+    [promoCode],
+  );
+
+  useEffect(() => {
+    const normalized = initialPromoCode?.trim().toUpperCase();
+    if (!open || !normalized || lastInitialPromoCode.current === normalized) return;
+    lastInitialPromoCode.current = normalized;
+    setPromoExpanded(true);
+    setPromoCode(normalized);
+    void applyPromoCode(normalized);
+  }, [applyPromoCode, initialPromoCode, open]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -308,7 +323,7 @@ export function FreeLessonRegistrationDialog({
                           type="button"
                           variant="outline"
                           disabled={promoBusy || !promoCode.trim()}
-                          onClick={() => void applyPromoCode()}
+                          onClick={() => void applyPromoCode(promoCode)}
                         >
                           {promoBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Применить"}
                         </Button>

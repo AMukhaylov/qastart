@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { toast } from "sonner";
 import { InteractiveLesson } from "@/components/interactive-lesson";
 import { FreeLessonRegistrationDialog } from "@/components/free-lesson-registration-dialog";
 import { FreeLessonArchieWidget } from "@/components/free-lesson-archie-widget";
@@ -9,14 +10,13 @@ import { Button } from "@/components/ui/button";
 import { publicSeo } from "@/lib/seo";
 import type { LessonBlock } from "@/lib/interactive-lesson";
 import { getActivityVisitorId } from "@/lib/site-activity";
+import { formatRuble } from "@/lib/currency";
 import { getPublicCourseOffer } from "@/server/commerce.functions";
 import { getPublicFreeLesson, recordFreeLessonEvent } from "@/server/free-lesson.functions";
 import {
   NewYearPromotionDialog,
   type PromoBannerData,
 } from "@/components/new-year-promotion-dialog";
-
-const FREE_LESSON_PENDING_PROMO_KEY = "qastart:free-lesson-pending-promo";
 
 export const Route = createFileRoute("/free-lesson")({
   head: () =>
@@ -43,6 +43,7 @@ function FreeLessonPage() {
   const [promoDialogOpen, setPromoDialogOpen] = useState(false);
   const [registrationDialogOpen, setRegistrationDialogOpen] = useState(false);
   const [lessonProgress, setLessonProgress] = useState({ activeStep: 0, totalSteps: 0 });
+  const [appliedPromotion, setAppliedPromotion] = useState<PromoBannerData | null>(null);
   const [visitorId, setVisitorId] = useState<string | null>(null);
   const pageViewSent = useRef(false);
   const promoTriggered = useRef(false);
@@ -126,16 +127,17 @@ function FreeLessonPage() {
 
   function claimPromotion() {
     if (!promotion) return;
+    setAppliedPromotion(promotion as PromoBannerData);
     try {
       window.localStorage.setItem(
         "qastart:newyear-promo-snooze",
         String(Date.now() + 24 * 60 * 60 * 1000),
       );
-      window.sessionStorage.setItem(FREE_LESSON_PENDING_PROMO_KEY, promotion.code);
     } catch {
-      // The public promotion remains available on the landing page if storage is blocked.
+      // The discount remains applied for this page visit if browser storage is blocked.
     }
-    window.location.href = "/#registration-form";
+    setPromoDialogOpen(false);
+    toast.success("Скидка применена. Цена со скидкой появится после прохождения урока.");
   }
 
   return (
@@ -164,6 +166,7 @@ function FreeLessonPage() {
       <FreeLessonRegistrationDialog
         open={registrationDialogOpen}
         onOpenChange={setRegistrationDialogOpen}
+        initialPromoCode={appliedPromotion?.code}
       />
       <FreeLessonArchieWidget progress={lessonProgress} />
       <section
@@ -228,7 +231,21 @@ function FreeLessonPage() {
                 Зарегистрироваться и продолжить <ArrowRight className="h-4 w-4" />
               </Button>
               <p className="mt-3 text-sm text-primary-foreground/75">
-                Первый урок бесплатный · полный индивидуальный курс — 5 000 ₽
+                {appliedPromotion ? (
+                  <>
+                    Скидка применена: полный индивидуальный курс —{" "}
+                    <span className="font-bold text-white">
+                      {formatRuble(appliedPromotion.totalKopecks)}
+                    </span>{" "}
+                    вместо{" "}
+                    <span className="line-through">
+                      {formatRuble(appliedPromotion.priceKopecks)}
+                    </span>
+                    .
+                  </>
+                ) : (
+                  "Первый урок бесплатный · полный индивидуальный курс — 5 000 ₽"
+                )}
               </p>
             </section>
           )}
